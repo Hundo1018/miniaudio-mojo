@@ -149,7 +149,7 @@ environments:
       - conda: https://conda.modular.com/max/linux-64/mojo-compiler-1.3.0-release.conda
       - conda: https://conda.modular.com/max/noarch/mblack-26.8.0-release.conda
       - conda: https://conda.modular.com/max/noarch/mojo-python-1.3.0-libpython_release.conda
-      - pypi: git+https://github.com/Hundo1018/ludens-wasm-rt?rev=87092d9#87092d93a7d5333a29a86ea7858145f8a643eea1
+      - pypi: git+https://github.com/Hundo1018/ludens-wasm-rt?rev=ad829e75004b8846b6f72423783eb2921352c377#ad829e75004b8846b6f72423783eb2921352c377
 packages:
 - conda: https://conda.anaconda.org/conda-forge/linux-64/_openmp_mutex-4.5-20_gnu.conda
   build_number: 20
@@ -1527,7 +1527,7 @@ packages:
   run_exports: {}
   size: 53501
   timestamp: 1797453483920
-- pypi: git+https://github.com/Hundo1018/ludens-wasm-rt?rev=87092d9#87092d93a7d5333a29a86ea7858145f8a643eea1
+- pypi: git+https://github.com/Hundo1018/ludens-wasm-rt?rev=ad829e75004b8846b6f72423783eb2921352c377#ad829e75004b8846b6f72423783eb2921352c377
   name: ludens-wasm-rt
   version: 0.1.0
   requires_python: '>=3.9'

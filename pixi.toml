@@ -105,7 +105,7 @@ llvm-tools = "23.1.7.*"
 nodejs = "24.*"
 
 [feature.wasm.pypi-dependencies]
-ludens-wasm-rt = { git = "https://github.com/Hundo1018/ludens-wasm-rt", rev = "87092d9" }
+ludens-wasm-rt = { git = "https://github.com/Hundo1018/ludens-wasm-rt", rev = "ad829e75004b8846b6f72423783eb2921352c377" }
 
 [feature.wasm.tasks]
 build-wasm = "pixi run -e default gen-test-wav && python3 -m ludens_wasm_rt.build_wasm --lib . examples/web/audio.mojo -I examples/web -o build/wasm/audio.wasm --export 'web_*'"
