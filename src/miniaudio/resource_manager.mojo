@@ -29,9 +29,10 @@ through the shim's single job slot: `next_job` pops one and reports its type,
 Every data object keeps its manager alive for as long as it exists.
 """
 
+from miniaudio._cptr import Handle
 from std.memory import ArcPointer
 
-from miniaudio._lib import MaLib, null_handle
+from miniaudio._lib import MaLib
 from miniaudio.decoder import SampleFormat, DataFormat, SAMPLE_FORMAT_F32
 from miniaudio.engine import Engine
 from miniaudio.result import MaResult, MaError, MA_SUCCESS, MA_AT_END
@@ -57,11 +58,11 @@ struct ResourceManager(Movable):
     """
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
     var _owner: Optional[ArcPointer[Engine]]  # set for a borrowed view of an engine's manager
 
     def __init__(
-        out self, var lib: ArcPointer[MaLib], ptr: OpaquePointer[MutUntrackedOrigin]
+        out self, var lib: ArcPointer[MaLib], ptr: Handle
     ):
         self._lib = lib^
         self._ptr = ptr
@@ -71,8 +72,7 @@ struct ResourceManager(Movable):
     def of_engine(engine: ArcPointer[Engine]) raises MaError -> Self:
         """A non-owning view of the engine's resource manager."""
         var lib = engine[]._lib.copy()
-        var ptr = raw.resource_manager_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.resource_manager_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "resource_manager_alloc failed (out of memory)")
         var code = raw.resource_manager_borrow_engine(lib[], ptr, engine[]._ptr)
         if code != MA_SUCCESS:
@@ -90,8 +90,7 @@ struct ResourceManager(Movable):
         non_blocking: Bool = True,
     ) raises MaError -> Self:
         """The defaults keep every job on the calling thread."""
-        var ptr = raw.resource_manager_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.resource_manager_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "resource_manager_alloc failed (out of memory)")
         var code = raw.resource_manager_init(
             lib[], ptr, job_thread_count, non_blocking
@@ -142,7 +141,7 @@ struct ResourceManager(Movable):
             name,
             frames,
             frame_count,
-            format.code,
+            format.code(),
             channels,
             sample_rate,
         )
@@ -200,8 +199,7 @@ struct ResourceManager(Movable):
             raise self._lib[].error("resource manager uninit failed", code)
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.resource_manager_free(self._lib[], self._ptr)
+        raw.resource_manager_free(self._lib[], self._ptr)
         # Fields not named above are dropped before the body runs; release the
         # keep-alive references only after the handle is freed.
         _ = self._owner^
@@ -212,14 +210,14 @@ struct ResourceDataBuffer(Movable):
 
     var _lib: ArcPointer[MaLib]
     var _manager: ArcPointer[ResourceManager]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
         var manager: ArcPointer[ResourceManager],
-        ptr: OpaquePointer[MutUntrackedOrigin],
+        ptr: Handle,
         channels: UInt32,
     ):
         self._lib = lib^
@@ -237,8 +235,7 @@ struct ResourceDataBuffer(Movable):
     ) raises MaError -> Self:
         """`through_config` takes miniaudio's config + notifications init path."""
         var lib = manager[]._lib.copy()
-        var ptr = raw.rm_data_buffer_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.rm_data_buffer_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "rm_data_buffer_alloc failed (out of memory)")
 
         var code: MaResult
@@ -259,8 +256,7 @@ struct ResourceDataBuffer(Movable):
     ) raises MaError -> Self:
         """A second reader over the same cached sound."""
         var lib = manager[]._lib.copy()
-        var ptr = raw.rm_data_buffer_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.rm_data_buffer_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "rm_data_buffer_alloc failed (out of memory)")
 
         var code = raw.rm_data_buffer_init_copy(lib[], ptr, manager[]._ptr, existing._ptr)
@@ -290,7 +286,7 @@ struct ResourceDataBuffer(Movable):
         var rc = raw.rm_data_buffer_get_data_format(self._lib[], self._ptr)
         if rc.result != MA_SUCCESS:
             raise self._lib[].error("rm_data_buffer data format failed", rc.result)
-        return DataFormat(SampleFormat(rc.format), rc.channels, rc.sample_rate)
+        return DataFormat(SampleFormat.from_code(rc.format), rc.channels, rc.sample_rate)
 
     def cursor(self) raises MaError -> UInt64:
         var rc = raw.rm_data_buffer_get_cursor(self._lib[], self._ptr)
@@ -336,8 +332,7 @@ struct ResourceDataBuffer(Movable):
             raise self._lib[].error("rm_data_buffer uninit failed", code)
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.rm_data_buffer_free(self._lib[], self._ptr)
+        raw.rm_data_buffer_free(self._lib[], self._ptr)
         # Fields not named above are dropped before the body runs; release the
         # keep-alive references only after the handle is freed.
         _ = self._manager^
@@ -348,14 +343,14 @@ struct ResourceDataStream(Movable):
 
     var _lib: ArcPointer[MaLib]
     var _manager: ArcPointer[ResourceManager]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
         var manager: ArcPointer[ResourceManager],
-        ptr: OpaquePointer[MutUntrackedOrigin],
+        ptr: Handle,
         channels: UInt32,
     ):
         self._lib = lib^
@@ -373,8 +368,7 @@ struct ResourceDataStream(Movable):
     ) raises MaError -> Self:
         """`through_config` takes miniaudio's config + notifications init path."""
         var lib = manager[]._lib.copy()
-        var ptr = raw.rm_data_stream_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.rm_data_stream_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "rm_data_stream_alloc failed (out of memory)")
 
         var code: MaResult
@@ -410,7 +404,7 @@ struct ResourceDataStream(Movable):
         var rc = raw.rm_data_stream_get_data_format(self._lib[], self._ptr)
         if rc.result != MA_SUCCESS:
             raise self._lib[].error("rm_data_stream data format failed", rc.result)
-        return DataFormat(SampleFormat(rc.format), rc.channels, rc.sample_rate)
+        return DataFormat(SampleFormat.from_code(rc.format), rc.channels, rc.sample_rate)
 
     def cursor(self) raises MaError -> UInt64:
         var rc = raw.rm_data_stream_get_cursor(self._lib[], self._ptr)
@@ -456,8 +450,7 @@ struct ResourceDataStream(Movable):
             raise self._lib[].error("rm_data_stream uninit failed", code)
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.rm_data_stream_free(self._lib[], self._ptr)
+        raw.rm_data_stream_free(self._lib[], self._ptr)
         # Fields not named above are dropped before the body runs; release the
         # keep-alive references only after the handle is freed.
         _ = self._manager^
@@ -468,14 +461,14 @@ struct ResourceDataSource(Movable):
 
     var _lib: ArcPointer[MaLib]
     var _manager: ArcPointer[ResourceManager]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
         var manager: ArcPointer[ResourceManager],
-        ptr: OpaquePointer[MutUntrackedOrigin],
+        ptr: Handle,
         channels: UInt32,
     ):
         self._lib = lib^
@@ -493,8 +486,7 @@ struct ResourceDataSource(Movable):
     ) raises MaError -> Self:
         """`through_config` takes miniaudio's config + notifications init path."""
         var lib = manager[]._lib.copy()
-        var ptr = raw.rm_data_source_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.rm_data_source_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "rm_data_source_alloc failed (out of memory)")
 
         var code: MaResult
@@ -515,8 +507,7 @@ struct ResourceDataSource(Movable):
     ) raises MaError -> Self:
         """A second reader over the same cached sound."""
         var lib = manager[]._lib.copy()
-        var ptr = raw.rm_data_source_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.rm_data_source_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "rm_data_source_alloc failed (out of memory)")
 
         var code = raw.rm_data_source_init_copy(lib[], ptr, manager[]._ptr, existing._ptr)
@@ -546,7 +537,7 @@ struct ResourceDataSource(Movable):
         var rc = raw.rm_data_source_get_data_format(self._lib[], self._ptr)
         if rc.result != MA_SUCCESS:
             raise self._lib[].error("rm_data_source data format failed", rc.result)
-        return DataFormat(SampleFormat(rc.format), rc.channels, rc.sample_rate)
+        return DataFormat(SampleFormat.from_code(rc.format), rc.channels, rc.sample_rate)
 
     def cursor(self) raises MaError -> UInt64:
         var rc = raw.rm_data_source_get_cursor(self._lib[], self._ptr)
@@ -604,8 +595,7 @@ struct ResourceDataSource(Movable):
             raise self._lib[].error("rm_data_source uninit failed", code)
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.rm_data_source_free(self._lib[], self._ptr)
+        raw.rm_data_source_free(self._lib[], self._ptr)
         # Fields not named above are dropped before the body runs; release the
         # keep-alive references only after the handle is freed.
         _ = self._manager^

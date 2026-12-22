@@ -5,9 +5,10 @@ no device and no engine, so reading from it is a pure computation. All 9 MA_API
 ma_node_graph functions are exercised here (positive and negative paths).
 """
 
+from miniaudio._cptr import COpaquePtr, NULL
 from std.testing import assert_equal, assert_true, assert_almost_equal, TestSuite
 
-from miniaudio._lib import MaLib, null_handle
+from miniaudio._lib import MaLib
 from miniaudio.result import MA_SUCCESS, MA_INVALID_ARGS
 import miniaudio._ffi.node_raw as raw
 
@@ -26,7 +27,7 @@ def _sink(n: Int) -> List[Float32]:
     return out^
 
 
-def _graph(lib: MaLib) raises -> OpaquePointer[MutUntrackedOrigin]:
+def _graph(lib: MaLib) raises -> COpaquePtr:
     var g = raw.node_graph_alloc(lib)
     assert_equal(raw.node_graph_init(lib, g, STEREO), MA_SUCCESS)
     return g
@@ -95,7 +96,7 @@ def test_operations_on_an_uninitialised_graph_are_invalid() raises:
     """Every accessor rejects a handle that was allocated but never initialised."""
     var lib = _lib()
     var g = raw.node_graph_alloc(lib)
-    assert_true(g != null_handle())
+    assert_true(Bool(g))
     var dst = _sink(8)
 
     assert_equal(raw.node_graph_read(lib, g, dst, UInt64(4)).result, MA_INVALID_ARGS)
@@ -118,9 +119,9 @@ def test_uninit_is_idempotent_and_null_safe() raises:
     assert_equal(raw.node_graph_uninit(lib, g), MA_SUCCESS)
     raw.node_graph_free(lib, g)
 
-    assert_equal(raw.node_graph_uninit(lib, null_handle()), MA_INVALID_ARGS)
-    assert_equal(raw.node_graph_init(lib, null_handle(), STEREO), MA_INVALID_ARGS)
-    raw.node_graph_free(lib, null_handle())
+    assert_equal(raw.node_graph_uninit(lib, NULL), MA_INVALID_ARGS)
+    assert_equal(raw.node_graph_init(lib, NULL, STEREO), MA_INVALID_ARGS)
+    raw.node_graph_free(lib, NULL)
 
 
 def main() raises:

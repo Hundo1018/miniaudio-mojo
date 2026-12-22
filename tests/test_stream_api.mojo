@@ -52,11 +52,11 @@ comptime TELLS = 2
 comptime WRITES = 3
 comptime DESTROYED = 4
 
-comptime Stats = Pointer[Int, MutUntrackedOrigin]
+comptime Stats = Pointer[Int, MutUnsafeUntrackedOrigin]
 
 
 def _stats(mut counters: List[Int]) -> Stats:
-    return counters.unsafe_ptr().unsafe_origin_cast[MutUntrackedOrigin]()
+    return counters.unsafe_ptr().unsafe_origin_cast[MutUnsafeUntrackedOrigin]()
 
 
 struct Spooled(ReadSeekTellStream):
@@ -118,7 +118,7 @@ struct Capture(WriteSeekStream):
         self.pos = 0
         self.stats = stats
 
-    def write(mut self, data: Span[UInt8, ImmutAnyOrigin]) raises -> Int:
+    def write(mut self, data: Span[UInt8, ImmAnyOrigin]) raises -> Int:
         self.stats[unsafe_offset=WRITES] += 1
         var end = self.pos + len(data)
         if end > len(self.data):

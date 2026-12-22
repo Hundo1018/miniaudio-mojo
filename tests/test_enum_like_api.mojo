@@ -1,10 +1,10 @@
-"""Tests for the EnumLike value types (Mojo 1.2.0 enum-style matching).
+"""Tests for the enums that mirror miniaudio C enums.
 
-Seven `code`-carrying structs mirror miniaudio C enums. The codes themselves are
+Each has `code()` and `from_code()` for the C boundary. The codes are
 checked against miniaudio.h by `pixi run check-enum-values` (a C _Static_assert
-per case); this file pins the same numbers from the Mojo side and covers what
-EnumLike adds: `match` on `.CASE`, case-name printing, and that the old module
-constants are the same values as the struct cases.
+per case); this file pins the same numbers from the Mojo side, the way back
+from C, `match` on `.CASE`, case-name printing, and that the module constants
+are the enum cases.
 """
 
 from std.testing import assert_equal, assert_true, assert_false, TestSuite
@@ -46,30 +46,45 @@ from miniaudio.pcm_convert import bytes_per_sample, clip_source_bytes_per_sample
 
 def test_codes_match_c_enums() raises:
     # Same numbers check-enum-values asserts against miniaudio.h.
-    assert_equal(SampleFormat.UNKNOWN.code, 0)
-    assert_equal(SampleFormat.U8.code, 1)
-    assert_equal(SampleFormat.S16.code, 2)
-    assert_equal(SampleFormat.S24.code, 3)
-    assert_equal(SampleFormat.S32.code, 4)
-    assert_equal(SampleFormat.F32.code, 5)
-    assert_equal(EncodingFormat.UNKNOWN.code, 0)
-    assert_equal(EncodingFormat.WAV.code, 1)
-    assert_equal(EncodingFormat.FLAC.code, 2)
-    assert_equal(EncodingFormat.MP3.code, 3)
-    assert_equal(EncodingFormat.VORBIS.code, 4)
-    assert_equal(ResampleAlgorithm.LINEAR.code, 0)
-    assert_equal(ResampleAlgorithm.CUSTOM.code, 1)
-    assert_equal(ChannelMixMode.RECTANGULAR.code, 0)
-    assert_equal(ChannelMixMode.SIMPLE.code, 1)
-    assert_equal(ChannelMixMode.CUSTOM_WEIGHTS.code, 2)
-    assert_equal(AttenuationModel.NONE.code, 0)
-    assert_equal(AttenuationModel.INVERSE.code, 1)
-    assert_equal(AttenuationModel.LINEAR.code, 2)
-    assert_equal(AttenuationModel.EXPONENTIAL.code, 3)
-    assert_equal(Positioning.ABSOLUTE.code, 0)
-    assert_equal(Positioning.RELATIVE.code, 1)
-    assert_equal(PanMode.BALANCE.code, 0)
-    assert_equal(PanMode.PAN.code, 1)
+    assert_equal(SampleFormat.UNKNOWN.code(), 0)
+    assert_equal(SampleFormat.U8.code(), 1)
+    assert_equal(SampleFormat.S16.code(), 2)
+    assert_equal(SampleFormat.S24.code(), 3)
+    assert_equal(SampleFormat.S32.code(), 4)
+    assert_equal(SampleFormat.F32.code(), 5)
+    assert_equal(EncodingFormat.UNKNOWN.code(), 0)
+    assert_equal(EncodingFormat.WAV.code(), 1)
+    assert_equal(EncodingFormat.FLAC.code(), 2)
+    assert_equal(EncodingFormat.MP3.code(), 3)
+    assert_equal(EncodingFormat.VORBIS.code(), 4)
+    assert_equal(ResampleAlgorithm.LINEAR.code(), 0)
+    assert_equal(ResampleAlgorithm.CUSTOM.code(), 1)
+    assert_equal(ChannelMixMode.RECTANGULAR.code(), 0)
+    assert_equal(ChannelMixMode.SIMPLE.code(), 1)
+    assert_equal(ChannelMixMode.CUSTOM_WEIGHTS.code(), 2)
+    assert_equal(AttenuationModel.NONE.code(), 0)
+    assert_equal(AttenuationModel.INVERSE.code(), 1)
+    assert_equal(AttenuationModel.LINEAR.code(), 2)
+    assert_equal(AttenuationModel.EXPONENTIAL.code(), 3)
+    assert_equal(Positioning.ABSOLUTE.code(), 0)
+    assert_equal(Positioning.RELATIVE.code(), 1)
+    assert_equal(PanMode.BALANCE.code(), 0)
+    assert_equal(PanMode.PAN.code(), 1)
+
+
+def test_codes_round_trip() raises:
+    for i in range(6):
+        assert_equal(SampleFormat.from_code(i).code(), i)
+    for i in range(5):
+        assert_equal(EncodingFormat.from_code(i).code(), i)
+    for i in range(2):
+        assert_equal(Int(ResampleAlgorithm.from_code(i).code()), i)
+        assert_equal(Int(Positioning.from_code(UInt32(i)).code()), i)
+        assert_equal(Int(PanMode.from_code(UInt32(i)).code()), i)
+    for i in range(3):
+        assert_equal(Int(ChannelMixMode.from_code(i).code()), i)
+    for i in range(4):
+        assert_equal(Int(AttenuationModel.from_code(UInt32(i)).code()), i)
 
 
 def test_module_constants_are_the_cases() raises:
@@ -97,9 +112,9 @@ def test_module_constants_are_the_cases() raises:
 
 
 def test_equality_and_inequality() raises:
-    assert_true(AttenuationModel(2) == AttenuationModel.LINEAR)
+    assert_true(AttenuationModel.from_code(2) == AttenuationModel.LINEAR)
     assert_true(AttenuationModel.LINEAR != AttenuationModel.INVERSE)
-    assert_false(PanMode.PAN != PanMode(1))
+    assert_false(PanMode.PAN != PanMode.from_code(1))
 
 
 def _distance(model: AttenuationModel) -> String:
@@ -108,16 +123,12 @@ def _distance(model: AttenuationModel) -> String:
             return "none"
         case .INVERSE | .LINEAR | .EXPONENTIAL:
             return "falloff"
-        case _:
-            return "other"
 
 
 def test_match_dispatches_on_case() raises:
     assert_equal(_distance(ATTENUATION_NONE), "none")
     assert_equal(_distance(ATTENUATION_INVERSE), "falloff")
-    assert_equal(_distance(AttenuationModel(3)), "falloff")
-    # A code outside the declared cases (C could hand one back) takes `case _`.
-    assert_equal(_distance(AttenuationModel(42)), "other")
+    assert_equal(_distance(AttenuationModel.from_code(3)), "falloff")
 
 
 def test_match_drives_bytes_per_sample() raises:
@@ -131,19 +142,19 @@ def test_match_drives_bytes_per_sample() raises:
     assert_equal(clip_source_bytes_per_sample(SAMPLE_FORMAT_S24), 8)
     assert_equal(clip_source_bytes_per_sample(SAMPLE_FORMAT_S32), 8)
     assert_equal(clip_source_bytes_per_sample(SAMPLE_FORMAT_F32), 4)
-    for unknown in [SAMPLE_FORMAT_UNKNOWN, SampleFormat(9)]:
+    for unknown in [SAMPLE_FORMAT_UNKNOWN]:
         var raised = False
         try:
             _ = bytes_per_sample(unknown)
         except:
             raised = True
-        assert_true(raised, "bytes_per_sample must reject " + String(unknown.code))
+        assert_true(raised, "bytes_per_sample must reject " + String(unknown.code()))
         raised = False
         try:
             _ = clip_source_bytes_per_sample(unknown)
         except:
             raised = True
-        assert_true(raised, "clip_source_bytes_per_sample must reject " + String(unknown.code))
+        assert_true(raised, "clip_source_bytes_per_sample must reject " + String(unknown.code()))
 
 
 def test_prints_case_name() raises:

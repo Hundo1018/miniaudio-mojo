@@ -29,9 +29,10 @@ Quirks of miniaudio 0.11.25 that the shim or these wrappers account for:
   destination; `ma_strcat_s` clears it first.
 """
 
+from miniaudio._cptr import Handle, NULL
 from std.memory import ArcPointer
 
-from miniaudio._lib import MaLib, null_handle
+from miniaudio._lib import MaLib
 from miniaudio.result import MaResult, MaError, MA_SUCCESS
 import miniaudio._ffi.util_raw as raw
 
@@ -46,7 +47,7 @@ comptime BackendCustom: Int = raw.BACKEND_CUSTOM
 comptime BackendNull: Int = raw.BACKEND_NULL
 
 comptime _FORMAT_F32: Int = 5
-comptime _TRUNCATE: UInt64 = UInt64.MAX  # miniaudio's _TRUNCATE (size_t)-1
+comptime _TRUNCATE: UInt64 = UInt64.max  # miniaudio's _TRUNCATE (size_t)-1
 
 
 # ================= alloc =================
@@ -56,13 +57,13 @@ struct MemoryBlock(Movable):
     """A heap block from ma_malloc / ma_calloc, freed with ma_free on drop."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
     var _size: UInt64
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: OpaquePointer[MutUntrackedOrigin],
+        ptr: Handle,
         size: UInt64,
     ):
         self._lib = lib^
@@ -72,16 +73,14 @@ struct MemoryBlock(Movable):
     @staticmethod
     def allocate(lib: ArcPointer[MaLib], size: UInt64) raises MaError -> Self:
         """Uninitialised bytes (ma_malloc). A zero size is refused."""
-        var ptr = raw.mem_malloc(lib[], size)
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.mem_malloc(lib[], size) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "ma_malloc failed (zero size or out of memory)")
         return Self(lib.copy(), ptr, size)
 
     @staticmethod
     def zeroed(lib: ArcPointer[MaLib], size: UInt64) raises MaError -> Self:
         """Zero-filled bytes (ma_calloc)."""
-        var ptr = raw.mem_calloc(lib[], size)
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.mem_calloc(lib[], size) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "ma_calloc failed (zero size or out of memory)")
         return Self(lib.copy(), ptr, size)
 
@@ -106,29 +105,27 @@ struct MemoryBlock(Movable):
 
         On failure the block is unchanged.
         """
-        var ptr = raw.mem_realloc(self._lib[], self._ptr, new_size)
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.mem_realloc(self._lib[], self._ptr, new_size) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "ma_realloc failed (zero size or out of memory)")
         self._ptr = ptr
         self._size = new_size
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.mem_free(self._lib[], self._ptr)
+        raw.mem_free(self._lib[], self._ptr)
 
 
 struct AlignedBlock(Movable):
     """A heap block whose address is a multiple of `alignment` (ma_aligned_malloc)."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
     var _size: UInt64
     var _alignment: UInt64
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: OpaquePointer[MutUntrackedOrigin],
+        ptr: Handle,
         size: UInt64,
         alignment: UInt64,
     ):
@@ -140,8 +137,7 @@ struct AlignedBlock(Movable):
     @staticmethod
     def allocate(lib: ArcPointer[MaLib], size: UInt64, alignment: UInt64) raises MaError -> Self:
         """`alignment` must be a power of two."""
-        var ptr = raw.mem_aligned_malloc(lib[], size, alignment)
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.mem_aligned_malloc(lib[], size, alignment) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "ma_aligned_malloc failed (zero size, alignment not a power of two, or out of memory)")
         return Self(lib.copy(), ptr, size, alignment)
 
@@ -168,8 +164,7 @@ struct AlignedBlock(Movable):
         self._ptr.unsafe_bitcast[UInt8]()[unsafe_offset=index] = value
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.mem_aligned_free(self._lib[], self._ptr)
+        raw.mem_aligned_free(self._lib[], self._ptr)
 
 
 # ================= crt_util =================
@@ -235,7 +230,7 @@ def strcpy_s(lib: ArcPointer[MaLib], src: String, capacity: Int) -> CrtResult:
 def strncpy_s(
     lib: ArcPointer[MaLib], src: String, capacity: Int, count: UInt64 = _TRUNCATE
 ) -> CrtResult:
-    """Copies at most `count` bytes; count = UInt64.MAX truncates to fit instead of failing."""
+    """Copies at most `count` bytes; count = UInt64.max truncates to fit instead of failing."""
     var dst = _buffer(capacity)
     var code = raw.crt_strncpy_s(lib[], dst, capacity, raw.c_bytes(src), count)
     return CrtResult(code, raw.c_text(dst))
@@ -255,7 +250,7 @@ def strncat_s(
     capacity: Int,
     count: UInt64 = _TRUNCATE,
 ) -> CrtResult:
-    """Appends at most `count` bytes of `src`; count = UInt64.MAX truncates to fit."""
+    """Appends at most `count` bytes of `src`; count = UInt64.max truncates to fit."""
     var dst = _buffer_holding(dst_text, capacity)
     var code = raw.crt_strncat_s(lib[], dst, capacity, raw.c_bytes(src), count)
     return CrtResult(code, raw.c_text(dst))
@@ -314,12 +309,12 @@ struct DynamicLibrary(Movable):
     """A loaded shared library (dlopen), closed on drop."""
 
     var _lib: ArcPointer[MaLib]
-    var _handle: OpaquePointer[MutUntrackedOrigin]
+    var _handle: Handle
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        handle: OpaquePointer[MutUntrackedOrigin],
+        handle: Handle,
     ):
         self._lib = lib^
         self._handle = handle
@@ -327,20 +322,18 @@ struct DynamicLibrary(Movable):
     @staticmethod
     def load(lib: ArcPointer[MaLib], filename: String) raises MaError -> Self:
         """Raises when the library cannot be loaded (miniaudio does not log that as an error)."""
-        var handle = raw.dl_open(lib[], raw.c_bytes(filename))
-        if handle == null_handle():
+        guard case .some(handle) = raw.dl_open(lib[], raw.c_bytes(filename)) else:
             raise MaError(MaResult.DOES_NOT_EXIST, "ma_dlopen failed to load '" + filename + "'")
         return Self(lib.copy(), handle)
 
-    def symbol(self, name: String) raises MaError -> OpaquePointer[MutUntrackedOrigin]:
+    def symbol(self, name: String) raises MaError -> Handle:
         """The address of the symbol; raises when the library does not export it."""
-        var sym = raw.dl_sym(self._lib[], self._handle, raw.c_bytes(name))
-        if sym == null_handle():
+        guard case .some(sym) = raw.dl_sym(self._lib[], self._handle, raw.c_bytes(name)) else:
             raise MaError(MaResult.DOES_NOT_EXIST, "ma_dlsym: no symbol '" + name + "'")
         return sym
 
     def has_symbol(self, name: String) -> Bool:
-        return raw.dl_sym(self._lib[], self._handle, raw.c_bytes(name)) != null_handle()
+        return Bool(raw.dl_sym(self._lib[], self._handle, raw.c_bytes(name)))
 
     def call_f64(self, name: String, arg: Float64) raises MaError -> Float64:
         """Resolves a `double f(double)` symbol such as cos and calls it."""
@@ -350,8 +343,7 @@ struct DynamicLibrary(Movable):
         return rc.value
 
     def __deinit__(deinit self):
-        if self._handle != null_handle():
-            _ = raw.dl_close(self._lib[], self._handle)
+        _ = raw.dl_close(self._lib[], self._handle)
 
 
 # ================= spinlock =================
@@ -361,20 +353,19 @@ struct Spinlock(Movable):
     """A heap spinlock. Locking it twice from one thread without unlocking hangs."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: OpaquePointer[MutUntrackedOrigin],
+        ptr: Handle,
     ):
         self._lib = lib^
         self._ptr = ptr
 
     @staticmethod
     def create(lib: ArcPointer[MaLib]) raises MaError -> Self:
-        var ptr = raw.spinlock_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.spinlock_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "spinlock_alloc failed (out of memory)")
         return Self(lib.copy(), ptr)
 
@@ -402,8 +393,7 @@ struct Spinlock(Movable):
         return rc.value
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.spinlock_free(self._lib[], self._ptr)
+        raw.spinlock_free(self._lib[], self._ptr)
 
 
 # ================= duplex_rb =================
@@ -418,13 +408,13 @@ struct DuplexRingBuffer(Movable):
     """
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: OpaquePointer[MutUntrackedOrigin],
+        ptr: Handle,
         channels: UInt32,
     ):
         self._lib = lib^
@@ -441,8 +431,7 @@ struct DuplexRingBuffer(Movable):
         capture_period_size_in_frames: UInt32,
     ) raises MaError -> Self:
         """`sample_rate` is the playback rate; the capture side runs at the internal rate."""
-        var ptr = raw.duplex_rb_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.duplex_rb_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "duplex_rb_alloc failed (out of memory)")
         var code = raw.duplex_rb_init(
             lib[],
@@ -490,8 +479,7 @@ struct DuplexRingBuffer(Movable):
         return rc.value
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.duplex_rb_free(self._lib[], self._ptr)
+        raw.duplex_rb_free(self._lib[], self._ptr)
 
 
 # ================= runtime_info =================

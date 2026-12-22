@@ -14,7 +14,8 @@ byte length so the shim can refuse a read that would overflow it.
 Memory init does not copy: the caller must keep `data` alive until uninit.
 """
 
-from miniaudio._lib import MaLib, null_handle
+from miniaudio._cptr import COpaquePtr, NULL, nullable, fn_ptr
+from miniaudio._lib import MaLib
 from miniaudio.result import MaResult
 from miniaudio._ffi.decoder_raw import MaCount
 from miniaudio._ffi.converter_raw import MaChannelMap
@@ -30,17 +31,17 @@ from miniaudio._ffi.stream_raw import (
 from miniaudio._ffi.wav_raw import MaCodecFormat
 
 
-def mp3_alloc(lib: MaLib) -> OpaquePointer[MutUntrackedOrigin]:
-    return lib.call["ma_shim_mp3_alloc", OpaquePointer[MutUntrackedOrigin]]()
+def mp3_alloc(lib: MaLib) -> COpaquePtr:
+    return lib.call["ma_shim_mp3_alloc", COpaquePtr]()
 
 
-def mp3_free(lib: MaLib, h: OpaquePointer[MutUntrackedOrigin]):
+def mp3_free(lib: MaLib, h: COpaquePtr):
     lib.call["ma_shim_mp3_free", NoneType](h)
 
 
 def mp3_init_file(
     lib: MaLib,
-    h: OpaquePointer[MutUntrackedOrigin],
+    h: COpaquePtr,
     path: String,
     preferred_format: Int,
     seek_point_count: UInt32,
@@ -49,7 +50,7 @@ def mp3_init_file(
     return MaResult(
         lib.call["ma_shim_mp3_init_file", Int32](
             h,
-            path_c.as_bytes().unsafe_ptr(),
+            nullable(path_c.as_bytes().unsafe_ptr()),
             Int32(preferred_format),
             seek_point_count,
         )
@@ -58,7 +59,7 @@ def mp3_init_file(
 
 def mp3_init_memory(
     lib: MaLib,
-    h: OpaquePointer[MutUntrackedOrigin],
+    h: COpaquePtr,
     data: List[UInt8],
     preferred_format: Int,
     seek_point_count: UInt32,
@@ -66,7 +67,7 @@ def mp3_init_memory(
     return MaResult(
         lib.call["ma_shim_mp3_init_memory", Int32](
             h,
-            data.unsafe_ptr(),
+            nullable(data.unsafe_ptr()),
             len(data),
             Int32(preferred_format),
             seek_point_count,
@@ -74,13 +75,13 @@ def mp3_init_memory(
     )
 
 
-def mp3_uninit(lib: MaLib, h: OpaquePointer[MutUntrackedOrigin]) -> MaResult:
+def mp3_uninit(lib: MaLib, h: COpaquePtr) -> MaResult:
     return MaResult(lib.call["ma_shim_mp3_uninit", Int32](h))
 
 
 def mp3_read_pcm_frames(
     lib: MaLib,
-    h: OpaquePointer[MutUntrackedOrigin],
+    h: COpaquePtr,
     mut out: List[Float32],
     frame_count: UInt64,
 ) -> MaCount:
@@ -93,10 +94,10 @@ def mp3_read_pcm_frames(
     var code = MaResult(
         lib.call["ma_shim_mp3_read_pcm_frames", Int32](
             h,
-            out.unsafe_ptr(),
+            nullable(out.unsafe_ptr()),
             UInt64(len(out) * 4),
             frame_count,
-            holder.unsafe_ptr(),
+            nullable(holder.unsafe_ptr()),
         )
     )
     return MaCount(code, holder[0])
@@ -104,7 +105,7 @@ def mp3_read_pcm_frames(
 
 def mp3_read_pcm_frames_s16(
     lib: MaLib,
-    h: OpaquePointer[MutUntrackedOrigin],
+    h: COpaquePtr,
     mut out: List[Int16],
     frame_count: UInt64,
 ) -> MaCount:
@@ -113,23 +114,23 @@ def mp3_read_pcm_frames_s16(
     var code = MaResult(
         lib.call["ma_shim_mp3_read_pcm_frames", Int32](
             h,
-            out.unsafe_ptr(),
+            nullable(out.unsafe_ptr()),
             UInt64(len(out) * 2),
             frame_count,
-            holder.unsafe_ptr(),
+            nullable(holder.unsafe_ptr()),
         )
     )
     return MaCount(code, holder[0])
 
 
 def mp3_seek_to_pcm_frame(
-    lib: MaLib, h: OpaquePointer[MutUntrackedOrigin], frame_index: UInt64
+    lib: MaLib, h: COpaquePtr, frame_index: UInt64
 ) -> MaResult:
     return MaResult(lib.call["ma_shim_mp3_seek_to_pcm_frame", Int32](h, frame_index))
 
 
 def mp3_get_data_format(
-    lib: MaLib, h: OpaquePointer[MutUntrackedOrigin]
+    lib: MaLib, h: COpaquePtr
 ) -> MaCodecFormat:
     var fmt = [Int32(0)]
     var channels = [UInt32(0)]
@@ -137,10 +138,10 @@ def mp3_get_data_format(
     var code = MaResult(
         lib.call["ma_shim_mp3_get_data_format", Int32](
             h,
-            fmt.unsafe_ptr(),
-            channels.unsafe_ptr(),
-            rate.unsafe_ptr(),
-            null_handle(),
+            nullable(fmt.unsafe_ptr()),
+            nullable(channels.unsafe_ptr()),
+            nullable(rate.unsafe_ptr()),
+            NULL,
             UInt32(0),
         )
     )
@@ -148,7 +149,7 @@ def mp3_get_data_format(
 
 
 def mp3_get_channel_map(
-    lib: MaLib, h: OpaquePointer[MutUntrackedOrigin], capacity: UInt32
+    lib: MaLib, h: COpaquePtr, capacity: UInt32
 ) -> MaChannelMap:
     """The channel map miniaudio reports for the stream, `capacity` entries long."""
     var buf = List[UInt8](capacity=Int(capacity))
@@ -156,10 +157,10 @@ def mp3_get_channel_map(
     var code = MaResult(
         lib.call["ma_shim_mp3_get_data_format", Int32](
             h,
-            null_handle(),
-            null_handle(),
-            null_handle(),
-            buf.unsafe_ptr(),
+            NULL,
+            NULL,
+            NULL,
+            nullable(buf.unsafe_ptr()),
             capacity,
         )
     )
@@ -167,24 +168,24 @@ def mp3_get_channel_map(
 
 
 def mp3_get_cursor_in_pcm_frames(
-    lib: MaLib, h: OpaquePointer[MutUntrackedOrigin]
+    lib: MaLib, h: COpaquePtr
 ) -> MaCount:
     var holder = [UInt64(0)]
     var code = MaResult(
         lib.call["ma_shim_mp3_get_cursor_in_pcm_frames", Int32](
-            h, holder.unsafe_ptr()
+            h, nullable(holder.unsafe_ptr())
         )
     )
     return MaCount(code, holder[0])
 
 
 def mp3_get_length_in_pcm_frames(
-    lib: MaLib, h: OpaquePointer[MutUntrackedOrigin]
+    lib: MaLib, h: COpaquePtr
 ) -> MaCount:
     var holder = [UInt64(0)]
     var code = MaResult(
         lib.call["ma_shim_mp3_get_length_in_pcm_frames", Int32](
-            h, holder.unsafe_ptr()
+            h, nullable(holder.unsafe_ptr())
         )
     )
     return MaCount(code, holder[0])
@@ -194,7 +195,7 @@ def mp3_init_stream[
     S: ReadSeekTellStream
 ](
     lib: MaLib,
-    h: OpaquePointer[MutUntrackedOrigin],
+    h: COpaquePtr,
     user: StreamPtr[S],
     preferred_format: Int,
     seek_point_count: UInt32,
@@ -206,29 +207,28 @@ def mp3_init_stream[
     uninitialised, or straight away when init fails (invalid arguments
     included). The caller must not touch `user` afterwards.
     """
-    return MaResult(
-        lib.call["ma_shim_mp3_init_stream", Int32](
-            h,
-            stream_read_tramp[S],
-            stream_seek_tramp[S],
-            stream_tell_tramp[S],
-            stream_destroy[S],
-            user,
-            stream_tag[S](),
-            Int32(preferred_format),
-            seek_point_count,
-        )
+    return mp3_init_stream_ptrs(
+        lib,
+        h,
+        fn_ptr(stream_read_tramp[S]),
+        fn_ptr(stream_seek_tramp[S]),
+        fn_ptr(stream_tell_tramp[S]),
+        fn_ptr(stream_destroy[S]),
+        nullable(user),
+        stream_tag[S](),
+        preferred_format,
+        seek_point_count,
     )
 
 
 def mp3_init_stream_ptrs(
     lib: MaLib,
-    h: OpaquePointer[MutUntrackedOrigin],
-    on_read: OpaquePointer[MutUntrackedOrigin],
-    on_seek: OpaquePointer[MutUntrackedOrigin],
-    on_tell: OpaquePointer[MutUntrackedOrigin],
-    on_destroy: OpaquePointer[MutUntrackedOrigin],
-    user: OpaquePointer[MutUntrackedOrigin],
+    h: COpaquePtr,
+    on_read: COpaquePtr,
+    on_seek: COpaquePtr,
+    on_tell: COpaquePtr,
+    on_destroy: COpaquePtr,
+    user: COpaquePtr,
     type_tag: UInt64,
     preferred_format: Int,
     seek_point_count: UInt32,
@@ -252,10 +252,10 @@ def mp3_init_stream_ptrs(
 
 
 def mp3_stream_user(
-    lib: MaLib, h: OpaquePointer[MutUntrackedOrigin], type_tag: UInt64
-) -> OpaquePointer[MutUntrackedOrigin]:
+    lib: MaLib, h: COpaquePtr, type_tag: UInt64
+) -> COpaquePtr:
     """The stream the handle was initialised with, or NULL if it has none or
     `type_tag` (see `stream_tag`) is not the tag it was initialised with."""
     return lib.call[
-        "ma_shim_mp3_stream_user", OpaquePointer[MutUntrackedOrigin]
+        "ma_shim_mp3_stream_user", COpaquePtr
     ](h, type_tag)

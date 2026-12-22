@@ -15,9 +15,10 @@ A sound can come from a file (`from_file`), from a `DataSource` you built
 to play, loop points, an initial seek position, a group or node to feed into.
 """
 
+from miniaudio._cptr import Handle, NULL
 from std.memory import ArcPointer
 
-from miniaudio._lib import MaLib, null_handle
+from miniaudio._lib import MaLib
 from miniaudio.result import MaResult, MaError, MA_SUCCESS
 from miniaudio.decoder import SampleFormat, DataFormat
 from miniaudio.engine import Engine
@@ -57,7 +58,7 @@ import miniaudio._ffi.data_source_raw as dsraw
 struct Sound(Movable):
     var _lib: ArcPointer[MaLib]
     var _engine: ArcPointer[Engine]  # keeps the owning engine alive
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
     var _source: Optional[ArcPointer[DataSource]]  # keeps a caller-supplied source alive
     var _group: Optional[ArcPointer[SoundGroup]]  # keeps the group it feeds alive
     var _node: Optional[ArcPointer[EngineNode]]  # keeps the engine node it feeds alive
@@ -66,7 +67,7 @@ struct Sound(Movable):
         out self,
         var lib: ArcPointer[MaLib],
         var engine: ArcPointer[Engine],
-        ptr: OpaquePointer[MutUntrackedOrigin],
+        ptr: Handle,
     ):
         self._lib = lib^
         self._engine = engine^
@@ -80,8 +81,7 @@ struct Sound(Movable):
         engine: ArcPointer[Engine], path: String, *, flags: UInt32 = 0
     ) raises MaError -> Self:
         var lib = engine[]._lib.copy()
-        var ptr = raw.sound_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.sound_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "sound_alloc failed (out of memory)")
         var code = raw.sound_init_from_file(lib[], ptr, engine[]._ptr, path, flags)
         if code != MA_SUCCESS:
@@ -103,8 +103,7 @@ struct Sound(Movable):
         is refused: it owns nothing for the sound to keep.
         """
         var lib = engine[]._lib.copy()
-        var ptr = raw.sound_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.sound_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "sound_alloc failed (out of memory)")
         var code = raw.sound_init_from_data_source(
             lib[], ptr, engine[]._ptr, source[]._ptr, flags
@@ -126,8 +125,7 @@ struct Sound(Movable):
         feeds into (a node that goes away detaches everything attached to it).
         """
         var lib = engine[]._lib.copy()
-        var ptr = raw.sound_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.sound_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "sound_alloc failed (out of memory)")
         var code = raw.sound_init_ex(lib[], ptr, engine[]._ptr, config._ptr)
         if code != MA_SUCCESS:
@@ -146,8 +144,7 @@ struct Sound(Movable):
         shim reports that engine's handle, and this checks it is the one held
         here before returning a shared reference to it.
         """
-        var handle = raw.sound_get_engine(self._lib[], self._ptr)
-        if handle == null_handle():
+        guard case .some(handle) = raw.sound_get_engine(self._lib[], self._ptr) else:
             raise MaError(MaResult.INVALID_OPERATION, "sound has no engine (not initialised)")
         if handle != self._engine[]._ptr:
             raise MaError(MaResult.ERROR, "sound reports an engine other than the one it was built with")
@@ -162,8 +159,7 @@ struct Sound(Movable):
         loop-point / format calls act on what the sound plays; dropping it leaves
         the sound alone, and once the sound is gone the view's calls raise.
         """
-        var ptr = dsraw.data_source_alloc(self._lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = dsraw.data_source_alloc(self._lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "data_source_alloc failed (out of memory)")
         var code = dsraw.data_source_borrow_sound(self._lib[], ptr, self._ptr)
         if code != MA_SUCCESS:
@@ -303,7 +299,7 @@ struct Sound(Movable):
         var d = raw.sound_get_data_format(self._lib[], self._ptr)
         if d.result != MA_SUCCESS:
             raise self._lib[].error("sound data_format query failed", d.result)
-        return DataFormat(SampleFormat(d.format), d.channels, d.sample_rate)
+        return DataFormat(SampleFormat.from_code(d.format), d.channels, d.sample_rate)
 
     # ---- spatialization: position / direction / velocity ----
 
@@ -331,18 +327,18 @@ struct Sound(Movable):
     # ---- spatialization: models & scalar params ----
 
     def set_attenuation_model(mut self, model: AttenuationModel):
-        raw.sound_set_attenuation_model(self._lib[], self._ptr, model.code)
+        raw.sound_set_attenuation_model(self._lib[], self._ptr, model.code())
 
     def attenuation_model(self) -> AttenuationModel:
-        return AttenuationModel(
+        return AttenuationModel.from_code(
             raw.sound_get_attenuation_model(self._lib[], self._ptr)
         )
 
     def set_positioning(mut self, positioning: Positioning):
-        raw.sound_set_positioning(self._lib[], self._ptr, positioning.code)
+        raw.sound_set_positioning(self._lib[], self._ptr, positioning.code())
 
     def positioning(self) -> Positioning:
-        return Positioning(raw.sound_get_positioning(self._lib[], self._ptr))
+        return Positioning.from_code(raw.sound_get_positioning(self._lib[], self._ptr))
 
     def set_rolloff(mut self, rolloff: Float32):
         raw.sound_set_rolloff(self._lib[], self._ptr, rolloff)
@@ -397,10 +393,10 @@ struct Sound(Movable):
         return raw.sound_get_directional_attenuation_factor(self._lib[], self._ptr)
 
     def set_pan_mode(mut self, pan_mode: PanMode):
-        raw.sound_set_pan_mode(self._lib[], self._ptr, pan_mode.code)
+        raw.sound_set_pan_mode(self._lib[], self._ptr, pan_mode.code())
 
     def pan_mode(self) -> PanMode:
-        return PanMode(raw.sound_get_pan_mode(self._lib[], self._ptr))
+        return PanMode.from_code(raw.sound_get_pan_mode(self._lib[], self._ptr))
 
     def set_pinned_listener_index(mut self, index: UInt32):
         raw.sound_set_pinned_listener_index(self._lib[], self._ptr, index)
@@ -516,8 +512,7 @@ struct Sound(Movable):
     def copy_of(existing: Sound, *, flags: UInt32 = 0) raises MaError -> Self:
         """Create an independent Sound that shares `existing`'s data source."""
         var lib = existing._lib.copy()
-        var ptr = raw.sound_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.sound_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "sound_alloc failed (out of memory)")
         var code = raw.sound_init_copy(
             lib[], ptr, existing._engine[]._ptr, existing._ptr, flags
@@ -529,8 +524,7 @@ struct Sound(Movable):
 
     def __deinit__(deinit self):
         # Uninit the sound while the engine (held via _engine) is still valid.
-        if self._ptr != null_handle():
-            raw.sound_free(self._lib[], self._ptr)
+        raw.sound_free(self._lib[], self._ptr)
         # Fields not named above are dropped before the body runs; release the
         # keep-alive references only after the handle is freed.
         _ = self._engine^
@@ -562,13 +556,13 @@ struct SoundConfig(Movable):
     """
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
     var _source: Optional[ArcPointer[DataSource]]
     var _group: Optional[ArcPointer[SoundGroup]]
     var _node: Optional[ArcPointer[EngineNode]]
 
     def __init__(
-        out self, var lib: ArcPointer[MaLib], ptr: OpaquePointer[MutUntrackedOrigin]
+        out self, var lib: ArcPointer[MaLib], ptr: Handle
     ):
         self._lib = lib^
         self._ptr = ptr
@@ -579,8 +573,7 @@ struct SoundConfig(Movable):
     @staticmethod
     def create(lib: ArcPointer[MaLib]) raises MaError -> Self:
         """miniaudio's default config (ma_sound_config_init)."""
-        var ptr = raw.sound_config_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.sound_config_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "sound_config_alloc failed (out of memory)")
         var code = raw.sound_config_init(lib[], ptr)
         if code != MA_SUCCESS:
@@ -592,8 +585,7 @@ struct SoundConfig(Movable):
     def for_engine(engine: ArcPointer[Engine]) raises MaError -> Self:
         """The default config for one engine (ma_sound_config_init_2)."""
         var lib = engine[]._lib.copy()
-        var ptr = raw.sound_config_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.sound_config_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "sound_config_alloc failed (out of memory)")
         var code = raw.sound_config_init_for_engine(lib[], ptr, engine[]._ptr)
         if code != MA_SUCCESS:
@@ -623,7 +615,7 @@ struct SoundConfig(Movable):
 
     def clear_data_source(mut self) raises MaError:
         var code = raw.sound_config_set_data_source(
-            self._lib[], self._ptr, null_handle()
+            self._lib[], self._ptr, NULL
         )
         if code != MA_SUCCESS:
             raise self._lib[].error("sound config clear_data_source failed", code)
@@ -656,7 +648,7 @@ struct SoundConfig(Movable):
     def clear_attachment(mut self) raises MaError:
         """Back to the default: attach straight to the engine's endpoint."""
         var code = raw.sound_config_set_initial_attachment_node(
-            self._lib[], self._ptr, null_handle(), UInt32(0)
+            self._lib[], self._ptr, NULL, UInt32(0)
         )
         if code != MA_SUCCESS:
             raise self._lib[].error("sound config clear_attachment failed", code)
@@ -711,8 +703,7 @@ struct SoundConfig(Movable):
             raise self._lib[].error("sound config set_loop_point failed", code)
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.sound_config_free(self._lib[], self._ptr)
+        raw.sound_config_free(self._lib[], self._ptr)
         # Fields not named above are dropped before the body runs; release the
         # keep-alive references only after the handle is freed.
         _ = self._source^

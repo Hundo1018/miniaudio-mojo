@@ -20,6 +20,7 @@ explicit capacity that is clamped to the list length, so a short list cannot be
 overrun.
 """
 
+from miniaudio._cptr import COpaquePtr, NULL, nullable
 from miniaudio._lib import MaLib
 from miniaudio.result import MaResult
 from miniaudio._ffi.spatializer_raw import MaU32, MaBool
@@ -111,33 +112,33 @@ def _cap[T: Copyable](items: List[T], cap: Int) -> UInt64:
 # ---- alloc ------------------------------------------------------------------
 
 
-def mem_malloc(lib: MaLib, size: UInt64) -> OpaquePointer[MutUntrackedOrigin]:
-    return lib.call["ma_shim_mem_malloc", OpaquePointer[MutUntrackedOrigin]](size)
+def mem_malloc(lib: MaLib, size: UInt64) -> COpaquePtr:
+    return lib.call["ma_shim_mem_malloc", COpaquePtr](size)
 
 
-def mem_calloc(lib: MaLib, size: UInt64) -> OpaquePointer[MutUntrackedOrigin]:
-    return lib.call["ma_shim_mem_calloc", OpaquePointer[MutUntrackedOrigin]](size)
+def mem_calloc(lib: MaLib, size: UInt64) -> COpaquePtr:
+    return lib.call["ma_shim_mem_calloc", COpaquePtr](size)
 
 
 def mem_realloc(
-    lib: MaLib, p: OpaquePointer[MutUntrackedOrigin], size: UInt64
-) -> OpaquePointer[MutUntrackedOrigin]:
-    return lib.call["ma_shim_mem_realloc", OpaquePointer[MutUntrackedOrigin]](p, size)
+    lib: MaLib, p: COpaquePtr, size: UInt64
+) -> COpaquePtr:
+    return lib.call["ma_shim_mem_realloc", COpaquePtr](p, size)
 
 
-def mem_free(lib: MaLib, p: OpaquePointer[MutUntrackedOrigin]):
+def mem_free(lib: MaLib, p: COpaquePtr):
     lib.call["ma_shim_mem_free", NoneType](p)
 
 
 def mem_aligned_malloc(
     lib: MaLib, size: UInt64, alignment: UInt64
-) -> OpaquePointer[MutUntrackedOrigin]:
-    return lib.call["ma_shim_mem_aligned_malloc", OpaquePointer[MutUntrackedOrigin]](
+) -> COpaquePtr:
+    return lib.call["ma_shim_mem_aligned_malloc", COpaquePtr](
         size, alignment
     )
 
 
-def mem_aligned_free(lib: MaLib, p: OpaquePointer[MutUntrackedOrigin]):
+def mem_aligned_free(lib: MaLib, p: COpaquePtr):
     lib.call["ma_shim_mem_aligned_free", NoneType](p)
 
 
@@ -229,27 +230,27 @@ def crt_fopen(lib: MaLib, path: List[UInt8], mode: List[UInt8]) -> MaResult:
 # ---- dl ---------------------------------------------------------------------
 
 
-def dl_open(lib: MaLib, filename: List[UInt8]) -> OpaquePointer[MutUntrackedOrigin]:
-    return lib.call["ma_shim_dl_open", OpaquePointer[MutUntrackedOrigin]](_addr(filename))
+def dl_open(lib: MaLib, filename: List[UInt8]) -> COpaquePtr:
+    return lib.call["ma_shim_dl_open", COpaquePtr](_addr(filename))
 
 
 def dl_sym(
-    lib: MaLib, library: OpaquePointer[MutUntrackedOrigin], symbol: List[UInt8]
-) -> OpaquePointer[MutUntrackedOrigin]:
-    return lib.call["ma_shim_dl_sym", OpaquePointer[MutUntrackedOrigin]](
+    lib: MaLib, library: COpaquePtr, symbol: List[UInt8]
+) -> COpaquePtr:
+    return lib.call["ma_shim_dl_sym", COpaquePtr](
         library, _addr(symbol)
     )
 
 
-def dl_close(lib: MaLib, library: OpaquePointer[MutUntrackedOrigin]) -> MaResult:
+def dl_close(lib: MaLib, library: COpaquePtr) -> MaResult:
     return MaResult(lib.call["ma_shim_dl_close", Int32](library))
 
 
-def dl_call_f64(lib: MaLib, proc: OpaquePointer[MutUntrackedOrigin], arg: Float64) -> MaF64:
+def dl_call_f64(lib: MaLib, proc: COpaquePtr, arg: Float64) -> MaF64:
     """Calls a resolved `double f(double)` such as cos or sqrt."""
     var holder = [Float64(0)]
     var code = MaResult(
-        lib.call["ma_shim_dl_call_f64", Int32](proc, arg, holder.unsafe_ptr())
+        lib.call["ma_shim_dl_call_f64", Int32](proc, arg, nullable(holder.unsafe_ptr()))
     )
     return MaF64(code, holder[0])
 
@@ -257,47 +258,47 @@ def dl_call_f64(lib: MaLib, proc: OpaquePointer[MutUntrackedOrigin], arg: Float6
 # ---- spinlock ---------------------------------------------------------------
 
 
-def spinlock_alloc(lib: MaLib) -> OpaquePointer[MutUntrackedOrigin]:
-    return lib.call["ma_shim_spinlock_alloc", OpaquePointer[MutUntrackedOrigin]]()
+def spinlock_alloc(lib: MaLib) -> COpaquePtr:
+    return lib.call["ma_shim_spinlock_alloc", COpaquePtr]()
 
 
-def spinlock_free(lib: MaLib, h: OpaquePointer[MutUntrackedOrigin]):
+def spinlock_free(lib: MaLib, h: COpaquePtr):
     lib.call["ma_shim_spinlock_free", NoneType](h)
 
 
-def spinlock_lock(lib: MaLib, h: OpaquePointer[MutUntrackedOrigin]) -> MaResult:
+def spinlock_lock(lib: MaLib, h: COpaquePtr) -> MaResult:
     """Spins (yielding) until the lock is held. Locking twice from one thread hangs."""
     return MaResult(lib.call["ma_shim_spinlock_lock", Int32](h))
 
 
-def spinlock_lock_noyield(lib: MaLib, h: OpaquePointer[MutUntrackedOrigin]) -> MaResult:
+def spinlock_lock_noyield(lib: MaLib, h: COpaquePtr) -> MaResult:
     return MaResult(lib.call["ma_shim_spinlock_lock_noyield", Int32](h))
 
 
-def spinlock_unlock(lib: MaLib, h: OpaquePointer[MutUntrackedOrigin]) -> MaResult:
+def spinlock_unlock(lib: MaLib, h: COpaquePtr) -> MaResult:
     return MaResult(lib.call["ma_shim_spinlock_unlock", Int32](h))
 
 
-def spinlock_is_locked(lib: MaLib, h: OpaquePointer[MutUntrackedOrigin]) -> MaBool:
+def spinlock_is_locked(lib: MaLib, h: COpaquePtr) -> MaBool:
     var holder = [Int32(0)]
-    var code = MaResult(lib.call["ma_shim_spinlock_is_locked", Int32](h, holder.unsafe_ptr()))
+    var code = MaResult(lib.call["ma_shim_spinlock_is_locked", Int32](h, nullable(holder.unsafe_ptr())))
     return MaBool(code, holder[0] != 0)
 
 
 # ---- duplex_rb --------------------------------------------------------------
 
 
-def duplex_rb_alloc(lib: MaLib) -> OpaquePointer[MutUntrackedOrigin]:
-    return lib.call["ma_shim_duplex_rb_alloc", OpaquePointer[MutUntrackedOrigin]]()
+def duplex_rb_alloc(lib: MaLib) -> COpaquePtr:
+    return lib.call["ma_shim_duplex_rb_alloc", COpaquePtr]()
 
 
-def duplex_rb_free(lib: MaLib, h: OpaquePointer[MutUntrackedOrigin]):
+def duplex_rb_free(lib: MaLib, h: COpaquePtr):
     lib.call["ma_shim_duplex_rb_free", NoneType](h)
 
 
 def duplex_rb_init(
     lib: MaLib,
-    h: OpaquePointer[MutUntrackedOrigin],
+    h: COpaquePtr,
     capture_format: Int,
     capture_channels: UInt32,
     sample_rate: UInt32,
@@ -316,49 +317,49 @@ def duplex_rb_init(
     )
 
 
-def duplex_rb_uninit(lib: MaLib, h: OpaquePointer[MutUntrackedOrigin]) -> MaResult:
+def duplex_rb_uninit(lib: MaLib, h: COpaquePtr) -> MaResult:
     return MaResult(lib.call["ma_shim_duplex_rb_uninit", Int32](h))
 
 
 def duplex_rb_write(
-    lib: MaLib, h: OpaquePointer[MutUntrackedOrigin], src: List[Float32], frame_count: UInt32
+    lib: MaLib, h: COpaquePtr, src: List[Float32], frame_count: UInt32
 ) -> MaU32:
     """Copies up to frame_count frames from `src`; `src` must hold that many frames
     of the buffer's format (f32 samples here). Returns (code, frames_written)."""
     var holder = [UInt32(0)]
     var code = MaResult(
         lib.call["ma_shim_duplex_rb_write", Int32](
-            h, _addr(src), frame_count, holder.unsafe_ptr()
+            h, _addr(src), frame_count, nullable(holder.unsafe_ptr())
         )
     )
     return MaU32(code, holder[0])
 
 
 def duplex_rb_read(
-    lib: MaLib, h: OpaquePointer[MutUntrackedOrigin], mut dst: List[Float32], frame_count: UInt32
+    lib: MaLib, h: COpaquePtr, mut dst: List[Float32], frame_count: UInt32
 ) -> MaU32:
     """Copies up to frame_count frames into `dst`. Returns (code, frames_read)."""
     var holder = [UInt32(0)]
     var code = MaResult(
         lib.call["ma_shim_duplex_rb_read", Int32](
-            h, _addr(dst), frame_count, holder.unsafe_ptr()
+            h, _addr(dst), frame_count, nullable(holder.unsafe_ptr())
         )
     )
     return MaU32(code, holder[0])
 
 
-def duplex_rb_available_read(lib: MaLib, h: OpaquePointer[MutUntrackedOrigin]) -> MaU32:
+def duplex_rb_available_read(lib: MaLib, h: COpaquePtr) -> MaU32:
     var holder = [UInt32(0)]
     var code = MaResult(
-        lib.call["ma_shim_duplex_rb_available_read", Int32](h, holder.unsafe_ptr())
+        lib.call["ma_shim_duplex_rb_available_read", Int32](h, nullable(holder.unsafe_ptr()))
     )
     return MaU32(code, holder[0])
 
 
-def duplex_rb_available_write(lib: MaLib, h: OpaquePointer[MutUntrackedOrigin]) -> MaU32:
+def duplex_rb_available_write(lib: MaLib, h: COpaquePtr) -> MaU32:
     var holder = [UInt32(0)]
     var code = MaResult(
-        lib.call["ma_shim_duplex_rb_available_write", Int32](h, holder.unsafe_ptr())
+        lib.call["ma_shim_duplex_rb_available_write", Int32](h, nullable(holder.unsafe_ptr()))
     )
     return MaU32(code, holder[0])
 
@@ -372,7 +373,7 @@ def runtime_version(lib: MaLib) -> MaVersion:
     var revision = [UInt32(0)]
     var code = MaResult(
         lib.call["ma_shim_runtime_version", Int32](
-            major.unsafe_ptr(), minor.unsafe_ptr(), revision.unsafe_ptr()
+            nullable(major.unsafe_ptr()), nullable(minor.unsafe_ptr()), nullable(revision.unsafe_ptr())
         )
     )
     return MaVersion(code, major[0], minor[0], revision[0])
@@ -382,7 +383,7 @@ def runtime_is_backend_enabled(lib: MaLib, backend: Int) -> MaBool:
     var holder = [Int32(0)]
     var code = MaResult(
         lib.call["ma_shim_runtime_is_backend_enabled", Int32](
-            Int32(backend), holder.unsafe_ptr()
+            Int32(backend), nullable(holder.unsafe_ptr())
         )
     )
     return MaBool(code, holder[0] != 0)
@@ -392,7 +393,7 @@ def runtime_is_loopback_supported(lib: MaLib, backend: Int) -> MaBool:
     var holder = [Int32(0)]
     var code = MaResult(
         lib.call["ma_shim_runtime_is_loopback_supported", Int32](
-            Int32(backend), holder.unsafe_ptr()
+            Int32(backend), nullable(holder.unsafe_ptr())
         )
     )
     return MaBool(code, holder[0] != 0)

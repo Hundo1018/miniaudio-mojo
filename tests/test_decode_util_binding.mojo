@@ -9,10 +9,11 @@ miniaudio allocates the decoded buffer; every successful raw decode here is
 paired with raw.decode_free, and the leak test checks the shim really releases it.
 """
 
+from miniaudio._cptr import COpaquePtr, NULL, nullable
 from std.testing import assert_equal, assert_true, TestSuite
 from miniaudio.result import MaResult
 
-from miniaudio._lib import MaLib, null_handle
+from miniaudio._lib import MaLib
 from miniaudio.result import MA_SUCCESS, MA_INVALID_ARGS, MA_DOES_NOT_EXIST
 import miniaudio._ffi.decode_util_raw as raw
 import miniaudio._ffi.context_raw as craw
@@ -40,8 +41,8 @@ def _lib() raises -> MaLib:
     return MaLib.default()
 
 
-def _f32(frames: OpaquePointer[MutUntrackedOrigin], n: Int) -> List[Float32]:
-    var p = frames.unsafe_bitcast[Float32]()
+def _f32(frames: COpaquePtr, n: Int) -> List[Float32]:
+    var p = frames.value().unsafe_bitcast[Float32]()
     var out = List[Float32]()
     out.resize(n, Float32(0))
     for i in range(n):
@@ -49,8 +50,8 @@ def _f32(frames: OpaquePointer[MutUntrackedOrigin], n: Int) -> List[Float32]:
     return out^
 
 
-def _s16(frames: OpaquePointer[MutUntrackedOrigin], n: Int) -> List[Int16]:
-    var p = frames.unsafe_bitcast[Int16]()
+def _s16(frames: COpaquePtr, n: Int) -> List[Int16]:
+    var p = frames.value().unsafe_bitcast[Int16]()
     var out = List[Int16]()
     out.resize(n, Int16(0))
     for i in range(n):
@@ -93,7 +94,7 @@ def test_backend_config_rejects_out_of_range_format() raises:
 
 def test_backend_config_output_pointers_are_optional() raises:
     var lib = _lib()
-    var n = null_handle()
+    var n = NULL
     assert_equal(
         MaResult(lib.call["ma_shim_decoding_backend_config_init", Int32](Int32(FMT_S16), UInt32(8), n, n)),
         MA_SUCCESS,
@@ -111,7 +112,7 @@ def test_decode_file_native_format_keeps_the_stream() raises:
     var lib = _lib()
     var d = raw.decode_file(lib, WAV_PATH, FMT_UNKNOWN, 0, 0)
     assert_equal(d.result, MA_SUCCESS)
-    assert_true(d.frames != null_handle())
+    assert_true(Bool(d.frames))
     assert_equal(d.frame_count, UInt64(WAV_FRAMES))
     assert_equal(d.format, FMT_S16)  # the generated WAV is 16-bit PCM
     assert_equal(d.channels, UInt32(2))
@@ -160,12 +161,12 @@ def test_decode_file_negative() raises:
     var lib = _lib()
     var missing = raw.decode_file(lib, MISSING_PATH, FMT_F32, 0, 0)
     assert_equal(missing.result, MA_DOES_NOT_EXIST)
-    assert_true(missing.frames == null_handle())
+    assert_true(not missing.frames)
     assert_equal(missing.frame_count, UInt64(0))
     # A file that exists but is not audio.
     var not_audio = raw.decode_file(lib, "./pixi.toml", FMT_F32, 0, 0)
     assert_equal(not_audio.result, MA_INVALID_FILE)
-    assert_true(not_audio.frames == null_handle())
+    assert_true(not not_audio.frames)
     assert_equal(raw.decode_file(lib, "", FMT_F32, 0, 0).result, MA_INVALID_ARGS)
     assert_equal(raw.decode_file(lib, WAV_PATH, 99, 0, 0).result, MA_INVALID_ARGS)
     assert_equal(raw.decode_file(lib, WAV_PATH, -1, 0, 0).result, MA_INVALID_ARGS)
@@ -173,31 +174,31 @@ def test_decode_file_negative() raises:
 
 def test_decode_file_null_pointer_arguments_rejected() raises:
     var lib = _lib()
-    var n = null_handle()
+    var n = NULL
     var path = WAV_PATH + "\x00"
     var count = [UInt64(0)]
-    var frames = [null_handle()]
+    var frames = [NULL]
     # NULL path, NULL frame-count out, NULL frames out.
     assert_equal(
         MaResult(lib.call["ma_shim_decode_file", Int32](
-            n, Int32(FMT_F32), UInt32(0), UInt32(0), count.unsafe_ptr(), frames.unsafe_ptr(), n, n, n)),
+            n, Int32(FMT_F32), UInt32(0), UInt32(0), nullable(count.unsafe_ptr()), nullable(frames.unsafe_ptr()), n, n, n)),
         MA_INVALID_ARGS,
     )
     assert_equal(
         MaResult(lib.call["ma_shim_decode_file", Int32](
-            path.as_bytes().unsafe_ptr(), Int32(FMT_F32), UInt32(0), UInt32(0), n, frames.unsafe_ptr(), n, n, n)),
+            nullable(path.as_bytes().unsafe_ptr()), Int32(FMT_F32), UInt32(0), UInt32(0), n, nullable(frames.unsafe_ptr()), n, n, n)),
         MA_INVALID_ARGS,
     )
     assert_equal(
         MaResult(lib.call["ma_shim_decode_file", Int32](
-            path.as_bytes().unsafe_ptr(), Int32(FMT_F32), UInt32(0), UInt32(0), count.unsafe_ptr(), n, n, n, n)),
+            nullable(path.as_bytes().unsafe_ptr()), Int32(FMT_F32), UInt32(0), UInt32(0), nullable(count.unsafe_ptr()), n, n, n, n)),
         MA_INVALID_ARGS,
     )
     # The describing out-parameters (format / channels / rate) are optional.
     assert_equal(
         MaResult(lib.call["ma_shim_decode_file", Int32](
-            path.as_bytes().unsafe_ptr(), Int32(FMT_F32), UInt32(0), UInt32(0),
-            count.unsafe_ptr(), frames.unsafe_ptr(), n, n, n)),
+            nullable(path.as_bytes().unsafe_ptr()), Int32(FMT_F32), UInt32(0), UInt32(0),
+            nullable(count.unsafe_ptr()), nullable(frames.unsafe_ptr()), n, n, n)),
         MA_SUCCESS,
     )
     assert_equal(count[0], UInt64(WAV_FRAMES))
@@ -228,32 +229,32 @@ def test_decode_memory_negative() raises:
     var lib = _lib()
     var empty = raw.decode_memory(lib, List[UInt8](), FMT_F32, 0, 0)
     assert_equal(empty.result, MA_INVALID_ARGS)
-    assert_true(empty.frames == null_handle())
+    assert_true(not empty.frames)
     var junk = raw.decode_memory(lib, garbage_bytes(512), FMT_F32, 0, 0)
     assert_equal(junk.result, MA_INVALID_FILE)
-    assert_true(junk.frames == null_handle())
+    assert_true(not junk.frames)
     assert_equal(raw.decode_memory(lib, read_file_bytes(WAV_PATH), 99, 0, 0).result, MA_INVALID_ARGS)
 
 
 def test_decode_memory_null_pointer_arguments_rejected() raises:
     var lib = _lib()
-    var n = null_handle()
+    var n = NULL
     var data = read_file_bytes(FLAC_PATH)
     var count = [UInt64(0)]
-    var frames = [null_handle()]
+    var frames = [NULL]
     assert_equal(
         MaResult(lib.call["ma_shim_decode_memory", Int32](
-            n, len(data), Int32(FMT_F32), UInt32(0), UInt32(0), count.unsafe_ptr(), frames.unsafe_ptr(), n, n, n)),
+            n, len(data), Int32(FMT_F32), UInt32(0), UInt32(0), nullable(count.unsafe_ptr()), nullable(frames.unsafe_ptr()), n, n, n)),
         MA_INVALID_ARGS,
     )
     assert_equal(
         MaResult(lib.call["ma_shim_decode_memory", Int32](
-            data.unsafe_ptr(), len(data), Int32(FMT_F32), UInt32(0), UInt32(0), n, frames.unsafe_ptr(), n, n, n)),
+            nullable(data.unsafe_ptr()), len(data), Int32(FMT_F32), UInt32(0), UInt32(0), n, nullable(frames.unsafe_ptr()), n, n, n)),
         MA_INVALID_ARGS,
     )
     assert_equal(
         MaResult(lib.call["ma_shim_decode_memory", Int32](
-            data.unsafe_ptr(), len(data), Int32(FMT_F32), UInt32(0), UInt32(0), count.unsafe_ptr(), n, n, n, n)),
+            nullable(data.unsafe_ptr()), len(data), Int32(FMT_F32), UInt32(0), UInt32(0), nullable(count.unsafe_ptr()), n, n, n, n)),
         MA_INVALID_ARGS,
     )
 
@@ -282,7 +283,7 @@ def test_decode_from_vfs_matches_decode_file() raises:
 
 def test_decode_from_vfs_null_handle_uses_default_filesystem() raises:
     var lib = _lib()
-    var d = raw.decode_from_vfs(lib, null_handle(), MP3_PATH, FMT_F32, 0, 0)
+    var d = raw.decode_from_vfs(lib, NULL, MP3_PATH, FMT_F32, 0, 0)
     assert_equal(d.result, MA_SUCCESS)
     assert_equal(d.frame_count, UInt64(CODEC_FRAMES))
     raw.decode_free(lib, d.frames)
@@ -294,11 +295,11 @@ def test_decode_from_vfs_negative() raises:
     # An allocated but not yet initialised Vfs handle is refused, not dereferenced.
     var cold = raw.decode_from_vfs(lib, vfs, WAV_PATH, FMT_F32, 0, 0)
     assert_equal(cold.result, MA_INVALID_ARGS)
-    assert_true(cold.frames == null_handle())
+    assert_true(not cold.frames)
     assert_equal(craw.vfs_init(lib, vfs), MA_SUCCESS)
     var missing = raw.decode_from_vfs(lib, vfs, MISSING_PATH, FMT_F32, 0, 0)
     assert_equal(missing.result, MA_DOES_NOT_EXIST)
-    assert_true(missing.frames == null_handle())
+    assert_true(not missing.frames)
     assert_equal(raw.decode_from_vfs(lib, vfs, WAV_PATH, 99, 0, 0).result, MA_INVALID_ARGS)
     assert_equal(raw.decode_from_vfs(lib, vfs, "", FMT_F32, 0, 0).result, MA_INVALID_ARGS)
     craw.vfs_free(lib, vfs)
@@ -306,23 +307,23 @@ def test_decode_from_vfs_negative() raises:
 
 def test_decode_from_vfs_null_pointer_arguments_rejected() raises:
     var lib = _lib()
-    var n = null_handle()
+    var n = NULL
     var count = [UInt64(0)]
-    var frames = [null_handle()]
+    var frames = [NULL]
     var path = WAV_PATH + "\x00"
     assert_equal(
         MaResult(lib.call["ma_shim_decode_from_vfs", Int32](
-            n, n, Int32(FMT_F32), UInt32(0), UInt32(0), count.unsafe_ptr(), frames.unsafe_ptr(), n, n, n)),
+            n, n, Int32(FMT_F32), UInt32(0), UInt32(0), nullable(count.unsafe_ptr()), nullable(frames.unsafe_ptr()), n, n, n)),
         MA_INVALID_ARGS,
     )
     assert_equal(
         MaResult(lib.call["ma_shim_decode_from_vfs", Int32](
-            n, path.as_bytes().unsafe_ptr(), Int32(FMT_F32), UInt32(0), UInt32(0), n, frames.unsafe_ptr(), n, n, n)),
+            n, nullable(path.as_bytes().unsafe_ptr()), Int32(FMT_F32), UInt32(0), UInt32(0), n, nullable(frames.unsafe_ptr()), n, n, n)),
         MA_INVALID_ARGS,
     )
     assert_equal(
         MaResult(lib.call["ma_shim_decode_from_vfs", Int32](
-            n, path.as_bytes().unsafe_ptr(), Int32(FMT_F32), UInt32(0), UInt32(0), count.unsafe_ptr(), n, n, n, n)),
+            n, nullable(path.as_bytes().unsafe_ptr()), Int32(FMT_F32), UInt32(0), UInt32(0), nullable(count.unsafe_ptr()), n, n, n, n)),
         MA_INVALID_ARGS,
     )
 
@@ -331,7 +332,7 @@ def test_decode_from_vfs_null_pointer_arguments_rejected() raises:
 
 
 def test_decode_free_null_is_noop() raises:
-    raw.decode_free(_lib(), null_handle())
+    raw.decode_free(_lib(), NULL)
 
 
 def test_decode_free_releases_the_buffer() raises:

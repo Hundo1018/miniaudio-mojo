@@ -1,17 +1,18 @@
 #!/usr/bin/env python3
-"""EnumLike value guard — pixi run check-enum-values.
+"""C enum value guard — pixi run check-enum-values.
 
-Every `EnumLike` struct in src/miniaudio mirrors a miniaudio C enum. For a dense
-enum the case index is the discriminant, so case `i` must be `Self(i)`; a sparse
-enum (MaResult: 0, -1..-52, -100, -200..) looks its index up in a table instead,
-so its codes may be anything but must still equal the C enumerator of the same
-name, and every C enumerator must be a case. This script reads the cases straight from the Mojo
+Every Mojo type that mirrors a miniaudio C enum is listed in C_ENUMS. The dense
+ones are `enum`s with `code()` and `from_code()`; both must map every case to the
+C enumerator of the same name. MaResult (sparse, and C may return codes it does
+not declare) is a struct of `comptime NAME = Self(N)` cases, and must have every
+enumerator of ma_result. This script reads the cases straight from the Mojo
 source, writes one `_Static_assert` per case, and has the C compiler check them
 against vendor/miniaudio/miniaudio.h (syntax-only, nothing is linked).
 
-Exits non-zero when a case is out of order, has no C enumerator, or differs from
-it; when `_enum_case_names` (what `match` and print use) disagrees with the
-cases; and when an EnumLike struct is missing from C_ENUMS below.
+Exits non-zero when a case has no C enumerator or differs from it, when `code()`
+or `from_code()` misses a case or disagrees with the other, when MaResult's match
+and print tables disagree with its cases, and when an `enum` in src/miniaudio is
+missing from C_ENUMS.
 """
 
 import re
@@ -42,33 +43,48 @@ HEADER = ROOT / "vendor" / "miniaudio" / "miniaudio.h"
 
 STRUCT_RE = re.compile(r"^struct (\w+)\(([^)]*)\):\n(.*?)(?=^\S)", re.M | re.S)
 CASE_RE = re.compile(r"^    comptime ([A-Z][A-Z0-9_]*) = Self\((-?\d+)\)$", re.M)
-NAMES_RE = re.compile(r"_enum_case_names = ParameterList\.of\[(.*?)\]\.values", re.S)
+NAMES_RE = re.compile(r"_enum_case_names = ParameterList\.Of\[(.*?)\]\.values", re.S)
 
 
-def enum_like_structs():
+ENUM_RE = re.compile(r"^enum (\w+)\([^)]*\):\n(.*?)(?=^\S)", re.M | re.S)
+
+
+def enum_types():
+    """(path, name, [(case, code)], problems) for every C-mirroring type."""
     for path in sorted(SRC_MOJO_DIR.glob("*.mojo")):
-        for m in STRUCT_RE.finditer(path.read_text()):
-            if "EnumLike" in m.group(2).split(", "):
-                body = m.group(3)
-                cases = [(n, int(v)) for n, v in CASE_RE.findall(body)]
-                names = NAMES_RE.search(body)
+        text, rel = path.read_text(), path.relative_to(ROOT)
+        for m in ENUM_RE.finditer(text):
+            declared = re.findall(r"^    case (\w+)$", m.group(2), re.M)
+            to_c = [(n, int(v)) for n, v in re.findall(r"case \.(\w+):\s+return (-?\d+)$", m.group(2), re.M)]
+            from_c = [(n, int(v)) for v, n in re.findall(r"case (-?\d+):\s+return \.(\w+)$", m.group(2), re.M)]
+            problems = []
+            if [n for n, _ in to_c] != declared:
+                problems.append(f"code() maps {[n for n, _ in to_c]}, the cases are {declared}")
+            if from_c != to_c:
+                problems.append("from_code() is not the inverse of code()")
+            yield rel, m.group(1), to_c, problems
+        for m in STRUCT_RE.finditer(text):
+            if m.group(1) in SPARSE:
+                cases = [(n, int(v)) for n, v in CASE_RE.findall(m.group(3))]
+                names = NAMES_RE.search(m.group(3))
                 names = re.findall(r'"(\w+)"\.value', names.group(1)) if names else []
-                yield path.relative_to(ROOT), m.group(1), cases, names
+                yield rel, m.group(1), cases, [] if names == [c for c, _ in cases] else ["_enum_case_names != its cases in order"]
 
 
 def main():
     errors = []
     asserts = []
     count = 0
-    for path, name, cases, names in enum_like_structs():
+    found = set()
+    for path, name, cases, problems in enum_types():
+        found.add(name)
+        errors += [f"{path}: {name}: {p}" for p in problems]
         prefix = C_ENUMS.get(name)
         if prefix is None:
-            errors.append(f"{path}: {name} is EnumLike but has no entry in C_ENUMS")
+            errors.append(f"{path}: {name} has no entry in C_ENUMS")
             continue
         if not cases:
-            errors.append(f"{path}: {name} declares no `comptime NAME = Self(N)` cases")
-        if names != [case for case, _ in cases]:
-            errors.append(f"{path}: {name}._enum_case_names {names} != its cases in order")
+            errors.append(f"{path}: {name} has no cases")
         if name in SPARSE:
             c_enum = SPARSE[name]
             body = re.search(r"typedef enum\s*\{([^}]*)\}\s*" + c_enum + ";", HEADER.read_text())
@@ -83,14 +99,14 @@ def main():
                 errors.append(f"{path}: _RESULT_CODES is not {name}'s codes in case order")
             if table("_RESULT_NAMES") != [f'"{prefix}_{case}"' for case, _ in cases]:
                 errors.append(f"{path}: _RESULT_NAMES is not {name}'s C names in case order")
-        for index, (case, code) in enumerate(cases):
-            if name not in SPARSE and code != index:
-                errors.append(f"{path}: {name}.{case} is Self({code}) but is case {index}")
+        for case, code in cases:
             c_name = f"{prefix}_{case}" if name in SPARSE else f"{prefix}_{case.lower()}"
             asserts.append(
                 f'_Static_assert({c_name} == {code}, "{path}: {name}.{case} != {c_name}");'
             )
             count += 1
+
+    errors += [f"{name}: in C_ENUMS but not found in {SRC_MOJO_DIR.name}" for name in C_ENUMS if name not in found]
 
     src = '#include "miniaudio.h"\n\n' + "\n".join(asserts) + "\n"
     with tempfile.NamedTemporaryFile("w", suffix=".c") as f:
@@ -108,7 +124,7 @@ def main():
         print("\n".join(errors))
         print(f"check-enum-values: FAIL ({len(errors)} problem(s))")
         return 1
-    print(f"check-enum-values: PASS ({count} cases in {len(C_ENUMS)} EnumLike types match miniaudio.h)")
+    print(f"check-enum-values: PASS ({count} cases in {len(C_ENUMS)} types match miniaudio.h)")
     return 0
 
 

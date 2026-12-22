@@ -8,9 +8,10 @@ call lerps across the whole block and can overshoot, so behaviour assertions
 measure the block AFTER a warm-up call (see effect.mojo module docs).
 """
 
+from miniaudio._cptr import NULL
 from std.testing import assert_equal, assert_true, TestSuite
 
-from miniaudio._lib import MaLib, null_handle
+from miniaudio._lib import MaLib
 from miniaudio.result import MA_SUCCESS, MA_INVALID_ARGS
 import miniaudio._ffi.effect_raw as raw
 
@@ -45,7 +46,7 @@ def test_initial_gain_applies_immediately() raises:
     """The first set_gain is not smoothed: the very next block is exact."""
     var lib = _lib()
     var h = raw.gainer_alloc(lib)
-    assert_true(h != null_handle())
+    assert_true(Bool(h))
     assert_equal(raw.gainer_init(lib, h, 2, 8), MA_SUCCESS)
     assert_equal(raw.gainer_set_gain(lib, h, 0.5), MA_SUCCESS)
     var src = _ones(32)
@@ -109,7 +110,7 @@ def test_init_zero_channels_invalid() raises:
 
 def test_null_handle_ops_invalid_args() raises:
     var lib = _lib()
-    var n = null_handle()
+    var n = NULL
     var src = _ones(4)
     var dst = _zeros(4)
     var gains: List[Float32] = [Float32(0.5)]

@@ -15,9 +15,10 @@ too). The `DecodedAudio` fields report what the buffer actually holds.
 wav / flac / mp3 backends take (preferred format and seek-table size).
 """
 
+from miniaudio._cptr import COpaquePtr, NULL
 from std.memory import ArcPointer
 
-from miniaudio._lib import MaLib, null_handle
+from miniaudio._lib import MaLib
 from miniaudio.result import MaResult, MaError, MA_SUCCESS
 from miniaudio.decoder import SampleFormat, SAMPLE_FORMAT_F32, SAMPLE_FORMAT_S16
 from miniaudio.context import Vfs
@@ -38,18 +39,18 @@ def decoding_backend_config(
     seek_point_count: UInt32 = 0,
 ) raises MaError -> DecodingBackendConfig:
     var c = raw.decoding_backend_config_init(
-        lib[], preferred_format.code, seek_point_count
+        lib[], preferred_format.code(), seek_point_count
     )
     if c.result != MA_SUCCESS:
         raise lib[].error("decoding backend config init failed", c.result)
-    return DecodingBackendConfig(SampleFormat(c.preferred_format), c.seek_point_count)
+    return DecodingBackendConfig(SampleFormat.from_code(c.preferred_format), c.seek_point_count)
 
 
 struct DecodedAudio(Movable):
     """A fully decoded stream (RAII): owns the buffer miniaudio allocated."""
 
     var _lib: ArcPointer[MaLib]
-    var _frames: OpaquePointer[MutUntrackedOrigin]
+    var _frames: COpaquePtr  # NULL when the stream held no frames
     var frame_count: UInt64
     var format: SampleFormat
     var channels: UInt32
@@ -58,7 +59,7 @@ struct DecodedAudio(Movable):
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        frames: OpaquePointer[MutUntrackedOrigin],
+        frames: COpaquePtr,
         frame_count: UInt64,
         format: SampleFormat,
         channels: UInt32,
@@ -81,9 +82,10 @@ struct DecodedAudio(Movable):
         var n = self.sample_count()
         var out = List[Float32]()
         out.resize(n, Float32(0))
-        var src = self._frames.unsafe_bitcast[Float32]()
-        for i in range(n):
-            out[i] = src[unsafe_offset=i]
+        if case .some(frames) = self._frames:
+            var src = frames.unsafe_bitcast[Float32]()
+            for i in range(n):
+                out[i] = src[unsafe_offset=i]
         return out^
 
     def samples_s16(self) raises MaError -> List[Int16]:
@@ -92,14 +94,14 @@ struct DecodedAudio(Movable):
         var n = self.sample_count()
         var out = List[Int16]()
         out.resize(n, Int16(0))
-        var src = self._frames.unsafe_bitcast[Int16]()
-        for i in range(n):
-            out[i] = src[unsafe_offset=i]
+        if case .some(frames) = self._frames:
+            var src = frames.unsafe_bitcast[Int16]()
+            for i in range(n):
+                out[i] = src[unsafe_offset=i]
         return out^
 
     def __deinit__(deinit self):
-        if self._frames != null_handle():
-            raw.decode_free(self._lib[], self._frames)
+        raw.decode_free(self._lib[], self._frames)
 
 
 def _wrap(
@@ -108,7 +110,7 @@ def _wrap(
     if d.result != MA_SUCCESS:
         raise lib[].error(what, d.result)
     return DecodedAudio(
-        lib.copy(), d.frames, d.frame_count, SampleFormat(d.format), d.channels, d.sample_rate
+        lib.copy(), d.frames, d.frame_count, SampleFormat.from_code(d.format), d.channels, d.sample_rate
     )
 
 
@@ -120,7 +122,7 @@ def decode_file(
     channels: UInt32 = 0,
     sample_rate: UInt32 = 0,
 ) raises MaError -> DecodedAudio:
-    var d = raw.decode_file(lib[], path, format.code, channels, sample_rate)
+    var d = raw.decode_file(lib[], path, format.code(), channels, sample_rate)
     return _wrap(lib, d, "decode file failed")
 
 
@@ -133,7 +135,7 @@ def decode_memory(
     sample_rate: UInt32 = 0,
 ) raises MaError -> DecodedAudio:
     """Decodes an in-memory file image; `data` need only live for the call."""
-    var d = raw.decode_memory(lib[], data, format.code, channels, sample_rate)
+    var d = raw.decode_memory(lib[], data, format.code(), channels, sample_rate)
     return _wrap(lib, d, "decode memory failed")
 
 
@@ -147,7 +149,7 @@ def decode_from_vfs(
     sample_rate: UInt32 = 0,
 ) raises MaError -> DecodedAudio:
     """Decodes a file through an initialised `Vfs`."""
-    var d = raw.decode_from_vfs(lib[], vfs._ptr, path, format.code, channels, sample_rate)
+    var d = raw.decode_from_vfs(lib[], vfs._ptr, path, format.code(), channels, sample_rate)
     return _wrap(lib, d, "decode from vfs failed")
 
 
@@ -160,5 +162,5 @@ def decode_from_default_vfs(
     sample_rate: UInt32 = 0,
 ) raises MaError -> DecodedAudio:
     """Decodes a file through miniaudio's default (stdio) file system."""
-    var d = raw.decode_from_vfs(lib[], null_handle(), path, format.code, channels, sample_rate)
+    var d = raw.decode_from_vfs(lib[], NULL, path, format.code(), channels, sample_rate)
     return _wrap(lib, d, "decode from default vfs failed")

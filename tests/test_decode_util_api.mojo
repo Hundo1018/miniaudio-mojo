@@ -192,8 +192,6 @@ def test_failures_raise() raises:
     with assert_raises():
         _ = decode_file(lib, "./pixi.toml")  # exists, but is not audio
     with assert_raises():
-        _ = decode_file(lib, WAV_PATH, format=SampleFormat(99))
-    with assert_raises():
         _ = decode_memory(lib, List[UInt8]())
     with assert_raises():
         _ = decode_memory(lib, garbage_bytes(512))
@@ -212,8 +210,6 @@ def test_backend_config_round_trips() raises:
     var d = decoding_backend_config(lib, SAMPLE_FORMAT_S16)
     assert_true(d.preferred_format == SAMPLE_FORMAT_S16)
     assert_equal(d.seek_point_count, UInt32(0))
-    with assert_raises():
-        _ = decoding_backend_config(lib, SampleFormat(99))
 
 
 def test_dropping_decoded_audio_releases_the_buffer() raises:

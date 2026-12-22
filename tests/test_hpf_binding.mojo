@@ -13,9 +13,10 @@ Note that miniaudio gives the high-pass filters no `clear_cache` entry point,
 so unlike the low-pass family there is none to bind here.
 """
 
+from miniaudio._cptr import NULL
 from std.testing import assert_equal, assert_true, assert_almost_equal, TestSuite
 
-from miniaudio._lib import MaLib, null_handle
+from miniaudio._lib import MaLib
 from miniaudio.result import MA_SUCCESS, MA_INVALID_ARGS
 import miniaudio._ffi.filter_raw as raw
 import miniaudio._ffi.engine_raw as eraw
@@ -77,7 +78,7 @@ def test_hpf1_tilts_towards_high_frequencies_without_nulling_dc() raises:
     """
     var lib = _lib()
     var f = raw.hpf1_alloc(lib)
-    assert_true(f != null_handle())
+    assert_true(Bool(f))
     assert_equal(raw.hpf1_init(lib, f, FMT_F32, MONO, RATE, CUTOFF), MA_SUCCESS)
 
     var dc_out = _sink(N)
@@ -138,15 +139,15 @@ def test_hpf1_rejects_an_uninitialised_or_null_handle() raises:
     assert_equal(raw.hpf1_uninit(lib, f), MA_SUCCESS)
     raw.hpf1_free(lib, f)
 
-    assert_equal(raw.hpf1_uninit(lib, null_handle()), MA_INVALID_ARGS)
+    assert_equal(raw.hpf1_uninit(lib, NULL), MA_INVALID_ARGS)
     assert_equal(
-        raw.hpf1_init(lib, null_handle(), FMT_F32, MONO, RATE, CUTOFF), MA_INVALID_ARGS
+        raw.hpf1_init(lib, NULL, FMT_F32, MONO, RATE, CUTOFF), MA_INVALID_ARGS
     )
     assert_equal(
-        raw.hpf1_init_preallocated(lib, null_handle(), FMT_F32, MONO, RATE, CUTOFF),
+        raw.hpf1_init_preallocated(lib, NULL, FMT_F32, MONO, RATE, CUTOFF),
         MA_INVALID_ARGS,
     )
-    raw.hpf1_free(lib, null_handle())
+    raw.hpf1_free(lib, NULL)
 
 
 # ---- ma_hpf2 — second order --------------------------------------------------
@@ -216,16 +217,16 @@ def test_hpf2_rejects_an_uninitialised_or_null_handle() raises:
     assert_equal(raw.hpf2_uninit(lib, f), MA_SUCCESS)
     raw.hpf2_free(lib, f)
 
-    assert_equal(raw.hpf2_uninit(lib, null_handle()), MA_INVALID_ARGS)
+    assert_equal(raw.hpf2_uninit(lib, NULL), MA_INVALID_ARGS)
     assert_equal(
-        raw.hpf2_init(lib, null_handle(), FMT_F32, MONO, RATE, CUTOFF, Q),
+        raw.hpf2_init(lib, NULL, FMT_F32, MONO, RATE, CUTOFF, Q),
         MA_INVALID_ARGS,
     )
     assert_equal(
-        raw.hpf2_init_preallocated(lib, null_handle(), FMT_F32, MONO, RATE, CUTOFF, Q),
+        raw.hpf2_init_preallocated(lib, NULL, FMT_F32, MONO, RATE, CUTOFF, Q),
         MA_INVALID_ARGS,
     )
-    raw.hpf2_free(lib, null_handle())
+    raw.hpf2_free(lib, NULL)
 
 
 # ---- ma_hpf — compound -------------------------------------------------------
@@ -306,18 +307,18 @@ def test_hpf_rejects_an_uninitialised_or_null_handle() raises:
     assert_equal(raw.hpf_uninit(lib, f), MA_SUCCESS)
     raw.hpf_free(lib, f)
 
-    assert_equal(raw.hpf_uninit(lib, null_handle()), MA_INVALID_ARGS)
+    assert_equal(raw.hpf_uninit(lib, NULL), MA_INVALID_ARGS)
     assert_equal(
-        raw.hpf_init(lib, null_handle(), FMT_F32, MONO, RATE, CUTOFF, UInt32(2)),
+        raw.hpf_init(lib, NULL, FMT_F32, MONO, RATE, CUTOFF, UInt32(2)),
         MA_INVALID_ARGS,
     )
     assert_equal(
         raw.hpf_init_preallocated(
-            lib, null_handle(), FMT_F32, MONO, RATE, CUTOFF, UInt32(2)
+            lib, NULL, FMT_F32, MONO, RATE, CUTOFF, UInt32(2)
         ),
         MA_INVALID_ARGS,
     )
-    raw.hpf_free(lib, null_handle())
+    raw.hpf_free(lib, NULL)
 
 
 # ---- ma_hpf_node -------------------------------------------------------------
@@ -330,7 +331,7 @@ def test_hpf_node_attaches_to_an_engine_graph() raises:
     assert_equal(eraw.engine_init(lib, engine, True), MA_SUCCESS)
 
     var node = raw.hpf_node_alloc(lib)
-    assert_true(node != null_handle())
+    assert_true(Bool(node))
     assert_equal(
         raw.hpf_node_init(lib, node, engine, STEREO, RATE, CUTOFF, UInt32(2)), MA_SUCCESS
     )
@@ -350,7 +351,7 @@ def test_hpf_node_rejects_a_missing_engine() raises:
     var node = raw.hpf_node_alloc(lib)
 
     assert_equal(
-        raw.hpf_node_init(lib, node, null_handle(), STEREO, RATE, CUTOFF, UInt32(2)),
+        raw.hpf_node_init(lib, node, NULL, STEREO, RATE, CUTOFF, UInt32(2)),
         MA_INVALID_ARGS,
     )
     assert_equal(
@@ -360,7 +361,7 @@ def test_hpf_node_rejects_a_missing_engine() raises:
     assert_equal(raw.hpf_node_uninit(lib, node), MA_SUCCESS)
 
     raw.hpf_node_free(lib, node)
-    raw.hpf_node_free(lib, null_handle())
+    raw.hpf_node_free(lib, NULL)
 
 
 def main() raises:

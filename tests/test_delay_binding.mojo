@@ -4,9 +4,10 @@ Deterministic and hardware-independent: ma_delay is an in-memory f32 delay
 line. All 10 MA_API delay functions are exercised (positive and negative).
 """
 
+from miniaudio._cptr import NULL
 from std.testing import assert_equal, assert_true, TestSuite
 
-from miniaudio._lib import MaLib, null_handle
+from miniaudio._lib import MaLib
 from miniaudio.result import MA_SUCCESS, MA_INVALID_ARGS
 import miniaudio._ffi.effect_raw as raw
 
@@ -26,7 +27,7 @@ def test_pure_delay_shifts_impulse() raises:
     """decay=0 -> delayed start: an impulse at frame 0 reappears at frame D."""
     var lib = _lib()
     var h = raw.delay_alloc(lib)
-    assert_true(h != null_handle())
+    assert_true(Bool(h))
     assert_equal(raw.delay_init(lib, h, 1, 48000, 4, 0.0), MA_SUCCESS)
     var src = _impulse(8)
     var dst = List[Float32]()
@@ -100,7 +101,7 @@ def test_init_rejects_bad_config() raises:
 
 def test_null_handle_ops_invalid_args() raises:
     var lib = _lib()
-    var n = null_handle()
+    var n = NULL
     var src = _impulse(4)
     var dst = List[Float32]()
     dst.resize(4, Float32(0))

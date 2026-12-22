@@ -10,9 +10,10 @@ spatialization across sounds routed through it. Like `Sound`, it holds an
 parent group to nest into and the node channel counts.
 """
 
+from miniaudio._cptr import Handle, NULL
 from std.memory import ArcPointer
 
-from miniaudio._lib import MaLib, null_handle
+from miniaudio._lib import MaLib
 from miniaudio.result import MaResult, MaError, MA_SUCCESS
 from miniaudio.engine import Engine
 from miniaudio._sound_types import AttenuationModel, Positioning, PanMode
@@ -23,13 +24,13 @@ import miniaudio._ffi.sound_group_raw as raw
 struct SoundGroup(Movable):
     var _lib: ArcPointer[MaLib]
     var _engine: ArcPointer[Engine]  # keeps the owning engine alive
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
         var engine: ArcPointer[Engine],
-        ptr: OpaquePointer[MutUntrackedOrigin],
+        ptr: Handle,
     ):
         self._lib = lib^
         self._engine = engine^
@@ -38,8 +39,7 @@ struct SoundGroup(Movable):
     @staticmethod
     def create(engine: ArcPointer[Engine], *, flags: UInt32 = 0) raises MaError -> Self:
         var lib = engine[]._lib.copy()
-        var ptr = raw.sound_group_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.sound_group_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "sound_group_alloc failed (out of memory)")
         var code = raw.sound_group_init(lib[], ptr, engine[]._ptr, flags)
         if code != MA_SUCCESS:
@@ -53,8 +53,7 @@ struct SoundGroup(Movable):
     ) raises MaError -> Self:
         """A group built from a `SoundGroupConfig` (ma_sound_group_init_ex)."""
         var lib = engine[]._lib.copy()
-        var ptr = raw.sound_group_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.sound_group_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "sound_group_alloc failed (out of memory)")
         var code = raw.sound_group_init_ex(lib[], ptr, engine[]._ptr, config._ptr)
         if code != MA_SUCCESS:
@@ -69,8 +68,7 @@ struct SoundGroup(Movable):
         shim reports that engine's handle, and this checks it is the one held
         here before returning a shared reference to it.
         """
-        var handle = raw.sound_group_get_engine(self._lib[], self._ptr)
-        if handle == null_handle():
+        guard case .some(handle) = raw.sound_group_get_engine(self._lib[], self._ptr) else:
             raise MaError(MaResult.INVALID_OPERATION, "sound group has no engine (not initialised)")
         if handle != self._engine[]._ptr:
             raise MaError(MaResult.ERROR, "sound group reports an engine other than the one it was built with")
@@ -149,18 +147,18 @@ struct SoundGroup(Movable):
     # ---- spatialization: models & scalar params ----
 
     def set_attenuation_model(mut self, model: AttenuationModel):
-        raw.sound_group_set_attenuation_model(self._lib[], self._ptr, model.code)
+        raw.sound_group_set_attenuation_model(self._lib[], self._ptr, model.code())
 
     def attenuation_model(self) -> AttenuationModel:
-        return AttenuationModel(
+        return AttenuationModel.from_code(
             raw.sound_group_get_attenuation_model(self._lib[], self._ptr)
         )
 
     def set_positioning(mut self, positioning: Positioning):
-        raw.sound_group_set_positioning(self._lib[], self._ptr, positioning.code)
+        raw.sound_group_set_positioning(self._lib[], self._ptr, positioning.code())
 
     def positioning(self) -> Positioning:
-        return Positioning(raw.sound_group_get_positioning(self._lib[], self._ptr))
+        return Positioning.from_code(raw.sound_group_get_positioning(self._lib[], self._ptr))
 
     def set_rolloff(mut self, rolloff: Float32):
         raw.sound_group_set_rolloff(self._lib[], self._ptr, rolloff)
@@ -215,10 +213,10 @@ struct SoundGroup(Movable):
         return raw.sound_group_get_directional_attenuation_factor(self._lib[], self._ptr)
 
     def set_pan_mode(mut self, pan_mode: PanMode):
-        raw.sound_group_set_pan_mode(self._lib[], self._ptr, pan_mode.code)
+        raw.sound_group_set_pan_mode(self._lib[], self._ptr, pan_mode.code())
 
     def pan_mode(self) -> PanMode:
-        return PanMode(raw.sound_group_get_pan_mode(self._lib[], self._ptr))
+        return PanMode.from_code(raw.sound_group_get_pan_mode(self._lib[], self._ptr))
 
     def set_pinned_listener_index(mut self, index: UInt32):
         raw.sound_group_set_pinned_listener_index(self._lib[], self._ptr, index)
@@ -263,8 +261,7 @@ struct SoundGroup(Movable):
         raw.sound_group_set_stop_time_in_milliseconds(self._lib[], self._ptr, abs_time)
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.sound_group_free(self._lib[], self._ptr)
+        raw.sound_group_free(self._lib[], self._ptr)
         # Fields not named above are dropped before the body runs; release the
         # keep-alive references only after the handle is freed.
         _ = self._engine^
@@ -287,11 +284,11 @@ struct SoundGroupConfig(Movable):
     """
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
     var _parent: Optional[ArcPointer[SoundGroup]]
 
     def __init__(
-        out self, var lib: ArcPointer[MaLib], ptr: OpaquePointer[MutUntrackedOrigin]
+        out self, var lib: ArcPointer[MaLib], ptr: Handle
     ):
         self._lib = lib^
         self._ptr = ptr
@@ -300,8 +297,7 @@ struct SoundGroupConfig(Movable):
     @staticmethod
     def create(lib: ArcPointer[MaLib]) raises MaError -> Self:
         """miniaudio's default group config (ma_sound_group_config_init)."""
-        var ptr = raw.sound_group_config_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.sound_group_config_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "sound_group_config_alloc failed (out of memory)")
         var code = raw.sound_group_config_init(lib[], ptr)
         if code != MA_SUCCESS:
@@ -313,8 +309,7 @@ struct SoundGroupConfig(Movable):
     def for_engine(engine: ArcPointer[Engine]) raises MaError -> Self:
         """The default group config for one engine (ma_sound_group_config_init_2)."""
         var lib = engine[]._lib.copy()
-        var ptr = raw.sound_group_config_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.sound_group_config_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "sound_group_config_alloc failed (out of memory)")
         var code = raw.sound_group_config_init_for_engine(lib[], ptr, engine[]._ptr)
         if code != MA_SUCCESS:
@@ -341,7 +336,7 @@ struct SoundGroupConfig(Movable):
 
     def clear_parent(mut self) raises MaError:
         var code = raw.sound_group_config_set_parent(
-            self._lib[], self._ptr, null_handle(), UInt32(0)
+            self._lib[], self._ptr, NULL, UInt32(0)
         )
         if code != MA_SUCCESS:
             raise self._lib[].error("sound group config clear_parent failed", code)
@@ -366,8 +361,7 @@ struct SoundGroupConfig(Movable):
             raise self._lib[].error("sound group config set_volume_smooth_time failed", code)
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.sound_group_config_free(self._lib[], self._ptr)
+        raw.sound_group_config_free(self._lib[], self._ptr)
         # Fields not named above are dropped before the body runs; release the
         # keep-alive references only after the handle is freed.
         _ = self._parent^

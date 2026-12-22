@@ -11,9 +11,10 @@ alternating every frame — the highest frequency representable — is strongly
 attenuated.
 """
 
+from miniaudio._cptr import NULL
 from std.testing import assert_equal, assert_true, assert_almost_equal, TestSuite
 
-from miniaudio._lib import MaLib, null_handle
+from miniaudio._lib import MaLib
 from miniaudio.result import MA_SUCCESS, MA_INVALID_ARGS
 import miniaudio._ffi.filter_raw as raw
 import miniaudio._ffi.engine_raw as eraw
@@ -64,7 +65,7 @@ def test_lpf1_passes_dc_and_attenuates_the_fastest_signal() raises:
     """A first-order low-pass keeps DC and kills frame-to-frame alternation."""
     var lib = _lib()
     var f = raw.lpf1_alloc(lib)
-    assert_true(f != null_handle())
+    assert_true(Bool(f))
     assert_equal(raw.lpf1_init(lib, f, FMT_F32, MONO, RATE, CUTOFF), MA_SUCCESS)
 
     var dc_out = _sink(N)
@@ -162,15 +163,15 @@ def test_lpf1_rejects_an_uninitialised_or_null_handle() raises:
     assert_equal(raw.lpf1_uninit(lib, f), MA_SUCCESS)
     raw.lpf1_free(lib, f)
 
-    assert_equal(raw.lpf1_uninit(lib, null_handle()), MA_INVALID_ARGS)
+    assert_equal(raw.lpf1_uninit(lib, NULL), MA_INVALID_ARGS)
     assert_equal(
-        raw.lpf1_init(lib, null_handle(), FMT_F32, MONO, RATE, CUTOFF), MA_INVALID_ARGS
+        raw.lpf1_init(lib, NULL, FMT_F32, MONO, RATE, CUTOFF), MA_INVALID_ARGS
     )
     assert_equal(
-        raw.lpf1_init_preallocated(lib, null_handle(), FMT_F32, MONO, RATE, CUTOFF),
+        raw.lpf1_init_preallocated(lib, NULL, FMT_F32, MONO, RATE, CUTOFF),
         MA_INVALID_ARGS,
     )
-    raw.lpf1_free(lib, null_handle())
+    raw.lpf1_free(lib, NULL)
 
 
 # ---- ma_lpf2 — second order --------------------------------------------------
@@ -240,16 +241,16 @@ def test_lpf2_rejects_an_uninitialised_or_null_handle() raises:
     assert_equal(raw.lpf2_uninit(lib, f), MA_SUCCESS)
     raw.lpf2_free(lib, f)
 
-    assert_equal(raw.lpf2_uninit(lib, null_handle()), MA_INVALID_ARGS)
+    assert_equal(raw.lpf2_uninit(lib, NULL), MA_INVALID_ARGS)
     assert_equal(
-        raw.lpf2_init(lib, null_handle(), FMT_F32, MONO, RATE, CUTOFF, Q),
+        raw.lpf2_init(lib, NULL, FMT_F32, MONO, RATE, CUTOFF, Q),
         MA_INVALID_ARGS,
     )
     assert_equal(
-        raw.lpf2_init_preallocated(lib, null_handle(), FMT_F32, MONO, RATE, CUTOFF, Q),
+        raw.lpf2_init_preallocated(lib, NULL, FMT_F32, MONO, RATE, CUTOFF, Q),
         MA_INVALID_ARGS,
     )
-    raw.lpf2_free(lib, null_handle())
+    raw.lpf2_free(lib, NULL)
 
 
 # ---- ma_lpf — compound -------------------------------------------------------
@@ -340,18 +341,18 @@ def test_lpf_rejects_an_uninitialised_or_null_handle() raises:
     assert_equal(raw.lpf_uninit(lib, f), MA_SUCCESS)
     raw.lpf_free(lib, f)
 
-    assert_equal(raw.lpf_uninit(lib, null_handle()), MA_INVALID_ARGS)
+    assert_equal(raw.lpf_uninit(lib, NULL), MA_INVALID_ARGS)
     assert_equal(
-        raw.lpf_init(lib, null_handle(), FMT_F32, MONO, RATE, CUTOFF, UInt32(2)),
+        raw.lpf_init(lib, NULL, FMT_F32, MONO, RATE, CUTOFF, UInt32(2)),
         MA_INVALID_ARGS,
     )
     assert_equal(
         raw.lpf_init_preallocated(
-            lib, null_handle(), FMT_F32, MONO, RATE, CUTOFF, UInt32(2)
+            lib, NULL, FMT_F32, MONO, RATE, CUTOFF, UInt32(2)
         ),
         MA_INVALID_ARGS,
     )
-    raw.lpf_free(lib, null_handle())
+    raw.lpf_free(lib, NULL)
 
 
 # ---- ma_lpf_node -------------------------------------------------------------
@@ -364,7 +365,7 @@ def test_lpf_node_attaches_to_an_engine_graph() raises:
     assert_equal(eraw.engine_init(lib, engine, True), MA_SUCCESS)
 
     var node = raw.lpf_node_alloc(lib)
-    assert_true(node != null_handle())
+    assert_true(Bool(node))
     assert_equal(
         raw.lpf_node_init(lib, node, engine, STEREO, RATE, CUTOFF, UInt32(2)), MA_SUCCESS
     )
@@ -384,7 +385,7 @@ def test_lpf_node_rejects_a_missing_engine() raises:
     var node = raw.lpf_node_alloc(lib)
 
     assert_equal(
-        raw.lpf_node_init(lib, node, null_handle(), STEREO, RATE, CUTOFF, UInt32(2)),
+        raw.lpf_node_init(lib, node, NULL, STEREO, RATE, CUTOFF, UInt32(2)),
         MA_INVALID_ARGS,
     )
     assert_equal(
@@ -394,7 +395,7 @@ def test_lpf_node_rejects_a_missing_engine() raises:
     assert_equal(raw.lpf_node_uninit(lib, node), MA_SUCCESS)
 
     raw.lpf_node_free(lib, node)
-    raw.lpf_node_free(lib, null_handle())
+    raw.lpf_node_free(lib, NULL)
 
 
 def main() raises:

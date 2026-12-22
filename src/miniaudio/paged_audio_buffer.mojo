@@ -19,9 +19,10 @@ Reads are copy-out and may be short: running out of pages reports the frames
 actually delivered rather than raising.
 """
 
+from miniaudio._cptr import Handle
 from std.memory import ArcPointer
 
-from miniaudio._lib import MaLib, null_handle
+from miniaudio._lib import MaLib
 from miniaudio.decoder import SampleFormat, SAMPLE_FORMAT_F32
 from miniaudio.result import MaResult, MaError, MA_SUCCESS, MA_AT_END
 import miniaudio._ffi.paged_audio_buffer_raw as raw
@@ -39,13 +40,13 @@ struct PagedAudioBuffer(Movable):
     """Expandable list of PCM pages plus a reader over it (RAII)."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: OpaquePointer[MutUntrackedOrigin],
+        ptr: Handle,
         channels: UInt32,
     ):
         self._lib = lib^
@@ -60,11 +61,10 @@ struct PagedAudioBuffer(Movable):
         format: SampleFormat = SAMPLE_FORMAT_F32,
     ) raises MaError -> Self:
         """An empty page list with a reader attached. Append pages to fill it."""
-        var ptr = raw.paged_audio_buffer_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.paged_audio_buffer_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "paged_audio_buffer_alloc failed (out of memory)")
 
-        var code = raw.paged_audio_buffer_data_init(lib[], ptr, format.code, channels)
+        var code = raw.paged_audio_buffer_data_init(lib[], ptr, format.code(), channels)
         if code != MA_SUCCESS:
             raw.paged_audio_buffer_free(lib[], ptr)
             raise lib[].error("paged audio buffer data init failed", code)
@@ -172,5 +172,4 @@ struct PagedAudioBuffer(Movable):
             raise self._lib[].error("paged audio buffer data uninit failed", code)
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.paged_audio_buffer_free(self._lib[], self._ptr)
+        raw.paged_audio_buffer_free(self._lib[], self._ptr)

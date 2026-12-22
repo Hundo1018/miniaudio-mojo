@@ -15,6 +15,7 @@ miniaudio use the code miniaudio would have used (bad argument -> INVALID_ARGS, 
 INVALID_OPERATION).
 """
 
+from std.builtin._enum import EnumLike  # private, no public replacement: an `enum` cannot hold a code it does not declare
 from std.builtin.variadics import TypeList
 
 comptime _RESULT_COUNT = 71
@@ -247,7 +248,7 @@ struct MaResult(EnumLike, Equatable, ImplicitlyCopyable, Movable, Writable):
 
     # EnumLike: codes are sparse (0, -1..-52, -100, -200..), so the discriminant is the
     # case's index in _RESULT_CODES. Not exhaustive: a `match` needs a `case _`.
-    comptime _enum_case_names = ParameterList.of[
+    comptime _enum_case_names = ParameterList.Of[
         "SUCCESS".value,
         "ERROR".value,
         "INVALID_ARGS".value,
@@ -320,8 +321,8 @@ struct MaResult(EnumLike, Equatable, ImplicitlyCopyable, Movable, Writable):
         "FAILED_TO_START_BACKEND_DEVICE".value,
         "FAILED_TO_STOP_BACKEND_DEVICE".value,
     ].values
-    comptime _enum_case_types = TypeList.splat[
-        ParameterList[Self._enum_case_names].size, NoneType
+    comptime _enum_case_types = TypeList.Splat[
+        _RESULT_COUNT, NoneType
     ].values
     comptime _enum_is_exhaustive = False
 

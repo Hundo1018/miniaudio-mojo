@@ -7,10 +7,11 @@ pointer-offset helpers and the debug sine fill. The helpers that take a `format`
 work on raw bytes, so every format is driven through the same list type.
 """
 
+from miniaudio._cptr import NULL, nullable
 from std.testing import assert_equal, assert_true, assert_almost_equal, TestSuite
 from miniaudio.result import MaResult
 
-from miniaudio._lib import MaLib, null_handle
+from miniaudio._lib import MaLib
 from miniaudio.result import MA_SUCCESS, MA_INVALID_ARGS
 import miniaudio._ffi.frame_util_raw as raw
 
@@ -271,32 +272,32 @@ def test_null_buffers_are_refused() raises:
 
     assert_equal(
         MaResult(lib.call["ma_shim_interleave_pcm_frames", Int32](
-            Int32(FMT_S16), UInt32(2), UInt64(2), null_handle(), UInt64(4), null_handle()
+            Int32(FMT_S16), UInt32(2), UInt64(2), NULL, UInt64(4), NULL
         )),
         MA_INVALID_ARGS,
     )
     assert_equal(
         MaResult(lib.call["ma_shim_deinterleave_pcm_frames", Int32](
-            Int32(FMT_S16), UInt32(2), UInt64(2), null_handle(), null_handle(), UInt64(4)
+            Int32(FMT_S16), UInt32(2), UInt64(2), NULL, NULL, UInt64(4)
         )),
         MA_INVALID_ARGS,
     )
     assert_equal(
         MaResult(lib.call["ma_shim_silence_pcm_frames", Int32](
-            null_handle(), UInt64(2), Int32(FMT_S16), UInt32(2)
+            NULL, UInt64(2), Int32(FMT_S16), UInt32(2)
         )),
         MA_INVALID_ARGS,
     )
     assert_equal(
         MaResult(lib.call["ma_shim_offset_pcm_frames_ptr", Int32](
-            null_handle(), UInt64(2), Int32(FMT_S16), UInt32(2), holder.unsafe_ptr()
+            NULL, UInt64(2), Int32(FMT_S16), UInt32(2), nullable(holder.unsafe_ptr())
         )),
         MA_INVALID_ARGS,
     )
     assert_equal(holder[0], 0)
     assert_equal(
         MaResult(lib.call["ma_shim_offset_pcm_frames_const_ptr", Int32](
-            null_handle(), UInt64(2), Int32(FMT_S16), UInt32(2), holder.unsafe_ptr()
+            NULL, UInt64(2), Int32(FMT_S16), UInt32(2), nullable(holder.unsafe_ptr())
         )),
         MA_INVALID_ARGS,
     )
@@ -304,19 +305,19 @@ def test_null_buffers_are_refused() raises:
     var buf = _filled(16, UInt8(0))
     assert_equal(
         MaResult(lib.call["ma_shim_offset_pcm_frames_ptr", Int32](
-            buf.unsafe_ptr(), UInt64(2), Int32(FMT_S16), UInt32(2), null_handle()
+            nullable(buf.unsafe_ptr()), UInt64(2), Int32(FMT_S16), UInt32(2), NULL
         )),
         MA_INVALID_ARGS,
     )
     assert_equal(
         MaResult(lib.call["ma_shim_offset_pcm_frames_const_ptr", Int32](
-            buf.unsafe_ptr(), UInt64(2), Int32(FMT_S16), UInt32(2), null_handle()
+            nullable(buf.unsafe_ptr()), UInt64(2), Int32(FMT_S16), UInt32(2), NULL
         )),
         MA_INVALID_ARGS,
     )
     assert_equal(
         MaResult(lib.call["ma_shim_debug_fill_pcm_frames_with_sine_wave", Int32](
-            null_handle(), UInt32(8), Int32(FMT_F32), UInt32(1), UInt32(48000)
+            NULL, UInt32(8), Int32(FMT_F32), UInt32(1), UInt32(48000)
         )),
         MA_INVALID_ARGS,
     )

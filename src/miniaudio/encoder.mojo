@@ -7,10 +7,11 @@ loaded library is shared via `ArcPointer[MaLib]` — no `bridge` argument is
 threaded through. Mirrors the decoder slice (decoder.mojo).
 """
 
-from std.builtin.variadics import TypeList
+from miniaudio._cptr import Handle, NULL
+from std.os import abort
 from std.memory import ArcPointer
 
-from miniaudio._lib import MaLib, null_handle
+from miniaudio._lib import MaLib
 from miniaudio.result import MaResult, MaError, MA_SUCCESS
 from miniaudio.decoder import SampleFormat, SAMPLE_FORMAT_F32
 import miniaudio._ffi.encoder_raw as raw
@@ -18,47 +19,49 @@ from miniaudio.stream import WriteSeekStream
 from miniaudio._ffi.stream_raw import stream_leak, stream_reclaim, stream_tag
 
 
-@fieldwise_init
-struct EncodingFormat(EnumLike, Equatable, ImplicitlyCopyable, Movable, Writable):
+enum EncodingFormat(Equatable, ImplicitlyCopyable, Writable):
     """Container encoding format. Codes match miniaudio's ma_encoding_format.
 
     Every ma_encoding_format value is a case, but ma_encoder only writes WAV:
     `Encoder` raises for any other format.
     """
 
-    var code: Int
+    case UNKNOWN
+    case WAV
+    case FLAC
+    case MP3
+    case VORBIS
 
-    comptime UNKNOWN = Self(0)
-    comptime WAV = Self(1)
-    comptime FLAC = Self(2)
-    comptime MP3 = Self(3)
-    comptime VORBIS = Self(4)
+    def code(self) -> Int:
+        """The C value."""
+        match self:
+            case .UNKNOWN:
+                return 0
+            case .WAV:
+                return 1
+            case .FLAC:
+                return 2
+            case .MP3:
+                return 3
+            case .VORBIS:
+                return 4
 
-    # EnumLike: the case index is the code, so `match` takes `case .UNKNOWN:` and
-    # print shows `EncodingFormat.VORBIS`. Not exhaustive: `code` can hold any
-    # value C hands back, so a `match` needs a `case _`.
-    comptime _enum_case_names = ParameterList.of[
-        "UNKNOWN".value,
-        "WAV".value,
-        "FLAC".value,
-        "MP3".value,
-        "VORBIS".value,
-    ].values
-    comptime _enum_case_types = TypeList.splat[
-        ParameterList[Self._enum_case_names].size, NoneType
-    ].values
-    comptime _enum_is_exhaustive = False
-
-    def _get_enum_discriminant(self) -> Int:
-        return Int(self.code)
-
-    def _unsafe_get_enum_payload[
-        id: Int
-    ](ref self) -> ref[self] TypeList[Trait=AnyType, Self._enum_case_types]()[id]:
-        comptime assert False, "EncodingFormat cases have no payload"
-
-    def __eq__(self, other: Self) -> Bool:
-        return self.code == other.code
+    @staticmethod
+    def from_code(code: Int) -> Self:
+        """The case for a value read back from C. Aborts on one miniaudio.h does not have."""
+        match code:
+            case 0:
+                return .UNKNOWN
+            case 1:
+                return .WAV
+            case 2:
+                return .FLAC
+            case 3:
+                return .MP3
+            case 4:
+                return .VORBIS
+            case _:
+                abort(String("EncodingFormat: no case for the C value ", code))
 
 
 comptime ENCODING_FORMAT_UNKNOWN = EncodingFormat.UNKNOWN
@@ -67,13 +70,13 @@ comptime ENCODING_FORMAT_WAV = EncodingFormat.WAV
 
 struct Encoder(Movable):
     var _lib: ArcPointer[MaLib]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
     var _channels: UInt32  # needed to derive frame_count from interleaved input
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: OpaquePointer[MutUntrackedOrigin],
+        ptr: Handle,
         channels: UInt32,
     ):
         self._lib = lib^
@@ -90,11 +93,10 @@ struct Encoder(Movable):
         format: SampleFormat = SAMPLE_FORMAT_F32,
         encoding_format: EncodingFormat = ENCODING_FORMAT_WAV,
     ) raises MaError -> Self:
-        var ptr = raw.encoder_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.encoder_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "encoder_alloc failed (out of memory)")
         var code = raw.encoder_init_file(
-            lib[], ptr, path, encoding_format.code, format.code, channels, sample_rate
+            lib[], ptr, path, encoding_format.code(), format.code(), channels, sample_rate
         )
         if code != MA_SUCCESS:
             raw.encoder_free(lib[], ptr)
@@ -117,11 +119,10 @@ struct Encoder(Movable):
         NULL ma_vfs (default filesystem). The dedicated VFS family is not yet
         modeled; this is the bindable slice of ma_encoder_init_vfs.
         """
-        var ptr = raw.encoder_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.encoder_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "encoder_alloc failed (out of memory)")
         var code = raw.encoder_init_file_vfs(
-            lib[], ptr, path, encoding_format.code, format.code, channels, sample_rate
+            lib[], ptr, path, encoding_format.code(), format.code(), channels, sample_rate
         )
         if code != MA_SUCCESS:
             raw.encoder_free(lib[], ptr)
@@ -151,13 +152,12 @@ struct Encoder(Movable):
         `stream[S]()`.
         """
         var user = stream_leak(sink^)
-        var ptr = raw.encoder_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.encoder_alloc(lib[]) else:
             stream_reclaim(user)
             raise MaError(MaResult.OUT_OF_MEMORY, "encoder_alloc failed (out of memory)")
         # The shim takes the sink over whether or not init succeeds.
         var code = raw.encoder_init_stream(
-            lib[], ptr, user, encoding_format.code, format.code, channels, sample_rate
+            lib[], ptr, user, encoding_format.code(), format.code(), channels, sample_rate
         )
         if code != MA_SUCCESS:
             raw.encoder_free(lib[], ptr)
@@ -179,8 +179,7 @@ struct Encoder(Movable):
         Raises if the encoder has no sink (it writes to a file), or `S` is not
         its type. Its contents are complete only after `finish()`.
         """
-        var user = raw.encoder_stream_user(self._lib[], self._ptr, stream_tag[S]())
-        if user == null_handle():
+        guard case .some(user) = raw.encoder_stream_user(self._lib[], self._ptr, stream_tag[S]()) else:
             raise MaError(MaResult.INVALID_ARGS, "encoder has no sink of the requested type")
         return user.unsafe_bitcast[S]().unsafe_origin_cast[origin_of(self)]()[]
 
@@ -203,5 +202,4 @@ struct Encoder(Movable):
         return c.value
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.encoder_free(self._lib[], self._ptr)
+        raw.encoder_free(self._lib[], self._ptr)

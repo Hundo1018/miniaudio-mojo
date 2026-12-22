@@ -5,9 +5,10 @@ object, so no device, engine, or file is involved. All 8 MA_API channel
 converter functions are exercised here (positive and negative paths).
 """
 
+from miniaudio._cptr import NULL
 from std.testing import assert_equal, assert_true, assert_almost_equal, TestSuite
 
-from miniaudio._lib import MaLib, null_handle
+from miniaudio._lib import MaLib
 from miniaudio.result import MA_SUCCESS, MA_INVALID_ARGS
 import miniaudio._ffi.converter_raw as raw
 
@@ -49,7 +50,7 @@ def test_stereo_to_mono_averages_the_channels() raises:
     """Rectangular mixing folds a stereo pair into their average."""
     var lib = _lib()
     var cc = raw.channel_converter_alloc(lib)
-    assert_true(cc != null_handle())
+    assert_true(Bool(cc))
     assert_equal(
         raw.channel_converter_init(lib, cc, FMT_F32, UInt32(2), UInt32(1), RECTANGULAR),
         MA_SUCCESS,
@@ -241,20 +242,20 @@ def test_uninit_is_idempotent_and_null_safe() raises:
     assert_equal(raw.channel_converter_uninit(lib, cc), MA_SUCCESS)
     raw.channel_converter_free(lib, cc)
 
-    assert_equal(raw.channel_converter_uninit(lib, null_handle()), MA_INVALID_ARGS)
+    assert_equal(raw.channel_converter_uninit(lib, NULL), MA_INVALID_ARGS)
     assert_equal(
         raw.channel_converter_init(
-            lib, null_handle(), FMT_F32, UInt32(2), UInt32(1), RECTANGULAR
+            lib, NULL, FMT_F32, UInt32(2), UInt32(1), RECTANGULAR
         ),
         MA_INVALID_ARGS,
     )
     assert_equal(
         raw.channel_converter_init_preallocated(
-            lib, null_handle(), FMT_F32, UInt32(2), UInt32(1), RECTANGULAR
+            lib, NULL, FMT_F32, UInt32(2), UInt32(1), RECTANGULAR
         ),
         MA_INVALID_ARGS,
     )
-    raw.channel_converter_free(lib, null_handle())
+    raw.channel_converter_free(lib, NULL)
 
 
 def main() raises:

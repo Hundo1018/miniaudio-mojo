@@ -20,9 +20,10 @@ gainer; in the vendored 0.11.25 the first block after a change overshoots the
 new gain, and the following blocks are exact.
 """
 
+from miniaudio._cptr import Handle
 from std.memory import ArcPointer
 
-from miniaudio._lib import MaLib, null_handle
+from miniaudio._lib import MaLib
 from miniaudio.result import MaResult, MaError, MA_SUCCESS
 from miniaudio.sound import AttenuationModel, Positioning
 from miniaudio._ffi.sound_raw import Vec3, MaCone
@@ -45,10 +46,10 @@ struct SpatializerListener(Movable):
     """
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
 
     def __init__(
-        out self, var lib: ArcPointer[MaLib], ptr: OpaquePointer[MutUntrackedOrigin]
+        out self, var lib: ArcPointer[MaLib], ptr: Handle
     ):
         self._lib = lib^
         self._ptr = ptr
@@ -72,8 +73,7 @@ struct SpatializerListener(Movable):
         preallocated: Bool = False,
     ) raises MaError -> Self:
         """`preallocated` routes init through miniaudio's preallocated-heap path."""
-        var ptr = raw.spatializer_listener_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.spatializer_listener_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "spatializer_listener_alloc failed (out of memory)")
 
         var code: MaResult
@@ -183,8 +183,7 @@ struct SpatializerListener(Movable):
             raise self._lib[].error("spatializer listener uninit failed", code)
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.spatializer_listener_free(self._lib[], self._ptr)
+        raw.spatializer_listener_free(self._lib[], self._ptr)
 
 
 struct Spatializer(Movable):
@@ -195,10 +194,10 @@ struct Spatializer(Movable):
     """
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
 
     def __init__(
-        out self, var lib: ArcPointer[MaLib], ptr: OpaquePointer[MutUntrackedOrigin]
+        out self, var lib: ArcPointer[MaLib], ptr: Handle
     ):
         self._lib = lib^
         self._ptr = ptr
@@ -224,8 +223,7 @@ struct Spatializer(Movable):
         preallocated: Bool = False,
     ) raises MaError -> Self:
         """`preallocated` routes init through miniaudio's preallocated-heap path."""
-        var ptr = raw.spatializer_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.spatializer_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "spatializer_alloc failed (out of memory)")
 
         var code: MaResult
@@ -290,7 +288,7 @@ struct Spatializer(Movable):
         return rc.value
 
     def set_attenuation_model(mut self, value: AttenuationModel) raises MaError:
-        var code = raw.spatializer_set_attenuation_model(self._lib[], self._ptr, value.code)
+        var code = raw.spatializer_set_attenuation_model(self._lib[], self._ptr, value.code())
         if code != MA_SUCCESS:
             raise self._lib[].error("spatializer set_attenuation_model failed", code)
 
@@ -298,10 +296,10 @@ struct Spatializer(Movable):
         var rc = raw.spatializer_get_attenuation_model(self._lib[], self._ptr)
         if rc.result != MA_SUCCESS:
             raise self._lib[].error("spatializer attenuation_model query failed", rc.result)
-        return AttenuationModel(rc.value)
+        return AttenuationModel.from_code(rc.value)
 
     def set_positioning(mut self, value: Positioning) raises MaError:
-        var code = raw.spatializer_set_positioning(self._lib[], self._ptr, value.code)
+        var code = raw.spatializer_set_positioning(self._lib[], self._ptr, value.code())
         if code != MA_SUCCESS:
             raise self._lib[].error("spatializer set_positioning failed", code)
 
@@ -309,7 +307,7 @@ struct Spatializer(Movable):
         var rc = raw.spatializer_get_positioning(self._lib[], self._ptr)
         if rc.result != MA_SUCCESS:
             raise self._lib[].error("spatializer positioning query failed", rc.result)
-        return Positioning(rc.value)
+        return Positioning.from_code(rc.value)
 
     def set_rolloff(mut self, value: Float32) raises MaError:
         var code = raw.spatializer_set_rolloff(self._lib[], self._ptr, value)
@@ -444,5 +442,4 @@ struct Spatializer(Movable):
             raise self._lib[].error("spatializer uninit failed", code)
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.spatializer_free(self._lib[], self._ptr)
+        raw.spatializer_free(self._lib[], self._ptr)

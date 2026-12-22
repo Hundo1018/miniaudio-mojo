@@ -9,7 +9,7 @@ thread reads the graph: the audio thread of a device, or the caller of
 
     struct Saw(NodeProcessor):
         var phase: UInt32
-        def process(mut self, input: Span[Float32, ImmutAnyOrigin],
+        def process(mut self, input: Span[Float32, ImmAnyOrigin],
                     output: Span[Float32, MutAnyOrigin], frame_count: Int, channels: Int):
             for i in range(frame_count):
                 var v = Float32(Int(self.phase >> 16)) / 32768.0 - 1.0
@@ -26,7 +26,7 @@ trait NodeProcessor(Movable, Deinitable):
 
     def process(
         mut self,
-        input: Span[Float32, ImmutAnyOrigin],
+        input: Span[Float32, ImmAnyOrigin],
         output: Span[Float32, MutAnyOrigin],
         frame_count: Int,
         channels: Int,

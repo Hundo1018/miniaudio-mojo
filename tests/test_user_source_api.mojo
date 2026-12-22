@@ -14,7 +14,7 @@ from miniaudio.processor import UserDataSource
 from miniaudio.sound import Sound, SOUND_FLAG_NO_SPATIALIZATION, SOUND_FLAG_NO_PITCH
 
 comptime TOTAL = 1000
-comptime Counters = UnsafePointer[Int, MutUntrackedOrigin]
+comptime Counters = Pointer[Int, MutUnsafeUntrackedOrigin]
 
 
 struct Counting(UserDataSource):
@@ -42,7 +42,7 @@ struct Counting(UserDataSource):
     def length(mut self) -> UInt64:
         return UInt64(TOTAL)
 
-    def __del__(deinit self):
+    def __deinit__(deinit self):
         self.dropped[] += 1
 
 
@@ -69,7 +69,7 @@ def _lib() raises -> ArcPointer[MaLib]:
 
 
 def _ptr(mut dropped: List[Int]) -> Counters:
-    return dropped.unsafe_ptr().unsafe_origin_cast[MutUntrackedOrigin]()
+    return dropped.unsafe_ptr().unsafe_origin_cast[MutUnsafeUntrackedOrigin]()
 
 
 def test_reads_seeks_and_reports_its_format() raises:

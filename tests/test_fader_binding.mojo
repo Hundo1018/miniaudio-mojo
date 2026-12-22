@@ -5,9 +5,10 @@ exercised (positive and negative). ma_fader has no uninit upstream; the shim's
 uninit only clears its own initialised flag.
 """
 
+from miniaudio._cptr import NULL
 from std.testing import assert_equal, assert_true, TestSuite
 
-from miniaudio._lib import MaLib, null_handle
+from miniaudio._lib import MaLib
 from miniaudio.result import MA_SUCCESS, MA_INVALID_ARGS
 import miniaudio._ffi.effect_raw as raw
 
@@ -35,7 +36,7 @@ def _zeros(n: Int) -> List[Float32]:
 def test_init_and_data_format() raises:
     var lib = _lib()
     var h = raw.fader_alloc(lib)
-    assert_true(h != null_handle())
+    assert_true(Bool(h))
     assert_equal(raw.fader_init(lib, h, FMT_F32, 2, 48000), MA_SUCCESS)
     var df = raw.fader_get_data_format(lib, h)
     assert_equal(df.result, MA_SUCCESS)
@@ -94,7 +95,7 @@ def test_non_f32_format_rejected() raises:
 
 def test_null_and_uninit_ops_invalid_args() raises:
     var lib = _lib()
-    var n = null_handle()
+    var n = NULL
     var src = _ones(2)
     var dst = _zeros(2)
     assert_equal(raw.fader_init(lib, n, FMT_F32, 1, 48000), MA_INVALID_ARGS)

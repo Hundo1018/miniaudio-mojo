@@ -5,9 +5,10 @@ offset node so the delay has something to work on. All 9 MA_API ma_delay_node
 functions are exercised here (positive and negative paths).
 """
 
+from miniaudio._cptr import COpaquePtr, NULL
 from std.testing import assert_equal, assert_true, assert_almost_equal, TestSuite
 
-from miniaudio._lib import MaLib, null_handle
+from miniaudio._lib import MaLib
 from miniaudio.result import MA_SUCCESS, MA_INVALID_ARGS
 import miniaudio._ffi.node_raw as raw
 
@@ -27,15 +28,15 @@ def _sink(n: Int) -> List[Float32]:
     return out^
 
 
-def _graph(lib: MaLib) raises -> OpaquePointer[MutUntrackedOrigin]:
+def _graph(lib: MaLib) raises -> COpaquePtr:
     var g = raw.node_graph_alloc(lib)
     assert_equal(raw.node_graph_init(lib, g, STEREO), MA_SUCCESS)
     return g
 
 
 def _delay(
-    lib: MaLib, g: OpaquePointer[MutUntrackedOrigin]
-) raises -> OpaquePointer[MutUntrackedOrigin]:
+    lib: MaLib, g: COpaquePtr
+) raises -> COpaquePtr:
     var d = raw.delay_node_alloc(lib)
     assert_equal(
         raw.delay_node_init(lib, d, g, STEREO, RATE, UInt32(16), Float32(0.5)),
@@ -152,7 +153,7 @@ def test_operations_on_an_uninitialised_delay_node_are_invalid() raises:
     var lib = _lib()
     var g = _graph(lib)
     var d = raw.delay_node_alloc(lib)
-    assert_true(d != null_handle())
+    assert_true(Bool(d))
 
     assert_equal(raw.delay_node_attach_to_endpoint(lib, d, g), MA_INVALID_ARGS)
     assert_equal(raw.delay_node_set_wet(lib, d, Float32(0.5)), MA_INVALID_ARGS)
@@ -176,14 +177,14 @@ def test_uninit_is_idempotent_and_null_safe() raises:
     assert_equal(raw.delay_node_uninit(lib, d), MA_SUCCESS)
     raw.delay_node_free(lib, d)
 
-    assert_equal(raw.delay_node_uninit(lib, null_handle()), MA_INVALID_ARGS)
+    assert_equal(raw.delay_node_uninit(lib, NULL), MA_INVALID_ARGS)
     assert_equal(
         raw.delay_node_init(
-            lib, null_handle(), g, STEREO, RATE, UInt32(16), Float32(0.5)
+            lib, NULL, g, STEREO, RATE, UInt32(16), Float32(0.5)
         ),
         MA_INVALID_ARGS,
     )
-    raw.delay_node_free(lib, null_handle())
+    raw.delay_node_free(lib, NULL)
     raw.node_graph_free(lib, g)
 
 

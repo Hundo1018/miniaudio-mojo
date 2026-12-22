@@ -18,85 +18,75 @@ a rate change means those two numbers differ. `ChannelConverter.process` keeps
 the frame count and just returns the frames.
 """
 
-from std.builtin.variadics import TypeList
+from miniaudio._cptr import Handle
+from std.os import abort
 from std.memory import ArcPointer
 
-from miniaudio._lib import MaLib, null_handle
+from miniaudio._lib import MaLib
 from miniaudio.decoder import SampleFormat, SAMPLE_FORMAT_F32
 from miniaudio.result import MaResult, MaError, MA_SUCCESS
 import miniaudio._ffi.converter_raw as raw
 
 
-@fieldwise_init
-struct ResampleAlgorithm(EnumLike, Equatable, ImplicitlyCopyable, Movable, Writable):
+enum ResampleAlgorithm(Equatable, ImplicitlyCopyable, Writable):
     """Resampling algorithm. Codes match miniaudio's ma_resample_algorithm."""
 
-    var code: Int
+    case LINEAR
+    case CUSTOM
 
-    comptime LINEAR = Self(0)
-    comptime CUSTOM = Self(1)
+    def code(self) -> Int:
+        """The C value."""
+        match self:
+            case .LINEAR:
+                return 0
+            case .CUSTOM:
+                return 1
 
-    # EnumLike: the case index is the code, so `match` takes `case .LINEAR:` and
-    # print shows `ResampleAlgorithm.CUSTOM`. Not exhaustive: `code` can hold any
-    # value C hands back, so a `match` needs a `case _`.
-    comptime _enum_case_names = ParameterList.of[
-        "LINEAR".value,
-        "CUSTOM".value,
-    ].values
-    comptime _enum_case_types = TypeList.splat[
-        ParameterList[Self._enum_case_names].size, NoneType
-    ].values
-    comptime _enum_is_exhaustive = False
-
-    def _get_enum_discriminant(self) -> Int:
-        return Int(self.code)
-
-    def _unsafe_get_enum_payload[
-        id: Int
-    ](ref self) -> ref[self] TypeList[Trait=AnyType, Self._enum_case_types]()[id]:
-        comptime assert False, "ResampleAlgorithm cases have no payload"
-
-    def __eq__(self, other: Self) -> Bool:
-        return self.code == other.code
+    @staticmethod
+    def from_code(code: Int) -> Self:
+        """The case for a value read back from C. Aborts on one miniaudio.h does not have."""
+        match code:
+            case 0:
+                return .LINEAR
+            case 1:
+                return .CUSTOM
+            case _:
+                abort(String("ResampleAlgorithm: no case for the C value ", code))
 
 
 comptime RESAMPLE_ALGORITHM_LINEAR = ResampleAlgorithm.LINEAR
 comptime RESAMPLE_ALGORITHM_CUSTOM = ResampleAlgorithm.CUSTOM
 
 
-@fieldwise_init
-struct ChannelMixMode(EnumLike, Equatable, ImplicitlyCopyable, Movable, Writable):
+enum ChannelMixMode(Equatable, ImplicitlyCopyable, Writable):
     """Channel mixing mode. Codes match miniaudio's ma_channel_mix_mode."""
 
-    var code: Int
+    case RECTANGULAR
+    case SIMPLE
+    case CUSTOM_WEIGHTS
 
-    comptime RECTANGULAR = Self(0)
-    comptime SIMPLE = Self(1)
-    comptime CUSTOM_WEIGHTS = Self(2)
+    def code(self) -> Int:
+        """The C value."""
+        match self:
+            case .RECTANGULAR:
+                return 0
+            case .SIMPLE:
+                return 1
+            case .CUSTOM_WEIGHTS:
+                return 2
 
-    # EnumLike: the case index is the code, so `match` takes `case .RECTANGULAR:` and
-    # print shows `ChannelMixMode.CUSTOM_WEIGHTS`. Not exhaustive: `code` can hold any
-    # value C hands back, so a `match` needs a `case _`.
-    comptime _enum_case_names = ParameterList.of[
-        "RECTANGULAR".value,
-        "SIMPLE".value,
-        "CUSTOM_WEIGHTS".value,
-    ].values
-    comptime _enum_case_types = TypeList.splat[
-        ParameterList[Self._enum_case_names].size, NoneType
-    ].values
-    comptime _enum_is_exhaustive = False
-
-    def _get_enum_discriminant(self) -> Int:
-        return Int(self.code)
-
-    def _unsafe_get_enum_payload[
-        id: Int
-    ](ref self) -> ref[self] TypeList[Trait=AnyType, Self._enum_case_types]()[id]:
-        comptime assert False, "ChannelMixMode cases have no payload"
-
-    def __eq__(self, other: Self) -> Bool:
-        return self.code == other.code
+    @staticmethod
+    def from_code(code: Int) -> Self:
+        """The case for a value read back from C. Aborts on one miniaudio.h does not have."""
+        match code:
+            case 0:
+                return .RECTANGULAR
+            case 1:
+                return .SIMPLE
+            case 2:
+                return .CUSTOM_WEIGHTS
+            case _:
+                abort(String("ChannelMixMode: no case for the C value ", code))
 
 
 comptime CHANNEL_MIX_MODE_RECTANGULAR = ChannelMixMode.RECTANGULAR
@@ -116,13 +106,13 @@ struct Resampler(Movable):
     """Sample-rate converter (RAII). Owns its shim handle; uninits on drop."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: OpaquePointer[MutUntrackedOrigin],
+        ptr: Handle,
         channels: UInt32,
     ):
         self._lib = lib^
@@ -141,7 +131,7 @@ struct Resampler(Movable):
     ) raises MaError -> UInt64:
         """Working-heap size for this configuration, without building anything."""
         var rc = raw.resampler_get_heap_size(
-            lib[], format.code, channels, sample_rate_in, sample_rate_out, algorithm.code
+            lib[], format.code(), channels, sample_rate_in, sample_rate_out, algorithm.code()
         )
         if rc.result != MA_SUCCESS:
             raise lib[].error("resampler heap size failed", rc.result)
@@ -159,20 +149,19 @@ struct Resampler(Movable):
         preallocated: Bool = False,
     ) raises MaError -> Self:
         """`preallocated` routes init through miniaudio's preallocated-heap path."""
-        var ptr = raw.resampler_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.resampler_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "resampler_alloc failed (out of memory)")
 
         var code: MaResult
         if preallocated:
             code = raw.resampler_init_preallocated(
-                lib[], ptr, format.code, channels, sample_rate_in, sample_rate_out,
-                algorithm.code,
+                lib[], ptr, format.code(), channels, sample_rate_in, sample_rate_out,
+                algorithm.code(),
             )
         else:
             code = raw.resampler_init(
-                lib[], ptr, format.code, channels, sample_rate_in, sample_rate_out,
-                algorithm.code,
+                lib[], ptr, format.code(), channels, sample_rate_in, sample_rate_out,
+                algorithm.code(),
             )
         if code != MA_SUCCESS:
             raw.resampler_free(lib[], ptr)
@@ -255,22 +244,21 @@ struct Resampler(Movable):
             raise self._lib[].error("resampler uninit failed", code)
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.resampler_free(self._lib[], self._ptr)
+        raw.resampler_free(self._lib[], self._ptr)
 
 
 struct ChannelConverter(Movable):
     """Channel count / channel map converter (RAII)."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
     var _channels_in: UInt32
     var _channels_out: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: OpaquePointer[MutUntrackedOrigin],
+        ptr: Handle,
         channels_in: UInt32,
         channels_out: UInt32,
     ):
@@ -289,7 +277,7 @@ struct ChannelConverter(Movable):
         mix_mode: ChannelMixMode = CHANNEL_MIX_MODE_RECTANGULAR,
     ) raises MaError -> UInt64:
         var rc = raw.channel_converter_get_heap_size(
-            lib[], format.code, channels_in, channels_out, mix_mode.code
+            lib[], format.code(), channels_in, channels_out, mix_mode.code()
         )
         if rc.result != MA_SUCCESS:
             raise lib[].error("channel converter heap size failed", rc.result)
@@ -306,18 +294,17 @@ struct ChannelConverter(Movable):
         preallocated: Bool = False,
     ) raises MaError -> Self:
         """Channel maps default to miniaudio's standard map for each count."""
-        var ptr = raw.channel_converter_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.channel_converter_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "channel_converter_alloc failed (out of memory)")
 
         var code: MaResult
         if preallocated:
             code = raw.channel_converter_init_preallocated(
-                lib[], ptr, format.code, channels_in, channels_out, mix_mode.code
+                lib[], ptr, format.code(), channels_in, channels_out, mix_mode.code()
             )
         else:
             code = raw.channel_converter_init(
-                lib[], ptr, format.code, channels_in, channels_out, mix_mode.code
+                lib[], ptr, format.code(), channels_in, channels_out, mix_mode.code()
             )
         if code != MA_SUCCESS:
             raw.channel_converter_free(lib[], ptr)
@@ -361,22 +348,21 @@ struct ChannelConverter(Movable):
             raise self._lib[].error("channel converter uninit failed", code)
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.channel_converter_free(self._lib[], self._ptr)
+        raw.channel_converter_free(self._lib[], self._ptr)
 
 
 struct DataConverter(Movable):
     """Format + channels + rate conversion in one pipeline (RAII)."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
     var _channels_in: UInt32
     var _channels_out: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: OpaquePointer[MutUntrackedOrigin],
+        ptr: Handle,
         channels_in: UInt32,
         channels_out: UInt32,
     ):
@@ -397,7 +383,7 @@ struct DataConverter(Movable):
         format_out: SampleFormat = SAMPLE_FORMAT_F32,
     ) raises MaError -> UInt64:
         var rc = raw.data_converter_get_heap_size(
-            lib[], format_in.code, format_out.code, channels_in, channels_out,
+            lib[], format_in.code(), format_out.code(), channels_in, channels_out,
             sample_rate_in, sample_rate_out,
         )
         if rc.result != MA_SUCCESS:
@@ -416,19 +402,18 @@ struct DataConverter(Movable):
         format_out: SampleFormat = SAMPLE_FORMAT_F32,
         preallocated: Bool = False,
     ) raises MaError -> Self:
-        var ptr = raw.data_converter_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.data_converter_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "data_converter_alloc failed (out of memory)")
 
         var code: MaResult
         if preallocated:
             code = raw.data_converter_init_preallocated(
-                lib[], ptr, format_in.code, format_out.code, channels_in,
+                lib[], ptr, format_in.code(), format_out.code(), channels_in,
                 channels_out, sample_rate_in, sample_rate_out,
             )
         else:
             code = raw.data_converter_init(
-                lib[], ptr, format_in.code, format_out.code, channels_in,
+                lib[], ptr, format_in.code(), format_out.code(), channels_in,
                 channels_out, sample_rate_in, sample_rate_out,
             )
         if code != MA_SUCCESS:
@@ -445,11 +430,10 @@ struct DataConverter(Movable):
         format: SampleFormat = SAMPLE_FORMAT_F32,
     ) raises MaError -> Self:
         """Built from miniaudio's default config — a pass-through converter."""
-        var ptr = raw.data_converter_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.data_converter_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "data_converter_alloc failed (out of memory)")
         var code = raw.data_converter_init_default(
-            lib[], ptr, format.code, channels, sample_rate
+            lib[], ptr, format.code(), channels, sample_rate
         )
         if code != MA_SUCCESS:
             raw.data_converter_free(lib[], ptr)
@@ -549,8 +533,7 @@ struct DataConverter(Movable):
             raise self._lib[].error("data converter uninit failed", code)
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.data_converter_free(self._lib[], self._ptr)
+        raw.data_converter_free(self._lib[], self._ptr)
 
 
 struct LinearResampler(Movable):
@@ -562,13 +545,13 @@ struct LinearResampler(Movable):
     """
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: OpaquePointer[MutUntrackedOrigin],
+        ptr: Handle,
         channels: UInt32,
     ):
         self._lib = lib^
@@ -585,7 +568,7 @@ struct LinearResampler(Movable):
         format: SampleFormat = SAMPLE_FORMAT_F32,
     ) raises MaError -> UInt64:
         var rc = raw.linear_resampler_get_heap_size(
-            lib[], format.code, channels, sample_rate_in, sample_rate_out
+            lib[], format.code(), channels, sample_rate_in, sample_rate_out
         )
         if rc.result != MA_SUCCESS:
             raise lib[].error("linear resampler heap size failed", rc.result)
@@ -602,18 +585,17 @@ struct LinearResampler(Movable):
         preallocated: Bool = False,
     ) raises MaError -> Self:
         """`preallocated` routes init through miniaudio's preallocated-heap path."""
-        var ptr = raw.linear_resampler_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.linear_resampler_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "linear_resampler_alloc failed (out of memory)")
 
         var code: MaResult
         if preallocated:
             code = raw.linear_resampler_init_preallocated(
-                lib[], ptr, format.code, channels, sample_rate_in, sample_rate_out
+                lib[], ptr, format.code(), channels, sample_rate_in, sample_rate_out
             )
         else:
             code = raw.linear_resampler_init(
-                lib[], ptr, format.code, channels, sample_rate_in, sample_rate_out
+                lib[], ptr, format.code(), channels, sample_rate_in, sample_rate_out
             )
         if code != MA_SUCCESS:
             raw.linear_resampler_free(lib[], ptr)
@@ -697,5 +679,4 @@ struct LinearResampler(Movable):
             raise self._lib[].error("linear resampler uninit failed", code)
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.linear_resampler_free(self._lib[], self._ptr)
+        raw.linear_resampler_free(self._lib[], self._ptr)

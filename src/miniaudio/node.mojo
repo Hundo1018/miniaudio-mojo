@@ -40,9 +40,10 @@ Keep a node in use for as long as it should be heard — read something back fro
 it after the graph read, or hold it in a longer-lived binding.
 """
 
+from miniaudio._cptr import Handle
 from std.memory import ArcPointer
 
-from miniaudio._lib import MaLib, null_handle
+from miniaudio._lib import MaLib
 from miniaudio.engine import Engine
 from miniaudio.result import MaResult, MaError, MA_SUCCESS
 from miniaudio.processor import NodeProcessor
@@ -64,14 +65,14 @@ struct NodeGraph(Movable):
     """
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
     var _channels: UInt32
     var _owner: Optional[ArcPointer[Engine]]  # set for a borrowed view of an engine's graph
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: OpaquePointer[MutUntrackedOrigin],
+        ptr: Handle,
         channels: UInt32,
     ):
         self._lib = lib^
@@ -87,8 +88,7 @@ struct NodeGraph(Movable):
         is running; stop the engine first when you want to pull frames yourself.
         """
         var lib = engine[]._lib.copy()
-        var ptr = raw.node_graph_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.node_graph_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "node_graph_alloc failed (out of memory)")
         var code = raw.node_graph_borrow_engine(lib[], ptr, engine[]._ptr)
         if code != MA_SUCCESS:
@@ -105,8 +105,7 @@ struct NodeGraph(Movable):
     @staticmethod
     def create(lib: ArcPointer[MaLib], *, channels: UInt32 = 2) raises MaError -> Self:
         """An empty graph. Attach nodes to its endpoint, then read from it."""
-        var ptr = raw.node_graph_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.node_graph_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "node_graph_alloc failed (out of memory)")
         var code = raw.node_graph_init(lib[], ptr, channels)
         if code != MA_SUCCESS:
@@ -165,8 +164,7 @@ struct NodeGraph(Movable):
             raise self._lib[].error("node graph uninit failed", code)
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.node_graph_free(self._lib[], self._ptr)
+        raw.node_graph_free(self._lib[], self._ptr)
         # Fields not named above are dropped before the body runs; release the
         # keep-alive references only after the handle is freed.
         _ = self._owner^
@@ -182,13 +180,13 @@ struct OffsetNode(Movable):
 
     var _lib: ArcPointer[MaLib]
     var _graph: ArcPointer[NodeGraph]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
         var graph: ArcPointer[NodeGraph],
-        ptr: OpaquePointer[MutUntrackedOrigin],
+        ptr: Handle,
     ):
         self._lib = lib^
         self._graph = graph^
@@ -213,8 +211,7 @@ struct OffsetNode(Movable):
     ) raises MaError -> Self:
         """`preallocated` routes init through miniaudio's preallocated-heap path."""
         var lib = graph[]._lib.copy()
-        var ptr = raw.node_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.node_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "node_alloc failed (out of memory)")
 
         var code: MaResult
@@ -291,7 +288,7 @@ struct OffsetNode(Movable):
 
     def _attach(
         mut self,
-        other: OpaquePointer[MutUntrackedOrigin],
+        other: Handle,
         output_bus: UInt32,
         other_input_bus: UInt32,
     ) raises MaError:
@@ -427,8 +424,7 @@ struct OffsetNode(Movable):
             raise self._lib[].error("node uninit failed", code)
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.node_free(self._lib[], self._ptr)
+        raw.node_free(self._lib[], self._ptr)
         # Fields not named above are dropped before the body runs; release the
         # keep-alive references only after the handle is freed.
         _ = self._graph^
@@ -450,13 +446,13 @@ struct UserNode[P: NodeProcessor](Movable):
 
     var _lib: ArcPointer[MaLib]
     var _graph: ArcPointer[NodeGraph]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
         var graph: ArcPointer[NodeGraph],
-        ptr: OpaquePointer[MutUntrackedOrigin],
+        ptr: Handle,
     ):
         self._lib = lib^
         self._graph = graph^
@@ -472,8 +468,7 @@ struct UserNode[P: NodeProcessor](Movable):
     ) raises MaError -> Self:
         var lib = graph[]._lib.copy()
         var user = stream_leak(processor^)
-        var ptr = raw.node_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.node_alloc(lib[]) else:
             stream_reclaim(user)
             raise MaError(MaResult.OUT_OF_MEMORY, "node_alloc failed (out of memory)")
         # The shim takes the processor over whether or not init succeeds.
@@ -488,14 +483,13 @@ struct UserNode[P: NodeProcessor](Movable):
     def processor(mut self) raises MaError -> ref[self] Self.P:
         """The processor, to read or change its state between reads of the graph.
         Do not hold the reference across a graph read on another thread."""
-        var user = raw.node_user(self._lib[], self._ptr)
-        if user == null_handle():
+        guard case .some(user) = raw.node_user(self._lib[], self._ptr) else:
             raise MaError(MaResult.INVALID_OPERATION, "user node has been uninitialised")
         return user.unsafe_bitcast[Self.P]().unsafe_origin_cast[origin_of(self)]()[]
 
     def _attach(
         mut self,
-        other: OpaquePointer[MutUntrackedOrigin],
+        other: Handle,
         output_bus: UInt32,
         other_input_bus: UInt32,
     ) raises MaError:
@@ -579,8 +573,7 @@ struct UserNode[P: NodeProcessor](Movable):
             raise self._lib[].error("node uninit failed", code)
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.node_free(self._lib[], self._ptr)
+        raw.node_free(self._lib[], self._ptr)
         _ = self._graph^
 
 
@@ -589,13 +582,13 @@ struct DelayNode(Movable):
 
     var _lib: ArcPointer[MaLib]
     var _graph: ArcPointer[NodeGraph]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
         var graph: ArcPointer[NodeGraph],
-        ptr: OpaquePointer[MutUntrackedOrigin],
+        ptr: Handle,
     ):
         self._lib = lib^
         self._graph = graph^
@@ -611,8 +604,7 @@ struct DelayNode(Movable):
         sample_rate: UInt32 = 48000,
     ) raises MaError -> Self:
         var lib = graph[]._lib.copy()
-        var ptr = raw.delay_node_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.delay_node_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "delay_node_alloc failed (out of memory)")
 
         var code = raw.delay_node_init(
@@ -682,8 +674,7 @@ struct DelayNode(Movable):
             raise self._lib[].error("delay node uninit failed", code)
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.delay_node_free(self._lib[], self._ptr)
+        raw.delay_node_free(self._lib[], self._ptr)
         # Fields not named above are dropped before the body runs; release the
         # keep-alive references only after the handle is freed.
         _ = self._graph^
@@ -694,13 +685,13 @@ struct SplitterNode(Movable):
 
     var _lib: ArcPointer[MaLib]
     var _graph: ArcPointer[NodeGraph]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
         var graph: ArcPointer[NodeGraph],
-        ptr: OpaquePointer[MutUntrackedOrigin],
+        ptr: Handle,
     ):
         self._lib = lib^
         self._graph = graph^
@@ -709,8 +700,7 @@ struct SplitterNode(Movable):
     @staticmethod
     def create(graph: ArcPointer[NodeGraph], *, channels: UInt32 = 2) raises MaError -> Self:
         var lib = graph[]._lib.copy()
-        var ptr = raw.splitter_node_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.splitter_node_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "splitter_node_alloc failed (out of memory)")
 
         var code = raw.splitter_node_init(lib[], ptr, graph[]._ptr, channels)
@@ -733,8 +723,7 @@ struct SplitterNode(Movable):
             raise self._lib[].error("splitter node uninit failed", code)
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.splitter_node_free(self._lib[], self._ptr)
+        raw.splitter_node_free(self._lib[], self._ptr)
         # Fields not named above are dropped before the body runs; release the
         # keep-alive references only after the handle is freed.
         _ = self._graph^
@@ -754,13 +743,13 @@ struct EndpointNode(Movable):
 
     var _lib: ArcPointer[MaLib]
     var _engine: ArcPointer[Engine]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
         var engine: ArcPointer[Engine],
-        ptr: OpaquePointer[MutUntrackedOrigin],
+        ptr: Handle,
     ):
         self._lib = lib^
         self._engine = engine^
@@ -770,8 +759,7 @@ struct EndpointNode(Movable):
     def of_engine(engine: ArcPointer[Engine]) raises MaError -> Self:
         """The engine's endpoint node (ma_engine_get_endpoint)."""
         var lib = engine[]._lib.copy()
-        var ptr = raw.node_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.node_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "node_alloc failed (out of memory)")
         var code = raw.node_borrow_engine_endpoint(lib[], ptr, engine[]._ptr)
         if code != MA_SUCCESS:
@@ -850,8 +838,7 @@ struct EndpointNode(Movable):
             raise self._lib[].error("endpoint view uninit failed", code)
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.node_free(self._lib[], self._ptr)
+        raw.node_free(self._lib[], self._ptr)
         # Fields not named above are dropped before the body runs; release the
         # keep-alive references only after the handle is freed.
         _ = self._engine^
@@ -876,13 +863,13 @@ struct EngineNode(Movable):
 
     var _lib: ArcPointer[MaLib]
     var _graph: ArcPointer[NodeGraph]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
         var graph: ArcPointer[NodeGraph],
-        ptr: OpaquePointer[MutUntrackedOrigin],
+        ptr: Handle,
     ):
         self._lib = lib^
         self._graph = graph^
@@ -926,8 +913,7 @@ struct EngineNode(Movable):
         """
         var graph = ArcPointer(NodeGraph.of_engine(engine))
         var lib = engine[]._lib.copy()
-        var ptr = raw.engine_node_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.engine_node_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "engine_node_alloc failed (out of memory)")
 
         var code: MaResult
@@ -1057,8 +1043,7 @@ struct EngineNode(Movable):
             raise self._lib[].error("engine node uninit failed", code)
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.engine_node_free(self._lib[], self._ptr)
+        raw.engine_node_free(self._lib[], self._ptr)
         # Fields not named above are dropped before the body runs; release the
         # keep-alive references only after the handle is freed.
         _ = self._graph^

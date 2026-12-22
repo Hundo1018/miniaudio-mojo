@@ -17,7 +17,7 @@ import miniaudio._ffi.util_raw as raw
 comptime OK = raw.ERRNO_OK
 comptime EINVAL = raw.ERRNO_EINVAL
 comptime ERANGE = raw.ERRNO_ERANGE
-comptime TRUNCATE = UInt64.MAX
+comptime TRUNCATE = UInt64.max
 
 
 def _lib() raises -> MaLib:

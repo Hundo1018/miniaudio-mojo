@@ -8,9 +8,10 @@ A low shelf lifts everything below its frequency by gain_db and leaves the
 top alone: +12 dB is a linear gain of 10^(12/20) = 3.981 at DC, 1.0 at Nyquist.
 """
 
+from miniaudio._cptr import NULL
 from std.testing import assert_equal, assert_true, assert_almost_equal, TestSuite
 
-from miniaudio._lib import MaLib, null_handle
+from miniaudio._lib import MaLib
 from miniaudio.result import MA_SUCCESS, MA_INVALID_ARGS
 import miniaudio._ffi.filter_raw as raw
 import miniaudio._ffi.engine_raw as eraw
@@ -59,7 +60,7 @@ def test_loshelf2_response_matches_its_definition() raises:
     """+12 dB below 1 kHz: DC is lifted to 3.981, the fastest signal is not."""
     var lib = _lib()
     var f = raw.loshelf2_alloc(lib)
-    assert_true(f != null_handle())
+    assert_true(Bool(f))
     assert_equal(raw.loshelf2_init(lib, f, FMT_F32, MONO, RATE, 12.0, 1.0, 1000.0), MA_SUCCESS)
 
     var dc_out = _sink(N)
@@ -123,15 +124,15 @@ def test_loshelf2_rejects_an_uninitialised_or_null_handle() raises:
     assert_equal(raw.loshelf2_uninit(lib, f), MA_SUCCESS)
     raw.loshelf2_free(lib, f)
 
-    assert_equal(raw.loshelf2_uninit(lib, null_handle()), MA_INVALID_ARGS)
+    assert_equal(raw.loshelf2_uninit(lib, NULL), MA_INVALID_ARGS)
     assert_equal(
-        raw.loshelf2_init(lib, null_handle(), FMT_F32, MONO, RATE, 12.0, 1.0, 1000.0), MA_INVALID_ARGS
+        raw.loshelf2_init(lib, NULL, FMT_F32, MONO, RATE, 12.0, 1.0, 1000.0), MA_INVALID_ARGS
     )
     assert_equal(
-        raw.loshelf2_init_preallocated(lib, null_handle(), FMT_F32, MONO, RATE, 12.0, 1.0, 1000.0),
+        raw.loshelf2_init_preallocated(lib, NULL, FMT_F32, MONO, RATE, 12.0, 1.0, 1000.0),
         MA_INVALID_ARGS,
     )
-    raw.loshelf2_free(lib, null_handle())
+    raw.loshelf2_free(lib, NULL)
 
 
 # ---- ma_loshelf_node -------------------------------------------------------------
@@ -144,7 +145,7 @@ def test_loshelf_node_attaches_to_an_engine_graph() raises:
     assert_equal(eraw.engine_init(lib, engine, True), MA_SUCCESS)
 
     var node = raw.loshelf_node_alloc(lib)
-    assert_true(node != null_handle())
+    assert_true(Bool(node))
     assert_equal(
         raw.loshelf_node_init(lib, node, engine, STEREO, RATE, 12.0, 0.707107, 1000.0), MA_SUCCESS
     )
@@ -163,7 +164,7 @@ def test_loshelf_node_rejects_a_missing_engine() raises:
     var node = raw.loshelf_node_alloc(lib)
 
     assert_equal(
-        raw.loshelf_node_init(lib, node, null_handle(), STEREO, RATE, 12.0, 0.707107, 1000.0),
+        raw.loshelf_node_init(lib, node, NULL, STEREO, RATE, 12.0, 0.707107, 1000.0),
         MA_INVALID_ARGS,
     )
     assert_equal(
@@ -173,7 +174,7 @@ def test_loshelf_node_rejects_a_missing_engine() raises:
     assert_equal(raw.loshelf_node_uninit(lib, node), MA_SUCCESS)
 
     raw.loshelf_node_free(lib, node)
-    raw.loshelf_node_free(lib, null_handle())
+    raw.loshelf_node_free(lib, NULL)
 
 
 def main() raises:

@@ -69,7 +69,7 @@ def apply_volume_frames(
     """Scale f32 frames in place, through the format-dispatching entry point."""
     var frame_count = UInt64(len(frames)) // UInt64(channels)
     var code = raw.apply_volume_factor_pcm_frames(
-        lib[], frames, frame_count, format.code, channels, factor
+        lib[], frames, frame_count, format.code(), channels, factor
     )
     if code != MA_SUCCESS:
         raise lib[].error("apply_volume_factor_pcm_frames failed", code)
@@ -157,7 +157,7 @@ def clip_frames(
     var dst = List[Float32](capacity=len(src))
     dst.resize(len(src), Float32(0))
     var frame_count = UInt64(len(src)) // UInt64(channels)
-    var code = raw.clip_pcm_frames(lib[], dst, src, frame_count, format.code, channels)
+    var code = raw.clip_pcm_frames(lib[], dst, src, frame_count, format.code(), channels)
     if code != MA_SUCCESS:
         raise lib[].error("clip_pcm_frames failed", code)
     return dst^
@@ -255,7 +255,7 @@ def frames_from_descriptor(
     """Period size miniaudio would pick for a device described this way."""
     var rc = raw.calculate_buffer_size_in_frames_from_descriptor(
         lib[],
-        format.code,
+        format.code(),
         channels,
         sample_rate,
         period_size_in_frames,
@@ -269,14 +269,14 @@ def frames_from_descriptor(
 
 
 def bytes_per_sample(lib: ArcPointer[MaLib], format: SampleFormat) raises MaError -> UInt32:
-    var rc = raw.get_bytes_per_sample(lib[], format.code)
+    var rc = raw.get_bytes_per_sample(lib[], format.code())
     if rc.result != MA_SUCCESS:
         raise lib[].error("bytes per sample failed", rc.result)
     return rc.value
 
 
 def format_name(lib: ArcPointer[MaLib], format: SampleFormat) raises MaError -> String:
-    var rc = raw.get_format_name(lib[], format.code)
+    var rc = raw.get_format_name(lib[], format.code())
     if rc.result != MA_SUCCESS:
         raise lib[].error("format name failed", rc.result)
     return rc.value
@@ -284,7 +284,7 @@ def format_name(lib: ArcPointer[MaLib], format: SampleFormat) raises MaError -> 
 
 def format_priority_index(lib: ArcPointer[MaLib], format: SampleFormat) raises MaError -> UInt32:
     """Where this format sits in miniaudio's preference order."""
-    var rc = raw.get_format_priority_index(lib[], format.code)
+    var rc = raw.get_format_priority_index(lib[], format.code())
     if rc.result != MA_SUCCESS:
         raise lib[].error("format priority failed", rc.result)
     return rc.value

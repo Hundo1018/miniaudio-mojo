@@ -12,7 +12,7 @@ from miniaudio import MaLib, Engine
 from miniaudio.node import NodeGraph, OffsetNode, EndpointNode, UserNode, NODE_STATE_STOPPED
 from miniaudio.processor import NodeProcessor
 
-comptime Counters = UnsafePointer[Int, MutUntrackedOrigin]
+comptime Counters = Pointer[Int, MutUnsafeUntrackedOrigin]
 
 
 def _lib() raises -> ArcPointer[MaLib]:
@@ -36,20 +36,20 @@ struct Ramp(NodeProcessor):
 
     def process(
         mut self,
-        input: Span[Float32, ImmutAnyOrigin],
+        input: Span[Float32, ImmAnyOrigin],
         output: Span[Float32, MutAnyOrigin],
         frame_count: Int,
         channels: Int,
     ):
-        self.counters[0] += 1
+        self.counters[unsafe_offset=0] += 1
         for i in range(frame_count):
             var v = Float32(self.n % 100) / 100.0
             for c in range(channels):
                 output[i * channels + c] = v
             self.n += 1
 
-    def __del__(deinit self):
-        self.counters[1] += 1
+    def __deinit__(deinit self):
+        self.counters[unsafe_offset=1] += 1
 
 
 struct Doubler(NodeProcessor):
@@ -62,7 +62,7 @@ struct Doubler(NodeProcessor):
 
     def process(
         mut self,
-        input: Span[Float32, ImmutAnyOrigin],
+        input: Span[Float32, ImmAnyOrigin],
         output: Span[Float32, MutAnyOrigin],
         frame_count: Int,
         channels: Int,
@@ -78,7 +78,7 @@ def _counters() -> List[Int]:
 
 
 def _ptr(mut counters: List[Int]) -> Counters:
-    return counters.unsafe_ptr().unsafe_origin_cast[MutUntrackedOrigin]()
+    return counters.unsafe_ptr().unsafe_origin_cast[MutUnsafeUntrackedOrigin]()
 
 
 def test_a_source_node_is_what_the_graph_plays() raises:

@@ -137,7 +137,7 @@ def test_name_and_info() raises:
     assert_true(len(info.native_data_formats) >= 1)
 
     # add_native_data_format appends to the loaded snapshot.
-    dev.add_native_data_format(SAMPLE_FORMAT_F32.code, 2, 44100, 0)
+    dev.add_native_data_format(SAMPLE_FORMAT_F32.code(), 2, 44100, 0)
     var info2 = dev.info()  # re-load resets, so count returns to baseline
     assert_true(len(info2.native_data_formats) >= 1)
 

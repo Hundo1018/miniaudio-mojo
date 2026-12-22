@@ -12,9 +12,10 @@ point, chaining) reachable from Mojo with no device, engine, or file involved.
 node is alive; `__deinit__` uninits the node first.
 """
 
+from miniaudio._cptr import Handle, NULL
 from std.memory import ArcPointer
 
-from miniaudio._lib import MaLib, null_handle
+from miniaudio._lib import MaLib
 from miniaudio.decoder import SampleFormat, DataFormat
 from miniaudio.result import MaResult, MaError, MA_SUCCESS, MA_AT_END
 from miniaudio.engine import Engine
@@ -45,13 +46,13 @@ struct DataSource(Movable):
     """
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: OpaquePointer[MutUntrackedOrigin],
+        ptr: Handle,
         channels: UInt32,
     ):
         self._lib = lib^
@@ -79,8 +80,7 @@ struct DataSource(Movable):
         if frame_count == 0:
             raise MaError(MaResult.INVALID_ARGS, "data source frames shorter than one full frame")
 
-        var ptr = raw.data_source_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.data_source_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "data_source_alloc failed (out of memory)")
         var code = raw.data_source_init_buffer(
             lib[], ptr, frames, frame_count, channels, sample_rate
@@ -107,8 +107,7 @@ struct DataSource(Movable):
         `user[S]()` reaches it, and destroys it once, after uninit.
         """
         var user = stream_leak(source^)
-        var ptr = raw.data_source_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.data_source_alloc(lib[]) else:
             stream_reclaim(user)
             raise MaError(MaResult.OUT_OF_MEMORY, "data_source_alloc failed (out of memory)")
         # The shim takes the source over whether or not init succeeds.
@@ -121,8 +120,7 @@ struct DataSource(Movable):
     def user[S: UserDataSource](mut self) raises MaError -> ref[self] S:
         """The source this was built from with `from_user`. Raises if it was not
         built that way, or `S` is not its type."""
-        var user = raw.data_source_user(self._lib[], self._ptr, stream_tag[S]())
-        if user == null_handle():
+        guard case .some(user) = raw.data_source_user(self._lib[], self._ptr, stream_tag[S]()) else:
             raise MaError(MaResult.INVALID_OPERATION, "data source has no user source of the requested type")
         return user.unsafe_bitcast[S]().unsafe_origin_cast[origin_of(self)]()[]
 
@@ -183,7 +181,7 @@ struct DataSource(Movable):
         var rc = raw.data_source_get_data_format(self._lib[], self._ptr)
         if rc.result != MA_SUCCESS:
             raise self._lib[].error("data source data_format failed", rc.result)
-        return DataFormat(SampleFormat(rc.format), rc.channels, rc.sample_rate)
+        return DataFormat(SampleFormat.from_code(rc.format), rc.channels, rc.sample_rate)
 
     def cursor_frames(self) raises MaError -> UInt64:
         var rc = raw.data_source_get_cursor_in_pcm_frames(self._lib[], self._ptr)
@@ -291,7 +289,7 @@ struct DataSource(Movable):
             raise self._lib[].error("data source set_next failed", code)
 
     def clear_next(mut self) raises MaError:
-        var code = raw.data_source_set_next(self._lib[], self._ptr, null_handle())
+        var code = raw.data_source_set_next(self._lib[], self._ptr, NULL)
         if code != MA_SUCCESS:
             raise self._lib[].error("data source clear_next failed", code)
 
@@ -303,7 +301,7 @@ struct DataSource(Movable):
 
     def has_next(self) raises MaError -> Bool:
         """Whether a next source is chained (i.e. next is not null)."""
-        var rc = raw.data_source_next_is(self._lib[], self._ptr, null_handle())
+        var rc = raw.data_source_next_is(self._lib[], self._ptr, NULL)
         if rc.result != MA_SUCCESS:
             raise self._lib[].error("data source next_is failed", rc.result)
         return not rc.value
@@ -318,7 +316,7 @@ struct DataSource(Movable):
 
     def clear_next_callback(mut self) raises MaError:
         var code = raw.data_source_set_next_callback(
-            self._lib[], self._ptr, null_handle()
+            self._lib[], self._ptr, NULL
         )
         if code != MA_SUCCESS:
             raise self._lib[].error("data source clear_next_callback failed", code)
@@ -343,8 +341,7 @@ struct DataSource(Movable):
         return rc.value
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.data_source_free(self._lib[], self._ptr)
+        raw.data_source_free(self._lib[], self._ptr)
 
 
 struct DataSourceNode(Movable):
@@ -356,14 +353,14 @@ struct DataSourceNode(Movable):
     var _lib: ArcPointer[MaLib]
     var _engine: ArcPointer[Engine]
     var _source: ArcPointer[DataSource]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
         var engine: ArcPointer[Engine],
         var source: ArcPointer[DataSource],
-        ptr: OpaquePointer[MutUntrackedOrigin],
+        ptr: Handle,
     ):
         self._lib = lib^
         self._engine = engine^
@@ -375,8 +372,7 @@ struct DataSourceNode(Movable):
         engine: ArcPointer[Engine], source: ArcPointer[DataSource]
     ) raises MaError -> Self:
         var lib = engine[]._lib.copy()
-        var ptr = raw.data_source_node_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.data_source_node_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "data_source_node_alloc failed (out of memory)")
         var code = raw.data_source_node_init(
             lib[], ptr, engine[]._ptr, source[]._ptr
@@ -397,8 +393,7 @@ struct DataSourceNode(Movable):
         return raw.data_source_node_is_looping(self._lib[], self._ptr)
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.data_source_node_free(self._lib[], self._ptr)
+        raw.data_source_node_free(self._lib[], self._ptr)
         # Fields not named above are dropped before the body runs; release the
         # keep-alive references only after the handle is freed.
         _ = self._engine^

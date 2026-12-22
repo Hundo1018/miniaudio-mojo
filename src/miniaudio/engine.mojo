@@ -28,9 +28,10 @@ time and serves reads from that block, so a setting changed mid-period is heard
 from the next period on; pull whole periods when you read it yourself (`read`).
 """
 
+from miniaudio._cptr import Handle, NULL
 from std.memory import ArcPointer
 
-from miniaudio._lib import MaLib, null_handle
+from miniaudio._lib import MaLib
 from miniaudio.result import MaResult, MaError, MA_SUCCESS
 from miniaudio._ffi.sound_raw import Vec3, MaCone
 import miniaudio._ffi.engine_raw as raw
@@ -38,12 +39,12 @@ import miniaudio._ffi.engine_raw as raw
 
 struct Engine(Movable):
     var _lib: ArcPointer[MaLib]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: OpaquePointer[MutUntrackedOrigin],
+        ptr: Handle,
     ):
         self._lib = lib^
         self._ptr = ptr
@@ -51,8 +52,7 @@ struct Engine(Movable):
     @staticmethod
     def create(lib: ArcPointer[MaLib], *, use_null_backend: Bool = False) raises MaError -> Self:
         """Initialises an engine (auto-started). `use_null_backend` for tests."""
-        var ptr = raw.engine_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.engine_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "engine_alloc failed (out of memory)")
         var code = raw.engine_init(lib[], ptr, use_null_backend)
         if code != MA_SUCCESS:
@@ -75,8 +75,7 @@ struct Engine(Movable):
         resource manager starts no thread (MA_RESOURCE_MANAGER_FLAG_NO_THREADING),
         which is also how a build without threads (WebAssembly) behaves.
         """
-        var ptr = raw.engine_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.engine_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "engine_alloc failed (out of memory)")
         var code = raw.engine_init_offline(lib[], ptr, channels, sample_rate, threaded)
         if code != MA_SUCCESS:
@@ -84,7 +83,7 @@ struct Engine(Movable):
             raise lib[].error("engine offline init failed", code)
         return Self(lib.copy(), ptr)
 
-    def process_jobs(mut self, max_jobs: UInt32 = UInt32.MAX) raises MaError -> UInt32:
+    def process_jobs(mut self, max_jobs: UInt32 = UInt32.max) raises MaError -> UInt32:
         """Runs queued resource-manager jobs on this thread, up to `max_jobs`;
         returns how many ran. Call it once per block next to `render`.
 
@@ -255,5 +254,4 @@ struct Engine(Movable):
         return raw.engine_listener_is_enabled(self._lib[], self._ptr, index) != 0
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.engine_free(self._lib[], self._ptr)
+        raw.engine_free(self._lib[], self._ptr)

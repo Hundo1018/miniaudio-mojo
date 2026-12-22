@@ -12,9 +12,11 @@ Two link modes, picked at compile time:
 Binding code only ever writes `lib.call["ma_shim_x", R](args...)`, so it is the same in both.
 """
 
+from miniaudio._cptr import COpaquePtr, NULL
 from std.ffi import external_call
 from std.os import abort
 from std.os.env import getenv
+from std.sys import size_of
 from std.sys.defines import get_defined_string
 
 from miniaudio.result import MaResult, MaError
@@ -26,35 +28,26 @@ comptime LINK_MODE = get_defined_string["MINIAUDIO_LINK", "dynamic"]()
 comptime LINK_STATIC = LINK_MODE == "static"
 comptime _RTLD_NOW = Int32(2)
 
-comptime _Opaque = OpaquePointer[MutUntrackedOrigin]
-
-
-def null_handle() -> OpaquePointer[MutUntrackedOrigin]:
-    # Runtime Int(0) selects the unconstrained `unsafe_from_address: Int`
-    # overload (the IntLiteral overload rejects a literal 0 as non-nullable).
-    return OpaquePointer[MutUntrackedOrigin](unsafe_from_address=Int(0))
-
 
 def _dl_error() -> String:
-    var msg = external_call["dlerror", _Opaque]()
-    if msg == null_handle():
+    guard case .some(msg) = external_call["dlerror", COpaquePtr]() else:
         return String("unknown dlopen error")
     return String(unsafe_from_utf8_ptr=msg.unsafe_bitcast[UInt8]())
 
 
 struct MaLib(Movable):
-    var _dl: _Opaque  # dlopen handle in dynamic mode; null in static mode
+    var _dl: COpaquePtr  # dlopen handle in dynamic mode; null in static mode
 
     def __init__(out self, var path: String) raises MaError:
         """Load the shim at `path`. In static mode the shim is already linked in and
         `path` is ignored."""
         comptime if LINK_STATIC:
-            self._dl = null_handle()
+            self._dl = NULL
         else:
-            self._dl = external_call["dlopen", _Opaque](
-                path.as_c_string_slice().unsafe_ptr(), _RTLD_NOW
+            self._dl = external_call["dlopen", COpaquePtr](
+                path.as_c_string_span(), _RTLD_NOW
             )
-            if self._dl == null_handle():
+            if not self._dl:
                 raise MaError(MaResult.DOES_NOT_EXIST, String("cannot load ", path, ": ", _dl_error()))
 
     @staticmethod
@@ -66,36 +59,34 @@ struct MaLib(Movable):
             path = String(DEFAULT_LIB_PATH)
         return MaLib(path)
 
-    def __del__(deinit self):
+    def __deinit__(deinit self):
         comptime if not LINK_STATIC:
             # Also runs when dlopen failed in __init__ (the field was already set to null).
-            if self._dl != null_handle():
+            if Bool(self._dl):
                 _ = external_call["dlclose", Int32](self._dl)
 
     def call[
         name: StaticString, R: RegisterPassable = NoneType, *Ts: AnyType
     ](self, *args: *Ts) -> R:
         """Call shim function `name` with C types `args`, returning `R`."""
+        comptime for i in range(len(Ts)):
+            comptime assert size_of[Ts[i]]() > 0, "a bare `None` is not a C argument; pass NULL"
         comptime if LINK_STATIC:
             return external_call[name, R](*args)
         else:
-            var sym = external_call["dlsym", _Opaque](self._dl, name.unsafe_ptr())
-            if sym == null_handle():
+            var sym = external_call["dlsym", COpaquePtr](self._dl, name.unsafe_ptr())
+            if not sym:
                 abort(String("miniaudio shim has no symbol ", name))
-            var f = UnsafePointer(to=sym).unsafe_bitcast[def(*args: *Ts) thin abi("C") -> R]()[]
+            var f = Pointer(to=sym).unsafe_bitcast[def(*args: *Ts) thin abi("C") -> R]()[]
             return f(*args)
 
     def version(self) raises MaError -> String:
-        var raw = self.call["ma_shim_version", OpaquePointer[MutUntrackedOrigin]]()
-        if raw == null_handle():
+        guard case .some(raw) = self.call["ma_shim_version", COpaquePtr]() else:
             raise MaError(MaResult.ERROR, "ma_shim_version returned null")
         return String(unsafe_from_utf8_ptr=raw.unsafe_bitcast[UInt8]())
 
     def result_description(self, result: MaResult) -> String:
-        var raw = self.call[
-            "ma_shim_result_description", OpaquePointer[MutUntrackedOrigin]
-        ](result.code)
-        if raw == null_handle():
+        guard case .some(raw) = self.call["ma_shim_result_description", COpaquePtr](result.code) else:
             return String(result)
         return String(unsafe_from_utf8_ptr=raw.unsafe_bitcast[UInt8]())
 

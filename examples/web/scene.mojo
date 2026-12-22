@@ -45,7 +45,7 @@ struct Tone(NodeProcessor):
 
     def process(
         mut self,
-        input: Span[Float32, ImmutAnyOrigin],
+        input: Span[Float32, ImmAnyOrigin],
         output: Span[Float32, MutAnyOrigin],
         frame_count: Int,
         channels: Int,

@@ -12,6 +12,7 @@ is observable as MA_INVALID_ARGS rather than a silent default.
 Frames are f32: miniaudio's spatializer supports no other format.
 """
 
+from miniaudio._cptr import COpaquePtr, nullable
 from miniaudio._lib import MaLib
 from miniaudio.result import MaResult
 from miniaudio._ffi.decoder_raw import MaCount
@@ -73,11 +74,11 @@ comptime _CHANNEL_MAP_CAPACITY: Int = 32
 
 # ================= ma_spatializer_listener =================
 
-def spatializer_listener_alloc(lib: MaLib) -> OpaquePointer[MutUntrackedOrigin]:
-    return lib.call["ma_shim_spatializer_listener_alloc", OpaquePointer[MutUntrackedOrigin]]()
+def spatializer_listener_alloc(lib: MaLib) -> COpaquePtr:
+    return lib.call["ma_shim_spatializer_listener_alloc", COpaquePtr]()
 
 
-def spatializer_listener_free(lib: MaLib, h: OpaquePointer[MutUntrackedOrigin]):
+def spatializer_listener_free(lib: MaLib, h: COpaquePtr):
     lib.call["ma_shim_spatializer_listener_free", NoneType](h)
 
 
@@ -88,7 +89,7 @@ def spatializer_listener_get_heap_size(
     var holder = [UInt64(0)]
     var code = MaResult(
         lib.call["ma_shim_spatializer_listener_get_heap_size", Int32](
-            channels_out, holder.unsafe_ptr()
+            channels_out, nullable(holder.unsafe_ptr())
         )
     )
     return MaCount(code, holder[0])
@@ -96,7 +97,7 @@ def spatializer_listener_get_heap_size(
 
 def spatializer_listener_init(
     lib: MaLib,
-    h: OpaquePointer[MutUntrackedOrigin],
+    h: COpaquePtr,
     channels_out: UInt32,
 ) -> MaResult:
     return MaResult(lib.call["ma_shim_spatializer_listener_init", Int32](h, channels_out))
@@ -104,7 +105,7 @@ def spatializer_listener_init(
 
 def spatializer_listener_init_preallocated(
     lib: MaLib,
-    h: OpaquePointer[MutUntrackedOrigin],
+    h: COpaquePtr,
     channels_out: UInt32,
 ) -> MaResult:
     """Init through miniaudio's preallocated-heap path with a shim-owned block."""
@@ -113,17 +114,17 @@ def spatializer_listener_init_preallocated(
     )
 
 
-def spatializer_listener_uninit(lib: MaLib, h: OpaquePointer[MutUntrackedOrigin]) -> MaResult:
+def spatializer_listener_uninit(lib: MaLib, h: COpaquePtr) -> MaResult:
     return MaResult(lib.call["ma_shim_spatializer_listener_uninit", Int32](h))
 
-def spatializer_listener_get_channel_map(lib: MaLib, h: OpaquePointer[MutUntrackedOrigin]) -> MaChannelMap:
+def spatializer_listener_get_channel_map(lib: MaLib, h: COpaquePtr) -> MaChannelMap:
     """The listener's output channel map (one ma_channel code per output channel)."""
     var buf = List[UInt8](capacity=_CHANNEL_MAP_CAPACITY)
     buf.resize(_CHANNEL_MAP_CAPACITY, UInt8(0))
     var count = [UInt32(0)]
     var code = MaResult(
         lib.call["ma_shim_spatializer_listener_get_channel_map", Int32](
-            h, buf.unsafe_ptr(), UInt32(_CHANNEL_MAP_CAPACITY), count.unsafe_ptr()
+            h, nullable(buf.unsafe_ptr()), UInt32(_CHANNEL_MAP_CAPACITY), nullable(count.unsafe_ptr())
         )
     )
     buf.resize(Int(count[0]), UInt8(0))
@@ -131,7 +132,7 @@ def spatializer_listener_get_channel_map(lib: MaLib, h: OpaquePointer[MutUntrack
 
 def spatializer_listener_set_cone(
     lib: MaLib,
-    h: OpaquePointer[MutUntrackedOrigin],
+    h: COpaquePtr,
     inner_angle: Float32,
     outer_angle: Float32,
     outer_gain: Float32,
@@ -143,117 +144,117 @@ def spatializer_listener_set_cone(
     )
 
 
-def spatializer_listener_get_cone(lib: MaLib, h: OpaquePointer[MutUntrackedOrigin]) -> MaConeResult:
+def spatializer_listener_get_cone(lib: MaLib, h: COpaquePtr) -> MaConeResult:
     var inner = [Float32(0)]
     var outer = [Float32(0)]
     var gain = [Float32(0)]
     var code = MaResult(
         lib.call["ma_shim_spatializer_listener_get_cone", Int32](
-            h, inner.unsafe_ptr(), outer.unsafe_ptr(), gain.unsafe_ptr()
+            h, nullable(inner.unsafe_ptr()), nullable(outer.unsafe_ptr()), nullable(gain.unsafe_ptr())
         )
     )
     return MaConeResult(code, MaCone(inner[0], outer[0], gain[0]))
 
 def spatializer_listener_set_position(
-    lib: MaLib, h: OpaquePointer[MutUntrackedOrigin], x: Float32, y: Float32, z: Float32
+    lib: MaLib, h: COpaquePtr, x: Float32, y: Float32, z: Float32
 ) -> MaResult:
     return MaResult(lib.call["ma_shim_spatializer_listener_set_position", Int32](h, x, y, z))
 
 
-def spatializer_listener_get_position(lib: MaLib, h: OpaquePointer[MutUntrackedOrigin]) -> MaVec3:
+def spatializer_listener_get_position(lib: MaLib, h: COpaquePtr) -> MaVec3:
     var xs = [Float32(0)]
     var ys = [Float32(0)]
     var zs = [Float32(0)]
     var code = MaResult(
         lib.call["ma_shim_spatializer_listener_get_position", Int32](
-            h, xs.unsafe_ptr(), ys.unsafe_ptr(), zs.unsafe_ptr()
+            h, nullable(xs.unsafe_ptr()), nullable(ys.unsafe_ptr()), nullable(zs.unsafe_ptr())
         )
     )
     return MaVec3(code, Vec3(xs[0], ys[0], zs[0]))
 
 def spatializer_listener_set_direction(
-    lib: MaLib, h: OpaquePointer[MutUntrackedOrigin], x: Float32, y: Float32, z: Float32
+    lib: MaLib, h: COpaquePtr, x: Float32, y: Float32, z: Float32
 ) -> MaResult:
     return MaResult(lib.call["ma_shim_spatializer_listener_set_direction", Int32](h, x, y, z))
 
 
-def spatializer_listener_get_direction(lib: MaLib, h: OpaquePointer[MutUntrackedOrigin]) -> MaVec3:
+def spatializer_listener_get_direction(lib: MaLib, h: COpaquePtr) -> MaVec3:
     var xs = [Float32(0)]
     var ys = [Float32(0)]
     var zs = [Float32(0)]
     var code = MaResult(
         lib.call["ma_shim_spatializer_listener_get_direction", Int32](
-            h, xs.unsafe_ptr(), ys.unsafe_ptr(), zs.unsafe_ptr()
+            h, nullable(xs.unsafe_ptr()), nullable(ys.unsafe_ptr()), nullable(zs.unsafe_ptr())
         )
     )
     return MaVec3(code, Vec3(xs[0], ys[0], zs[0]))
 
 def spatializer_listener_set_velocity(
-    lib: MaLib, h: OpaquePointer[MutUntrackedOrigin], x: Float32, y: Float32, z: Float32
+    lib: MaLib, h: COpaquePtr, x: Float32, y: Float32, z: Float32
 ) -> MaResult:
     return MaResult(lib.call["ma_shim_spatializer_listener_set_velocity", Int32](h, x, y, z))
 
 
-def spatializer_listener_get_velocity(lib: MaLib, h: OpaquePointer[MutUntrackedOrigin]) -> MaVec3:
+def spatializer_listener_get_velocity(lib: MaLib, h: COpaquePtr) -> MaVec3:
     var xs = [Float32(0)]
     var ys = [Float32(0)]
     var zs = [Float32(0)]
     var code = MaResult(
         lib.call["ma_shim_spatializer_listener_get_velocity", Int32](
-            h, xs.unsafe_ptr(), ys.unsafe_ptr(), zs.unsafe_ptr()
+            h, nullable(xs.unsafe_ptr()), nullable(ys.unsafe_ptr()), nullable(zs.unsafe_ptr())
         )
     )
     return MaVec3(code, Vec3(xs[0], ys[0], zs[0]))
 
-def spatializer_listener_set_speed_of_sound(lib: MaLib, h: OpaquePointer[MutUntrackedOrigin], value: Float32) -> MaResult:
+def spatializer_listener_set_speed_of_sound(lib: MaLib, h: COpaquePtr, value: Float32) -> MaResult:
     return MaResult(lib.call["ma_shim_spatializer_listener_set_speed_of_sound", Int32](h, value))
 
 
-def spatializer_listener_get_speed_of_sound(lib: MaLib, h: OpaquePointer[MutUntrackedOrigin]) -> MaFloat:
+def spatializer_listener_get_speed_of_sound(lib: MaLib, h: COpaquePtr) -> MaFloat:
     var holder = [Float32(0)]
     var code = MaResult(
-        lib.call["ma_shim_spatializer_listener_get_speed_of_sound", Int32](h, holder.unsafe_ptr())
+        lib.call["ma_shim_spatializer_listener_get_speed_of_sound", Int32](h, nullable(holder.unsafe_ptr()))
     )
     return MaFloat(code, holder[0])
 
 def spatializer_listener_set_world_up(
-    lib: MaLib, h: OpaquePointer[MutUntrackedOrigin], x: Float32, y: Float32, z: Float32
+    lib: MaLib, h: COpaquePtr, x: Float32, y: Float32, z: Float32
 ) -> MaResult:
     return MaResult(lib.call["ma_shim_spatializer_listener_set_world_up", Int32](h, x, y, z))
 
 
-def spatializer_listener_get_world_up(lib: MaLib, h: OpaquePointer[MutUntrackedOrigin]) -> MaVec3:
+def spatializer_listener_get_world_up(lib: MaLib, h: COpaquePtr) -> MaVec3:
     var xs = [Float32(0)]
     var ys = [Float32(0)]
     var zs = [Float32(0)]
     var code = MaResult(
         lib.call["ma_shim_spatializer_listener_get_world_up", Int32](
-            h, xs.unsafe_ptr(), ys.unsafe_ptr(), zs.unsafe_ptr()
+            h, nullable(xs.unsafe_ptr()), nullable(ys.unsafe_ptr()), nullable(zs.unsafe_ptr())
         )
     )
     return MaVec3(code, Vec3(xs[0], ys[0], zs[0]))
 
-def spatializer_listener_set_enabled(lib: MaLib, h: OpaquePointer[MutUntrackedOrigin], enabled: Bool) -> MaResult:
+def spatializer_listener_set_enabled(lib: MaLib, h: COpaquePtr, enabled: Bool) -> MaResult:
     return MaResult(
         lib.call["ma_shim_spatializer_listener_set_enabled", Int32](h, Int32(1 if enabled else 0))
     )
 
 
-def spatializer_listener_is_enabled(lib: MaLib, h: OpaquePointer[MutUntrackedOrigin]) -> MaBool:
+def spatializer_listener_is_enabled(lib: MaLib, h: COpaquePtr) -> MaBool:
     var holder = [Int32(0)]
     var code = MaResult(
-        lib.call["ma_shim_spatializer_listener_is_enabled", Int32](h, holder.unsafe_ptr())
+        lib.call["ma_shim_spatializer_listener_is_enabled", Int32](h, nullable(holder.unsafe_ptr()))
     )
     return MaBool(code, holder[0] != 0)
 
 
 # ================= ma_spatializer =================
 
-def spatializer_alloc(lib: MaLib) -> OpaquePointer[MutUntrackedOrigin]:
-    return lib.call["ma_shim_spatializer_alloc", OpaquePointer[MutUntrackedOrigin]]()
+def spatializer_alloc(lib: MaLib) -> COpaquePtr:
+    return lib.call["ma_shim_spatializer_alloc", COpaquePtr]()
 
 
-def spatializer_free(lib: MaLib, h: OpaquePointer[MutUntrackedOrigin]):
+def spatializer_free(lib: MaLib, h: COpaquePtr):
     lib.call["ma_shim_spatializer_free", NoneType](h)
 
 
@@ -265,7 +266,7 @@ def spatializer_get_heap_size(
     var holder = [UInt64(0)]
     var code = MaResult(
         lib.call["ma_shim_spatializer_get_heap_size", Int32](
-            channels_in, channels_out, holder.unsafe_ptr()
+            channels_in, channels_out, nullable(holder.unsafe_ptr())
         )
     )
     return MaCount(code, holder[0])
@@ -273,7 +274,7 @@ def spatializer_get_heap_size(
 
 def spatializer_init(
     lib: MaLib,
-    h: OpaquePointer[MutUntrackedOrigin],
+    h: COpaquePtr,
     channels_in: UInt32,
     channels_out: UInt32,
 ) -> MaResult:
@@ -282,7 +283,7 @@ def spatializer_init(
 
 def spatializer_init_preallocated(
     lib: MaLib,
-    h: OpaquePointer[MutUntrackedOrigin],
+    h: COpaquePtr,
     channels_in: UInt32,
     channels_out: UInt32,
 ) -> MaResult:
@@ -292,13 +293,13 @@ def spatializer_init_preallocated(
     )
 
 
-def spatializer_uninit(lib: MaLib, h: OpaquePointer[MutUntrackedOrigin]) -> MaResult:
+def spatializer_uninit(lib: MaLib, h: COpaquePtr) -> MaResult:
     return MaResult(lib.call["ma_shim_spatializer_uninit", Int32](h))
 
 def spatializer_process(
     lib: MaLib,
-    h: OpaquePointer[MutUntrackedOrigin],
-    listener: OpaquePointer[MutUntrackedOrigin],
+    h: COpaquePtr,
+    listener: COpaquePtr,
     mut output: List[Float32],
     input: List[Float32],
     frame_count: UInt64,
@@ -306,113 +307,113 @@ def spatializer_process(
     """Spatialize frame_count f32 frames from input into output, heard by listener."""
     return MaResult(
         lib.call["ma_shim_spatializer_process", Int32](
-            h, listener, output.unsafe_ptr(), input.unsafe_ptr(), frame_count
+            h, listener, nullable(output.unsafe_ptr()), nullable(input.unsafe_ptr()), frame_count
         )
     )
 
-def spatializer_set_master_volume(lib: MaLib, h: OpaquePointer[MutUntrackedOrigin], value: Float32) -> MaResult:
+def spatializer_set_master_volume(lib: MaLib, h: COpaquePtr, value: Float32) -> MaResult:
     return MaResult(lib.call["ma_shim_spatializer_set_master_volume", Int32](h, value))
 
 
-def spatializer_get_master_volume(lib: MaLib, h: OpaquePointer[MutUntrackedOrigin]) -> MaFloat:
+def spatializer_get_master_volume(lib: MaLib, h: COpaquePtr) -> MaFloat:
     var holder = [Float32(0)]
     var code = MaResult(
-        lib.call["ma_shim_spatializer_get_master_volume", Int32](h, holder.unsafe_ptr())
+        lib.call["ma_shim_spatializer_get_master_volume", Int32](h, nullable(holder.unsafe_ptr()))
     )
     return MaFloat(code, holder[0])
 
-def spatializer_get_input_channels(lib: MaLib, h: OpaquePointer[MutUntrackedOrigin]) -> MaU32:
+def spatializer_get_input_channels(lib: MaLib, h: COpaquePtr) -> MaU32:
     var holder = [UInt32(0)]
     var code = MaResult(
-        lib.call["ma_shim_spatializer_get_input_channels", Int32](h, holder.unsafe_ptr())
+        lib.call["ma_shim_spatializer_get_input_channels", Int32](h, nullable(holder.unsafe_ptr()))
     )
     return MaU32(code, holder[0])
 
-def spatializer_get_output_channels(lib: MaLib, h: OpaquePointer[MutUntrackedOrigin]) -> MaU32:
+def spatializer_get_output_channels(lib: MaLib, h: COpaquePtr) -> MaU32:
     var holder = [UInt32(0)]
     var code = MaResult(
-        lib.call["ma_shim_spatializer_get_output_channels", Int32](h, holder.unsafe_ptr())
+        lib.call["ma_shim_spatializer_get_output_channels", Int32](h, nullable(holder.unsafe_ptr()))
     )
     return MaU32(code, holder[0])
 
-def spatializer_set_attenuation_model(lib: MaLib, h: OpaquePointer[MutUntrackedOrigin], code: UInt32) -> MaResult:
+def spatializer_set_attenuation_model(lib: MaLib, h: COpaquePtr, code: UInt32) -> MaResult:
     return MaResult(lib.call["ma_shim_spatializer_set_attenuation_model", Int32](h, code))
 
-def spatializer_get_attenuation_model(lib: MaLib, h: OpaquePointer[MutUntrackedOrigin]) -> MaU32:
+def spatializer_get_attenuation_model(lib: MaLib, h: COpaquePtr) -> MaU32:
     var holder = [UInt32(0)]
     var code = MaResult(
-        lib.call["ma_shim_spatializer_get_attenuation_model", Int32](h, holder.unsafe_ptr())
+        lib.call["ma_shim_spatializer_get_attenuation_model", Int32](h, nullable(holder.unsafe_ptr()))
     )
     return MaU32(code, holder[0])
 
-def spatializer_set_positioning(lib: MaLib, h: OpaquePointer[MutUntrackedOrigin], code: UInt32) -> MaResult:
+def spatializer_set_positioning(lib: MaLib, h: COpaquePtr, code: UInt32) -> MaResult:
     return MaResult(lib.call["ma_shim_spatializer_set_positioning", Int32](h, code))
 
-def spatializer_get_positioning(lib: MaLib, h: OpaquePointer[MutUntrackedOrigin]) -> MaU32:
+def spatializer_get_positioning(lib: MaLib, h: COpaquePtr) -> MaU32:
     var holder = [UInt32(0)]
     var code = MaResult(
-        lib.call["ma_shim_spatializer_get_positioning", Int32](h, holder.unsafe_ptr())
+        lib.call["ma_shim_spatializer_get_positioning", Int32](h, nullable(holder.unsafe_ptr()))
     )
     return MaU32(code, holder[0])
 
-def spatializer_set_rolloff(lib: MaLib, h: OpaquePointer[MutUntrackedOrigin], value: Float32) -> MaResult:
+def spatializer_set_rolloff(lib: MaLib, h: COpaquePtr, value: Float32) -> MaResult:
     return MaResult(lib.call["ma_shim_spatializer_set_rolloff", Int32](h, value))
 
 
-def spatializer_get_rolloff(lib: MaLib, h: OpaquePointer[MutUntrackedOrigin]) -> MaFloat:
+def spatializer_get_rolloff(lib: MaLib, h: COpaquePtr) -> MaFloat:
     var holder = [Float32(0)]
     var code = MaResult(
-        lib.call["ma_shim_spatializer_get_rolloff", Int32](h, holder.unsafe_ptr())
+        lib.call["ma_shim_spatializer_get_rolloff", Int32](h, nullable(holder.unsafe_ptr()))
     )
     return MaFloat(code, holder[0])
 
-def spatializer_set_min_gain(lib: MaLib, h: OpaquePointer[MutUntrackedOrigin], value: Float32) -> MaResult:
+def spatializer_set_min_gain(lib: MaLib, h: COpaquePtr, value: Float32) -> MaResult:
     return MaResult(lib.call["ma_shim_spatializer_set_min_gain", Int32](h, value))
 
 
-def spatializer_get_min_gain(lib: MaLib, h: OpaquePointer[MutUntrackedOrigin]) -> MaFloat:
+def spatializer_get_min_gain(lib: MaLib, h: COpaquePtr) -> MaFloat:
     var holder = [Float32(0)]
     var code = MaResult(
-        lib.call["ma_shim_spatializer_get_min_gain", Int32](h, holder.unsafe_ptr())
+        lib.call["ma_shim_spatializer_get_min_gain", Int32](h, nullable(holder.unsafe_ptr()))
     )
     return MaFloat(code, holder[0])
 
-def spatializer_set_max_gain(lib: MaLib, h: OpaquePointer[MutUntrackedOrigin], value: Float32) -> MaResult:
+def spatializer_set_max_gain(lib: MaLib, h: COpaquePtr, value: Float32) -> MaResult:
     return MaResult(lib.call["ma_shim_spatializer_set_max_gain", Int32](h, value))
 
 
-def spatializer_get_max_gain(lib: MaLib, h: OpaquePointer[MutUntrackedOrigin]) -> MaFloat:
+def spatializer_get_max_gain(lib: MaLib, h: COpaquePtr) -> MaFloat:
     var holder = [Float32(0)]
     var code = MaResult(
-        lib.call["ma_shim_spatializer_get_max_gain", Int32](h, holder.unsafe_ptr())
+        lib.call["ma_shim_spatializer_get_max_gain", Int32](h, nullable(holder.unsafe_ptr()))
     )
     return MaFloat(code, holder[0])
 
-def spatializer_set_min_distance(lib: MaLib, h: OpaquePointer[MutUntrackedOrigin], value: Float32) -> MaResult:
+def spatializer_set_min_distance(lib: MaLib, h: COpaquePtr, value: Float32) -> MaResult:
     return MaResult(lib.call["ma_shim_spatializer_set_min_distance", Int32](h, value))
 
 
-def spatializer_get_min_distance(lib: MaLib, h: OpaquePointer[MutUntrackedOrigin]) -> MaFloat:
+def spatializer_get_min_distance(lib: MaLib, h: COpaquePtr) -> MaFloat:
     var holder = [Float32(0)]
     var code = MaResult(
-        lib.call["ma_shim_spatializer_get_min_distance", Int32](h, holder.unsafe_ptr())
+        lib.call["ma_shim_spatializer_get_min_distance", Int32](h, nullable(holder.unsafe_ptr()))
     )
     return MaFloat(code, holder[0])
 
-def spatializer_set_max_distance(lib: MaLib, h: OpaquePointer[MutUntrackedOrigin], value: Float32) -> MaResult:
+def spatializer_set_max_distance(lib: MaLib, h: COpaquePtr, value: Float32) -> MaResult:
     return MaResult(lib.call["ma_shim_spatializer_set_max_distance", Int32](h, value))
 
 
-def spatializer_get_max_distance(lib: MaLib, h: OpaquePointer[MutUntrackedOrigin]) -> MaFloat:
+def spatializer_get_max_distance(lib: MaLib, h: COpaquePtr) -> MaFloat:
     var holder = [Float32(0)]
     var code = MaResult(
-        lib.call["ma_shim_spatializer_get_max_distance", Int32](h, holder.unsafe_ptr())
+        lib.call["ma_shim_spatializer_get_max_distance", Int32](h, nullable(holder.unsafe_ptr()))
     )
     return MaFloat(code, holder[0])
 
 def spatializer_set_cone(
     lib: MaLib,
-    h: OpaquePointer[MutUntrackedOrigin],
+    h: COpaquePtr,
     inner_angle: Float32,
     outer_angle: Float32,
     outer_gain: Float32,
@@ -424,92 +425,92 @@ def spatializer_set_cone(
     )
 
 
-def spatializer_get_cone(lib: MaLib, h: OpaquePointer[MutUntrackedOrigin]) -> MaConeResult:
+def spatializer_get_cone(lib: MaLib, h: COpaquePtr) -> MaConeResult:
     var inner = [Float32(0)]
     var outer = [Float32(0)]
     var gain = [Float32(0)]
     var code = MaResult(
         lib.call["ma_shim_spatializer_get_cone", Int32](
-            h, inner.unsafe_ptr(), outer.unsafe_ptr(), gain.unsafe_ptr()
+            h, nullable(inner.unsafe_ptr()), nullable(outer.unsafe_ptr()), nullable(gain.unsafe_ptr())
         )
     )
     return MaConeResult(code, MaCone(inner[0], outer[0], gain[0]))
 
-def spatializer_set_doppler_factor(lib: MaLib, h: OpaquePointer[MutUntrackedOrigin], value: Float32) -> MaResult:
+def spatializer_set_doppler_factor(lib: MaLib, h: COpaquePtr, value: Float32) -> MaResult:
     return MaResult(lib.call["ma_shim_spatializer_set_doppler_factor", Int32](h, value))
 
 
-def spatializer_get_doppler_factor(lib: MaLib, h: OpaquePointer[MutUntrackedOrigin]) -> MaFloat:
+def spatializer_get_doppler_factor(lib: MaLib, h: COpaquePtr) -> MaFloat:
     var holder = [Float32(0)]
     var code = MaResult(
-        lib.call["ma_shim_spatializer_get_doppler_factor", Int32](h, holder.unsafe_ptr())
+        lib.call["ma_shim_spatializer_get_doppler_factor", Int32](h, nullable(holder.unsafe_ptr()))
     )
     return MaFloat(code, holder[0])
 
-def spatializer_set_directional_attenuation_factor(lib: MaLib, h: OpaquePointer[MutUntrackedOrigin], value: Float32) -> MaResult:
+def spatializer_set_directional_attenuation_factor(lib: MaLib, h: COpaquePtr, value: Float32) -> MaResult:
     return MaResult(lib.call["ma_shim_spatializer_set_directional_attenuation_factor", Int32](h, value))
 
 
-def spatializer_get_directional_attenuation_factor(lib: MaLib, h: OpaquePointer[MutUntrackedOrigin]) -> MaFloat:
+def spatializer_get_directional_attenuation_factor(lib: MaLib, h: COpaquePtr) -> MaFloat:
     var holder = [Float32(0)]
     var code = MaResult(
-        lib.call["ma_shim_spatializer_get_directional_attenuation_factor", Int32](h, holder.unsafe_ptr())
+        lib.call["ma_shim_spatializer_get_directional_attenuation_factor", Int32](h, nullable(holder.unsafe_ptr()))
     )
     return MaFloat(code, holder[0])
 
 def spatializer_set_position(
-    lib: MaLib, h: OpaquePointer[MutUntrackedOrigin], x: Float32, y: Float32, z: Float32
+    lib: MaLib, h: COpaquePtr, x: Float32, y: Float32, z: Float32
 ) -> MaResult:
     return MaResult(lib.call["ma_shim_spatializer_set_position", Int32](h, x, y, z))
 
 
-def spatializer_get_position(lib: MaLib, h: OpaquePointer[MutUntrackedOrigin]) -> MaVec3:
+def spatializer_get_position(lib: MaLib, h: COpaquePtr) -> MaVec3:
     var xs = [Float32(0)]
     var ys = [Float32(0)]
     var zs = [Float32(0)]
     var code = MaResult(
         lib.call["ma_shim_spatializer_get_position", Int32](
-            h, xs.unsafe_ptr(), ys.unsafe_ptr(), zs.unsafe_ptr()
+            h, nullable(xs.unsafe_ptr()), nullable(ys.unsafe_ptr()), nullable(zs.unsafe_ptr())
         )
     )
     return MaVec3(code, Vec3(xs[0], ys[0], zs[0]))
 
 def spatializer_set_direction(
-    lib: MaLib, h: OpaquePointer[MutUntrackedOrigin], x: Float32, y: Float32, z: Float32
+    lib: MaLib, h: COpaquePtr, x: Float32, y: Float32, z: Float32
 ) -> MaResult:
     return MaResult(lib.call["ma_shim_spatializer_set_direction", Int32](h, x, y, z))
 
 
-def spatializer_get_direction(lib: MaLib, h: OpaquePointer[MutUntrackedOrigin]) -> MaVec3:
+def spatializer_get_direction(lib: MaLib, h: COpaquePtr) -> MaVec3:
     var xs = [Float32(0)]
     var ys = [Float32(0)]
     var zs = [Float32(0)]
     var code = MaResult(
         lib.call["ma_shim_spatializer_get_direction", Int32](
-            h, xs.unsafe_ptr(), ys.unsafe_ptr(), zs.unsafe_ptr()
+            h, nullable(xs.unsafe_ptr()), nullable(ys.unsafe_ptr()), nullable(zs.unsafe_ptr())
         )
     )
     return MaVec3(code, Vec3(xs[0], ys[0], zs[0]))
 
 def spatializer_set_velocity(
-    lib: MaLib, h: OpaquePointer[MutUntrackedOrigin], x: Float32, y: Float32, z: Float32
+    lib: MaLib, h: COpaquePtr, x: Float32, y: Float32, z: Float32
 ) -> MaResult:
     return MaResult(lib.call["ma_shim_spatializer_set_velocity", Int32](h, x, y, z))
 
 
-def spatializer_get_velocity(lib: MaLib, h: OpaquePointer[MutUntrackedOrigin]) -> MaVec3:
+def spatializer_get_velocity(lib: MaLib, h: COpaquePtr) -> MaVec3:
     var xs = [Float32(0)]
     var ys = [Float32(0)]
     var zs = [Float32(0)]
     var code = MaResult(
         lib.call["ma_shim_spatializer_get_velocity", Int32](
-            h, xs.unsafe_ptr(), ys.unsafe_ptr(), zs.unsafe_ptr()
+            h, nullable(xs.unsafe_ptr()), nullable(ys.unsafe_ptr()), nullable(zs.unsafe_ptr())
         )
     )
     return MaVec3(code, Vec3(xs[0], ys[0], zs[0]))
 
 def spatializer_get_relative_position_and_direction(
-    lib: MaLib, h: OpaquePointer[MutUntrackedOrigin], listener: OpaquePointer[MutUntrackedOrigin]
+    lib: MaLib, h: COpaquePtr, listener: COpaquePtr
 ) -> MaRelative:
     """The source's position and direction in the listener's frame of reference."""
     var pos = List[Float32](capacity=3)
@@ -518,7 +519,7 @@ def spatializer_get_relative_position_and_direction(
     dir.resize(3, Float32(0))
     var code = MaResult(
         lib.call["ma_shim_spatializer_get_relative_position_and_direction", Int32](
-            h, listener, pos.unsafe_ptr(), dir.unsafe_ptr()
+            h, listener, nullable(pos.unsafe_ptr()), nullable(dir.unsafe_ptr())
         )
     )
     return MaRelative(

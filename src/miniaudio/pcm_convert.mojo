@@ -61,7 +61,7 @@ def bytes_per_sample(format: SampleFormat) raises MaError -> Int:
         case .S32 | .F32:
             return 4
         case _:
-            raise MaError(MaResult.INVALID_ARGS, "unknown sample format " + String(format.code))
+            raise MaError(MaResult.INVALID_ARGS, "unknown sample format " + String(format.code()))
 
 
 def clip_source_bytes_per_sample(format: SampleFormat) raises MaError -> Int:
@@ -77,7 +77,7 @@ def clip_source_bytes_per_sample(format: SampleFormat) raises MaError -> Int:
         case .S24 | .S32:
             return 8
         case _:
-            raise MaError(MaResult.INVALID_ARGS, "unknown sample format " + String(format.code))
+            raise MaError(MaResult.INVALID_ARGS, "unknown sample format " + String(format.code()))
 
 
 def _zeroed(count: Int) -> List[UInt8]:
@@ -762,7 +762,7 @@ def convert_samples(
     var sample_count = _whole(len(src), bytes_per_sample(format_in), "convert_samples")
     var dst = _zeroed(sample_count * bytes_per_sample(format_out))
     var code = raw.pcm_convert(
-        lib[], dst, format_out.code, src, format_in.code, UInt64(sample_count),
+        lib[], dst, format_out.code(), src, format_in.code(), UInt64(sample_count),
         dither_mode,
     )
     if code != MA_SUCCESS:
@@ -786,7 +786,7 @@ def convert_frames_format(
     )
     var dst = _zeroed(frame_count * Int(channels) * bytes_per_sample(format_out))
     var code = raw.convert_pcm_frames_format(
-        lib[], dst, format_out.code, src, format_in.code, UInt64(frame_count),
+        lib[], dst, format_out.code(), src, format_in.code(), UInt64(frame_count),
         channels, dither_mode,
     )
     if code != MA_SUCCESS:
@@ -815,8 +815,8 @@ def converted_frame_count(
 ) raises MaError -> UInt64:
     """How many frames `convert_frames` would produce, without converting anything."""
     var rc = raw.convert_frames_measure(
-        lib[], format_out.code, channels_out, sample_rate_out, frame_count_in,
-        format_in.code, channels_in, sample_rate_in,
+        lib[], format_out.code(), channels_out, sample_rate_out, frame_count_in,
+        format_in.code(), channels_in, sample_rate_in,
     )
     if rc.result != MA_SUCCESS:
         raise lib[].error("convert_frames (measure) failed", rc.result)
@@ -852,8 +852,8 @@ def convert_frames(
     var bytes_per_frame = Int(channels_out) * bytes_per_sample(format_out)
     var dst = _zeroed(Int(capacity) * bytes_per_frame)
     var rc = raw.convert_frames(
-        lib[], dst, capacity, format_out.code, channels_out, sample_rate_out, src,
-        frame_count_in, format_in.code, channels_in, sample_rate_in,
+        lib[], dst, capacity, format_out.code(), channels_out, sample_rate_out, src,
+        frame_count_in, format_in.code(), channels_in, sample_rate_in,
     )
     if rc.result != MA_SUCCESS:
         raise lib[].error("convert_frames failed", rc.result)
@@ -882,7 +882,7 @@ def convert_frames_ex(
         _whole(len(src), Int(channels_in) * bytes_per_sample(format_in), "convert_frames_ex")
     )
     var measured = raw.convert_frames_ex_measure(
-        lib[], frame_count_in, format_in.code, format_out.code, channels_in,
+        lib[], frame_count_in, format_in.code(), format_out.code(), channels_in,
         channels_out, sample_rate_in, sample_rate_out, dither_mode, lpf_order,
     )
     if measured.result != MA_SUCCESS:
@@ -890,8 +890,8 @@ def convert_frames_ex(
     var bytes_per_frame = Int(channels_out) * bytes_per_sample(format_out)
     var dst = _zeroed(Int(measured.value) * bytes_per_frame)
     var rc = raw.convert_frames_ex(
-        lib[], dst, measured.value, src, frame_count_in, format_in.code,
-        format_out.code, channels_in, channels_out, sample_rate_in, sample_rate_out,
+        lib[], dst, measured.value, src, frame_count_in, format_in.code(),
+        format_out.code(), channels_in, channels_out, sample_rate_in, sample_rate_out,
         dither_mode, lpf_order,
     )
     if rc.result != MA_SUCCESS:
@@ -913,7 +913,7 @@ def copy_frames(
         len(src), Int(channels) * bytes_per_sample(format), "copy_frames"
     )
     var dst = _zeroed(len(src))
-    var code = raw.copy_pcm_frames(lib[], dst, src, UInt64(frame_count), format.code, channels)
+    var code = raw.copy_pcm_frames(lib[], dst, src, UInt64(frame_count), format.code(), channels)
     if code != MA_SUCCESS:
         raise lib[].error("copy_pcm_frames failed", code)
     return dst^
@@ -1092,7 +1092,7 @@ def scaled_frames(
     )
     var dst = _zeroed(len(src))
     var code = raw.copy_and_apply_volume_factor_pcm_frames(
-        lib[], dst, src, UInt64(frame_count), format.code, channels, factor
+        lib[], dst, src, UInt64(frame_count), format.code(), channels, factor
     )
     if code != MA_SUCCESS:
         raise lib[].error("copy_and_apply_volume_factor_pcm_frames failed", code)
@@ -1211,7 +1211,7 @@ def scaled_and_clipped_frames(
     )
     var dst = _zeroed(frame_count * Int(channels) * bytes_per_sample(format))
     var code = raw.copy_and_apply_volume_and_clip_pcm_frames(
-        lib[], dst, src, UInt64(frame_count), format.code, channels, volume
+        lib[], dst, src, UInt64(frame_count), format.code(), channels, volume
     )
     if code != MA_SUCCESS:
         raise lib[].error("copy_and_apply_volume_and_clip_pcm_frames failed", code)

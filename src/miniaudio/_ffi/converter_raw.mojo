@@ -18,6 +18,7 @@ Frames are f32 here, matching the format the tests use; the shim takes a
 ma_format code and is format-agnostic.
 """
 
+from miniaudio._cptr import COpaquePtr, nullable
 from miniaudio._lib import MaLib
 from miniaudio.result import MaResult
 from miniaudio._ffi.decoder_raw import MaCount
@@ -43,13 +44,13 @@ struct MaChannelMap(Movable):
 # ================= ma_resampler =================
 
 
-def resampler_alloc(lib: MaLib) -> OpaquePointer[MutUntrackedOrigin]:
+def resampler_alloc(lib: MaLib) -> COpaquePtr:
     return lib.call[
-        "ma_shim_resampler_alloc", OpaquePointer[MutUntrackedOrigin]
+        "ma_shim_resampler_alloc", COpaquePtr
     ]()
 
 
-def resampler_free(lib: MaLib, rs: OpaquePointer[MutUntrackedOrigin]):
+def resampler_free(lib: MaLib, rs: COpaquePtr):
     lib.call["ma_shim_resampler_free", NoneType](rs)
 
 
@@ -70,7 +71,7 @@ def resampler_get_heap_size(
             sample_rate_in,
             sample_rate_out,
             Int32(algorithm),
-            holder.unsafe_ptr(),
+            nullable(holder.unsafe_ptr()),
         )
     )
     return MaCount(code, holder[0])
@@ -78,7 +79,7 @@ def resampler_get_heap_size(
 
 def resampler_init(
     lib: MaLib,
-    rs: OpaquePointer[MutUntrackedOrigin],
+    rs: COpaquePtr,
     format: Int,
     channels: UInt32,
     sample_rate_in: UInt32,
@@ -99,7 +100,7 @@ def resampler_init(
 
 def resampler_init_preallocated(
     lib: MaLib,
-    rs: OpaquePointer[MutUntrackedOrigin],
+    rs: COpaquePtr,
     format: Int,
     channels: UInt32,
     sample_rate_in: UInt32,
@@ -119,13 +120,13 @@ def resampler_init_preallocated(
     )
 
 
-def resampler_uninit(lib: MaLib, rs: OpaquePointer[MutUntrackedOrigin]) -> MaResult:
+def resampler_uninit(lib: MaLib, rs: COpaquePtr) -> MaResult:
     return MaResult(lib.call["ma_shim_resampler_uninit", Int32](rs))
 
 
 def resampler_process(
     lib: MaLib,
-    rs: OpaquePointer[MutUntrackedOrigin],
+    rs: COpaquePtr,
     src: List[Float32],
     frame_count_in: UInt64,
     mut dst: List[Float32],
@@ -137,10 +138,10 @@ def resampler_process(
     var code = MaResult(
         lib.call["ma_shim_resampler_process", Int32](
             rs,
-            src.unsafe_ptr(),
-            in_holder.unsafe_ptr(),
-            dst.unsafe_ptr(),
-            out_holder.unsafe_ptr(),
+            nullable(src.unsafe_ptr()),
+            nullable(in_holder.unsafe_ptr()),
+            nullable(dst.unsafe_ptr()),
+            nullable(out_holder.unsafe_ptr()),
         )
     )
     return MaProcess(code, in_holder[0], out_holder[0])
@@ -148,7 +149,7 @@ def resampler_process(
 
 def resampler_set_rate(
     lib: MaLib,
-    rs: OpaquePointer[MutUntrackedOrigin],
+    rs: COpaquePtr,
     rate_in: UInt32,
     rate_out: UInt32,
 ) -> MaResult:
@@ -158,7 +159,7 @@ def resampler_set_rate(
 
 
 def resampler_set_rate_ratio(
-    lib: MaLib, rs: OpaquePointer[MutUntrackedOrigin], ratio: Float32
+    lib: MaLib, rs: COpaquePtr, ratio: Float32
 ) -> MaResult:
     return MaResult(
         lib.call["ma_shim_resampler_set_rate_ratio", Int32](rs, ratio)
@@ -166,67 +167,67 @@ def resampler_set_rate_ratio(
 
 
 def resampler_get_input_latency(
-    lib: MaLib, rs: OpaquePointer[MutUntrackedOrigin]
+    lib: MaLib, rs: COpaquePtr
 ) -> MaCount:
     var holder = [UInt64(0)]
     var code = MaResult(
         lib.call["ma_shim_resampler_get_input_latency", Int32](
-            rs, holder.unsafe_ptr()
+            rs, nullable(holder.unsafe_ptr())
         )
     )
     return MaCount(code, holder[0])
 
 
 def resampler_get_output_latency(
-    lib: MaLib, rs: OpaquePointer[MutUntrackedOrigin]
+    lib: MaLib, rs: COpaquePtr
 ) -> MaCount:
     var holder = [UInt64(0)]
     var code = MaResult(
         lib.call["ma_shim_resampler_get_output_latency", Int32](
-            rs, holder.unsafe_ptr()
+            rs, nullable(holder.unsafe_ptr())
         )
     )
     return MaCount(code, holder[0])
 
 
 def resampler_get_required_input_frame_count(
-    lib: MaLib, rs: OpaquePointer[MutUntrackedOrigin], output_frame_count: UInt64
+    lib: MaLib, rs: COpaquePtr, output_frame_count: UInt64
 ) -> MaCount:
     var holder = [UInt64(0)]
     var code = MaResult(
         lib.call["ma_shim_resampler_get_required_input_frame_count", Int32](
-            rs, output_frame_count, holder.unsafe_ptr()
+            rs, output_frame_count, nullable(holder.unsafe_ptr())
         )
     )
     return MaCount(code, holder[0])
 
 
 def resampler_get_expected_output_frame_count(
-    lib: MaLib, rs: OpaquePointer[MutUntrackedOrigin], input_frame_count: UInt64
+    lib: MaLib, rs: COpaquePtr, input_frame_count: UInt64
 ) -> MaCount:
     var holder = [UInt64(0)]
     var code = MaResult(
         lib.call["ma_shim_resampler_get_expected_output_frame_count", Int32](
-            rs, input_frame_count, holder.unsafe_ptr()
+            rs, input_frame_count, nullable(holder.unsafe_ptr())
         )
     )
     return MaCount(code, holder[0])
 
 
-def resampler_reset(lib: MaLib, rs: OpaquePointer[MutUntrackedOrigin]) -> MaResult:
+def resampler_reset(lib: MaLib, rs: COpaquePtr) -> MaResult:
     return MaResult(lib.call["ma_shim_resampler_reset", Int32](rs))
 
 
 # ================= ma_channel_converter =================
 
 
-def channel_converter_alloc(lib: MaLib) -> OpaquePointer[MutUntrackedOrigin]:
+def channel_converter_alloc(lib: MaLib) -> COpaquePtr:
     return lib.call[
-        "ma_shim_channel_converter_alloc", OpaquePointer[MutUntrackedOrigin]
+        "ma_shim_channel_converter_alloc", COpaquePtr
     ]()
 
 
-def channel_converter_free(lib: MaLib, cc: OpaquePointer[MutUntrackedOrigin]):
+def channel_converter_free(lib: MaLib, cc: COpaquePtr):
     lib.call["ma_shim_channel_converter_free", NoneType](cc)
 
 
@@ -241,7 +242,7 @@ def channel_converter_get_heap_size(
     var code = MaResult(
         lib.call["ma_shim_channel_converter_get_heap_size", Int32](
             Int32(format), channels_in, channels_out, Int32(mix_mode),
-            holder.unsafe_ptr(),
+            nullable(holder.unsafe_ptr()),
         )
     )
     return MaCount(code, holder[0])
@@ -249,7 +250,7 @@ def channel_converter_get_heap_size(
 
 def channel_converter_init(
     lib: MaLib,
-    cc: OpaquePointer[MutUntrackedOrigin],
+    cc: COpaquePtr,
     format: Int,
     channels_in: UInt32,
     channels_out: UInt32,
@@ -264,7 +265,7 @@ def channel_converter_init(
 
 def channel_converter_init_preallocated(
     lib: MaLib,
-    cc: OpaquePointer[MutUntrackedOrigin],
+    cc: COpaquePtr,
     format: Int,
     channels_in: UInt32,
     channels_out: UInt32,
@@ -278,14 +279,14 @@ def channel_converter_init_preallocated(
 
 
 def channel_converter_uninit(
-    lib: MaLib, cc: OpaquePointer[MutUntrackedOrigin]
+    lib: MaLib, cc: COpaquePtr
 ) -> MaResult:
     return MaResult(lib.call["ma_shim_channel_converter_uninit", Int32](cc))
 
 
 def channel_converter_process(
     lib: MaLib,
-    cc: OpaquePointer[MutUntrackedOrigin],
+    cc: COpaquePtr,
     mut dst: List[Float32],
     src: List[Float32],
     frame_count: UInt64,
@@ -293,32 +294,32 @@ def channel_converter_process(
     """Converts exactly frame_count frames; the frame rate is unchanged."""
     return MaResult(
         lib.call["ma_shim_channel_converter_process", Int32](
-            cc, dst.unsafe_ptr(), src.unsafe_ptr(), frame_count
+            cc, nullable(dst.unsafe_ptr()), nullable(src.unsafe_ptr()), frame_count
         )
     )
 
 
 def channel_converter_get_input_channel_map(
-    lib: MaLib, cc: OpaquePointer[MutUntrackedOrigin], capacity: UInt32
+    lib: MaLib, cc: COpaquePtr, capacity: UInt32
 ) -> MaChannelMap:
     var buf = List[UInt8](capacity=Int(capacity))
     buf.resize(Int(capacity), UInt8(0))
     var code = MaResult(
         lib.call["ma_shim_channel_converter_get_input_channel_map", Int32](
-            cc, buf.unsafe_ptr(), capacity
+            cc, nullable(buf.unsafe_ptr()), capacity
         )
     )
     return MaChannelMap(code, buf^)
 
 
 def channel_converter_get_output_channel_map(
-    lib: MaLib, cc: OpaquePointer[MutUntrackedOrigin], capacity: UInt32
+    lib: MaLib, cc: COpaquePtr, capacity: UInt32
 ) -> MaChannelMap:
     var buf = List[UInt8](capacity=Int(capacity))
     buf.resize(Int(capacity), UInt8(0))
     var code = MaResult(
         lib.call["ma_shim_channel_converter_get_output_channel_map", Int32](
-            cc, buf.unsafe_ptr(), capacity
+            cc, nullable(buf.unsafe_ptr()), capacity
         )
     )
     return MaChannelMap(code, buf^)
@@ -327,13 +328,13 @@ def channel_converter_get_output_channel_map(
 # ================= ma_data_converter =================
 
 
-def data_converter_alloc(lib: MaLib) -> OpaquePointer[MutUntrackedOrigin]:
+def data_converter_alloc(lib: MaLib) -> COpaquePtr:
     return lib.call[
-        "ma_shim_data_converter_alloc", OpaquePointer[MutUntrackedOrigin]
+        "ma_shim_data_converter_alloc", COpaquePtr
     ]()
 
 
-def data_converter_free(lib: MaLib, dc: OpaquePointer[MutUntrackedOrigin]):
+def data_converter_free(lib: MaLib, dc: COpaquePtr):
     lib.call["ma_shim_data_converter_free", NoneType](dc)
 
 
@@ -355,7 +356,7 @@ def data_converter_get_heap_size(
             channels_out,
             sample_rate_in,
             sample_rate_out,
-            holder.unsafe_ptr(),
+            nullable(holder.unsafe_ptr()),
         )
     )
     return MaCount(code, holder[0])
@@ -363,7 +364,7 @@ def data_converter_get_heap_size(
 
 def data_converter_init(
     lib: MaLib,
-    dc: OpaquePointer[MutUntrackedOrigin],
+    dc: COpaquePtr,
     format_in: Int,
     format_out: Int,
     channels_in: UInt32,
@@ -386,7 +387,7 @@ def data_converter_init(
 
 def data_converter_init_default(
     lib: MaLib,
-    dc: OpaquePointer[MutUntrackedOrigin],
+    dc: COpaquePtr,
     format: Int,
     channels: UInt32,
     sample_rate: UInt32,
@@ -401,7 +402,7 @@ def data_converter_init_default(
 
 def data_converter_init_preallocated(
     lib: MaLib,
-    dc: OpaquePointer[MutUntrackedOrigin],
+    dc: COpaquePtr,
     format_in: Int,
     format_out: Int,
     channels_in: UInt32,
@@ -422,13 +423,13 @@ def data_converter_init_preallocated(
     )
 
 
-def data_converter_uninit(lib: MaLib, dc: OpaquePointer[MutUntrackedOrigin]) -> MaResult:
+def data_converter_uninit(lib: MaLib, dc: COpaquePtr) -> MaResult:
     return MaResult(lib.call["ma_shim_data_converter_uninit", Int32](dc))
 
 
 def data_converter_process(
     lib: MaLib,
-    dc: OpaquePointer[MutUntrackedOrigin],
+    dc: COpaquePtr,
     src: List[Float32],
     frame_count_in: UInt64,
     mut dst: List[Float32],
@@ -439,10 +440,10 @@ def data_converter_process(
     var code = MaResult(
         lib.call["ma_shim_data_converter_process", Int32](
             dc,
-            src.unsafe_ptr(),
-            in_holder.unsafe_ptr(),
-            dst.unsafe_ptr(),
-            out_holder.unsafe_ptr(),
+            nullable(src.unsafe_ptr()),
+            nullable(in_holder.unsafe_ptr()),
+            nullable(dst.unsafe_ptr()),
+            nullable(out_holder.unsafe_ptr()),
         )
     )
     return MaProcess(code, in_holder[0], out_holder[0])
@@ -450,7 +451,7 @@ def data_converter_process(
 
 def data_converter_set_rate(
     lib: MaLib,
-    dc: OpaquePointer[MutUntrackedOrigin],
+    dc: COpaquePtr,
     rate_in: UInt32,
     rate_out: UInt32,
 ) -> MaResult:
@@ -462,7 +463,7 @@ def data_converter_set_rate(
 
 
 def data_converter_set_rate_ratio(
-    lib: MaLib, dc: OpaquePointer[MutUntrackedOrigin], ratio: Float32
+    lib: MaLib, dc: COpaquePtr, ratio: Float32
 ) -> MaResult:
     return MaResult(
         lib.call["ma_shim_data_converter_set_rate_ratio", Int32](dc, ratio)
@@ -470,80 +471,80 @@ def data_converter_set_rate_ratio(
 
 
 def data_converter_get_input_latency(
-    lib: MaLib, dc: OpaquePointer[MutUntrackedOrigin]
+    lib: MaLib, dc: COpaquePtr
 ) -> MaCount:
     var holder = [UInt64(0)]
     var code = MaResult(
         lib.call["ma_shim_data_converter_get_input_latency", Int32](
-            dc, holder.unsafe_ptr()
+            dc, nullable(holder.unsafe_ptr())
         )
     )
     return MaCount(code, holder[0])
 
 
 def data_converter_get_output_latency(
-    lib: MaLib, dc: OpaquePointer[MutUntrackedOrigin]
+    lib: MaLib, dc: COpaquePtr
 ) -> MaCount:
     var holder = [UInt64(0)]
     var code = MaResult(
         lib.call["ma_shim_data_converter_get_output_latency", Int32](
-            dc, holder.unsafe_ptr()
+            dc, nullable(holder.unsafe_ptr())
         )
     )
     return MaCount(code, holder[0])
 
 
 def data_converter_get_required_input_frame_count(
-    lib: MaLib, dc: OpaquePointer[MutUntrackedOrigin], output_frame_count: UInt64
+    lib: MaLib, dc: COpaquePtr, output_frame_count: UInt64
 ) -> MaCount:
     var holder = [UInt64(0)]
     var code = MaResult(
         lib.call[
             "ma_shim_data_converter_get_required_input_frame_count", Int32
-        ](dc, output_frame_count, holder.unsafe_ptr())
+        ](dc, output_frame_count, nullable(holder.unsafe_ptr()))
     )
     return MaCount(code, holder[0])
 
 
 def data_converter_get_expected_output_frame_count(
-    lib: MaLib, dc: OpaquePointer[MutUntrackedOrigin], input_frame_count: UInt64
+    lib: MaLib, dc: COpaquePtr, input_frame_count: UInt64
 ) -> MaCount:
     var holder = [UInt64(0)]
     var code = MaResult(
         lib.call[
             "ma_shim_data_converter_get_expected_output_frame_count", Int32
-        ](dc, input_frame_count, holder.unsafe_ptr())
+        ](dc, input_frame_count, nullable(holder.unsafe_ptr()))
     )
     return MaCount(code, holder[0])
 
 
 def data_converter_get_input_channel_map(
-    lib: MaLib, dc: OpaquePointer[MutUntrackedOrigin], capacity: UInt32
+    lib: MaLib, dc: COpaquePtr, capacity: UInt32
 ) -> MaChannelMap:
     var buf = List[UInt8](capacity=Int(capacity))
     buf.resize(Int(capacity), UInt8(0))
     var code = MaResult(
         lib.call["ma_shim_data_converter_get_input_channel_map", Int32](
-            dc, buf.unsafe_ptr(), capacity
+            dc, nullable(buf.unsafe_ptr()), capacity
         )
     )
     return MaChannelMap(code, buf^)
 
 
 def data_converter_get_output_channel_map(
-    lib: MaLib, dc: OpaquePointer[MutUntrackedOrigin], capacity: UInt32
+    lib: MaLib, dc: COpaquePtr, capacity: UInt32
 ) -> MaChannelMap:
     var buf = List[UInt8](capacity=Int(capacity))
     buf.resize(Int(capacity), UInt8(0))
     var code = MaResult(
         lib.call["ma_shim_data_converter_get_output_channel_map", Int32](
-            dc, buf.unsafe_ptr(), capacity
+            dc, nullable(buf.unsafe_ptr()), capacity
         )
     )
     return MaChannelMap(code, buf^)
 
 
-def data_converter_reset(lib: MaLib, dc: OpaquePointer[MutUntrackedOrigin]) -> MaResult:
+def data_converter_reset(lib: MaLib, dc: COpaquePtr) -> MaResult:
     return MaResult(lib.call["ma_shim_data_converter_reset", Int32](dc))
 
 
@@ -553,13 +554,13 @@ def data_converter_reset(lib: MaLib, dc: OpaquePointer[MutUntrackedOrigin]) -> M
 # own right too. Same shape as the resampler, minus the algorithm selector.
 
 
-def linear_resampler_alloc(lib: MaLib) -> OpaquePointer[MutUntrackedOrigin]:
+def linear_resampler_alloc(lib: MaLib) -> COpaquePtr:
     return lib.call[
-        "ma_shim_linear_resampler_alloc", OpaquePointer[MutUntrackedOrigin]
+        "ma_shim_linear_resampler_alloc", COpaquePtr
     ]()
 
 
-def linear_resampler_free(lib: MaLib, rs: OpaquePointer[MutUntrackedOrigin]):
+def linear_resampler_free(lib: MaLib, rs: COpaquePtr):
     lib.call["ma_shim_linear_resampler_free", NoneType](rs)
 
 
@@ -574,7 +575,7 @@ def linear_resampler_get_heap_size(
     var code = MaResult(
         lib.call["ma_shim_linear_resampler_get_heap_size", Int32](
             Int32(format), channels, sample_rate_in, sample_rate_out,
-            holder.unsafe_ptr(),
+            nullable(holder.unsafe_ptr()),
         )
     )
     return MaCount(code, holder[0])
@@ -582,7 +583,7 @@ def linear_resampler_get_heap_size(
 
 def linear_resampler_init(
     lib: MaLib,
-    rs: OpaquePointer[MutUntrackedOrigin],
+    rs: COpaquePtr,
     format: Int,
     channels: UInt32,
     sample_rate_in: UInt32,
@@ -597,7 +598,7 @@ def linear_resampler_init(
 
 def linear_resampler_init_preallocated(
     lib: MaLib,
-    rs: OpaquePointer[MutUntrackedOrigin],
+    rs: COpaquePtr,
     format: Int,
     channels: UInt32,
     sample_rate_in: UInt32,
@@ -611,13 +612,13 @@ def linear_resampler_init_preallocated(
     )
 
 
-def linear_resampler_uninit(lib: MaLib, rs: OpaquePointer[MutUntrackedOrigin]) -> MaResult:
+def linear_resampler_uninit(lib: MaLib, rs: COpaquePtr) -> MaResult:
     return MaResult(lib.call["ma_shim_linear_resampler_uninit", Int32](rs))
 
 
 def linear_resampler_process(
     lib: MaLib,
-    rs: OpaquePointer[MutUntrackedOrigin],
+    rs: COpaquePtr,
     src: List[Float32],
     frame_count_in: UInt64,
     mut dst: List[Float32],
@@ -628,17 +629,17 @@ def linear_resampler_process(
     var code = MaResult(
         lib.call["ma_shim_linear_resampler_process", Int32](
             rs,
-            src.unsafe_ptr(),
-            in_holder.unsafe_ptr(),
-            dst.unsafe_ptr(),
-            out_holder.unsafe_ptr(),
+            nullable(src.unsafe_ptr()),
+            nullable(in_holder.unsafe_ptr()),
+            nullable(dst.unsafe_ptr()),
+            nullable(out_holder.unsafe_ptr()),
         )
     )
     return MaProcess(code, in_holder[0], out_holder[0])
 
 
 def linear_resampler_set_rate(
-    lib: MaLib, rs: OpaquePointer[MutUntrackedOrigin], rate_in: UInt32, rate_out: UInt32
+    lib: MaLib, rs: COpaquePtr, rate_in: UInt32, rate_out: UInt32
 ) -> MaResult:
     return MaResult(
         lib.call["ma_shim_linear_resampler_set_rate", Int32](
@@ -647,56 +648,56 @@ def linear_resampler_set_rate(
     )
 
 
-def linear_resampler_set_rate_ratio(lib: MaLib, rs: OpaquePointer[MutUntrackedOrigin], ratio: Float32) -> MaResult:
+def linear_resampler_set_rate_ratio(lib: MaLib, rs: COpaquePtr, ratio: Float32) -> MaResult:
     """miniaudio's ratio is input-over-output, so 2.0 halves the rate."""
     return MaResult(
         lib.call["ma_shim_linear_resampler_set_rate_ratio", Int32](rs, ratio)
     )
 
 
-def linear_resampler_get_input_latency(lib: MaLib, rs: OpaquePointer[MutUntrackedOrigin]) -> MaCount:
+def linear_resampler_get_input_latency(lib: MaLib, rs: COpaquePtr) -> MaCount:
     var holder = [UInt64(0)]
     var code = MaResult(
         lib.call["ma_shim_linear_resampler_get_input_latency", Int32](
-            rs, holder.unsafe_ptr()
+            rs, nullable(holder.unsafe_ptr())
         )
     )
     return MaCount(code, holder[0])
 
 
-def linear_resampler_get_output_latency(lib: MaLib, rs: OpaquePointer[MutUntrackedOrigin]) -> MaCount:
+def linear_resampler_get_output_latency(lib: MaLib, rs: COpaquePtr) -> MaCount:
     var holder = [UInt64(0)]
     var code = MaResult(
         lib.call["ma_shim_linear_resampler_get_output_latency", Int32](
-            rs, holder.unsafe_ptr()
+            rs, nullable(holder.unsafe_ptr())
         )
     )
     return MaCount(code, holder[0])
 
 
 def linear_resampler_get_required_input_frame_count(
-    lib: MaLib, rs: OpaquePointer[MutUntrackedOrigin], output_frame_count: UInt64
+    lib: MaLib, rs: COpaquePtr, output_frame_count: UInt64
 ) -> MaCount:
     var holder = [UInt64(0)]
     var code = MaResult(
         lib.call[
             "ma_shim_linear_resampler_get_required_input_frame_count", Int32
-        ](rs, output_frame_count, holder.unsafe_ptr())
+        ](rs, output_frame_count, nullable(holder.unsafe_ptr()))
     )
     return MaCount(code, holder[0])
 
 
 def linear_resampler_get_expected_output_frame_count(
-    lib: MaLib, rs: OpaquePointer[MutUntrackedOrigin], input_frame_count: UInt64
+    lib: MaLib, rs: COpaquePtr, input_frame_count: UInt64
 ) -> MaCount:
     var holder = [UInt64(0)]
     var code = MaResult(
         lib.call[
             "ma_shim_linear_resampler_get_expected_output_frame_count", Int32
-        ](rs, input_frame_count, holder.unsafe_ptr())
+        ](rs, input_frame_count, nullable(holder.unsafe_ptr()))
     )
     return MaCount(code, holder[0])
 
 
-def linear_resampler_reset(lib: MaLib, rs: OpaquePointer[MutUntrackedOrigin]) -> MaResult:
+def linear_resampler_reset(lib: MaLib, rs: COpaquePtr) -> MaResult:
     return MaResult(lib.call["ma_shim_linear_resampler_reset", Int32](rs))

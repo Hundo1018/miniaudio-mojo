@@ -5,9 +5,10 @@ ma_atomic_vec3f is a vector behind a spinlock. All 12 MA_API vec3f functions
 are exercised (positive and negative). Vectors cross the ABI as three floats.
 """
 
+from miniaudio._cptr import NULL
 from std.testing import assert_equal, assert_true, assert_almost_equal, TestSuite
 
-from miniaudio._lib import MaLib, null_handle
+from miniaudio._lib import MaLib
 from miniaudio.result import MA_SUCCESS, MA_INVALID_ARGS
 from miniaudio._ffi.sound_raw import Vec3
 import miniaudio._ffi.vec3f_raw as raw
@@ -103,7 +104,7 @@ def test_normalize_zero_stays_zero() raises:
 def test_atomic_set_get_round_trip() raises:
     var lib = _lib()
     var h = raw.atomic_vec3f_alloc(lib)
-    assert_true(h != null_handle())
+    assert_true(Bool(h))
     assert_equal(raw.atomic_vec3f_init(lib, h, Vec3(1, 2, 3)), MA_SUCCESS)
     var first = raw.atomic_vec3f_get(lib, h)
     assert_equal(first.result, MA_SUCCESS)
@@ -132,7 +133,7 @@ def test_atomic_before_init_is_invalid_args() raises:
 
 def test_atomic_null_handle_ops_invalid_args() raises:
     var lib = _lib()
-    var n = null_handle()
+    var n = NULL
     assert_equal(raw.atomic_vec3f_init(lib, n, Vec3(1, 1, 1)), MA_INVALID_ARGS)
     assert_equal(raw.atomic_vec3f_set(lib, n, Vec3(1, 1, 1)), MA_INVALID_ARGS)
     assert_equal(raw.atomic_vec3f_get(lib, n).result, MA_INVALID_ARGS)

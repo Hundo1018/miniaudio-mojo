@@ -840,7 +840,7 @@ def test_end_callback_errors_leave_no_handler_behind() raises:
 
     # A sound that was never initialised.
     var lib = _lib()
-    var never = Sound(lib.copy(), eng.copy(), soundraw.sound_alloc(lib[]))
+    var never = Sound(lib.copy(), eng.copy(), soundraw.sound_alloc(lib[]).value())
     with assert_raises():
         never.set_end_callback(Tally(fired, destroyed))
     assert_equal(count(destroyed), 2)

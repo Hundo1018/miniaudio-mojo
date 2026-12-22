@@ -5,9 +5,10 @@ no device, engine, or file is involved. All 13 MA_API resampler functions are
 exercised here (positive and negative paths).
 """
 
+from miniaudio._cptr import COpaquePtr, NULL
 from std.testing import assert_equal, assert_true, TestSuite
 
-from miniaudio._lib import MaLib, null_handle
+from miniaudio._lib import MaLib
 from miniaudio.result import MA_SUCCESS, MA_INVALID_ARGS
 import miniaudio._ffi.converter_raw as raw
 
@@ -37,7 +38,7 @@ def _sink(n: Int) -> List[Float32]:
     return out^
 
 
-def _ready(lib: MaLib) raises -> OpaquePointer[MutUntrackedOrigin]:
+def _ready(lib: MaLib) raises -> COpaquePtr:
     var rs = raw.resampler_alloc(lib)
     assert_equal(
         raw.resampler_init(lib, rs, FMT_F32, MONO, RATE_IN, RATE_OUT, LINEAR),
@@ -168,7 +169,7 @@ def test_init_rejects_an_unknown_format() raises:
     """A format the resampler cannot handle is rejected."""
     var lib = _lib()
     var rs = raw.resampler_alloc(lib)
-    assert_true(rs != null_handle())
+    assert_true(Bool(rs))
     assert_true(
         raw.resampler_init(lib, rs, FMT_UNKNOWN, MONO, RATE_IN, RATE_OUT, LINEAR)
         != MA_SUCCESS
@@ -212,18 +213,18 @@ def test_uninit_is_idempotent_and_null_safe() raises:
     assert_equal(raw.resampler_uninit(lib, rs), MA_SUCCESS)
     raw.resampler_free(lib, rs)
 
-    assert_equal(raw.resampler_uninit(lib, null_handle()), MA_INVALID_ARGS)
+    assert_equal(raw.resampler_uninit(lib, NULL), MA_INVALID_ARGS)
     assert_equal(
-        raw.resampler_init(lib, null_handle(), FMT_F32, MONO, RATE_IN, RATE_OUT, LINEAR),
+        raw.resampler_init(lib, NULL, FMT_F32, MONO, RATE_IN, RATE_OUT, LINEAR),
         MA_INVALID_ARGS,
     )
     assert_equal(
         raw.resampler_init_preallocated(
-            lib, null_handle(), FMT_F32, MONO, RATE_IN, RATE_OUT, LINEAR
+            lib, NULL, FMT_F32, MONO, RATE_IN, RATE_OUT, LINEAR
         ),
         MA_INVALID_ARGS,
     )
-    raw.resampler_free(lib, null_handle())
+    raw.resampler_free(lib, NULL)
 
 
 def main() raises:

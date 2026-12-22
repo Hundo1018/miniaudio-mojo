@@ -12,7 +12,7 @@ API can still change.
 ## Requirements
 
 - Linux x86-64, a C compiler (`cc`), and [pixi](https://pixi.sh).
-- Mojo `>=1.2.0,<1.3`, installed by pixi from `conda.modular.com/max`.
+- Mojo `>=1.3.0,<2`, installed by pixi from `conda.modular.com/max`.
 
 ## Quick start
 
@@ -61,7 +61,7 @@ modes.
 
 ## Browser (WebAssembly)
 
-Mojo 1.2.0 has no WebAssembly target, so the [ludens-wasm-rt](https://github.com/Hundo1018/ludens-wasm-rt)
+Mojo 1.3.0 has no WebAssembly target, so the [ludens-wasm-rt](https://github.com/Hundo1018/ludens-wasm-rt)
 driver takes the static-mode LLVM IR, retargets it to wasm64 and finishes it with LLVM 23. What
 to build is declared in `wasm.toml` (a passive manifest; it has no effect on native builds).
 miniaudio is compiled with `MA_NO_DEVICE_IO MA_NO_THREADING`, against the driver's vendored musl

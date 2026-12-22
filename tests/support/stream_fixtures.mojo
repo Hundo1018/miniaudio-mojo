@@ -29,7 +29,7 @@ comptime T_DESTROYED = 4
 comptime T_BYTES = 5  # bytes handed to miniaudio (reads) or taken from it (writes)
 comptime T_SIZE = 8
 
-comptime TallyPtr = Pointer[Int, MutUntrackedOrigin]
+comptime TallyPtr = Pointer[Int, MutUnsafeUntrackedOrigin]
 
 
 def new_tally() -> List[Int]:
@@ -38,7 +38,7 @@ def new_tally() -> List[Int]:
 
 def tally_ptr(mut tally: List[Int]) -> TallyPtr:
     """The counters' address; `tally` must not be resized while a stream uses it."""
-    return tally.unsafe_ptr().unsafe_origin_cast[MutUntrackedOrigin]()
+    return tally.unsafe_ptr().unsafe_origin_cast[MutUnsafeUntrackedOrigin]()
 
 
 struct TallyBytes(ReadSeekTellStream):
@@ -114,7 +114,7 @@ struct TallySink(WriteSeekStream):
         self.chunk = chunk
         self.fail_write_at = fail_write_at
 
-    def write(mut self, data: Span[UInt8, ImmutAnyOrigin]) raises -> Int:
+    def write(mut self, data: Span[UInt8, ImmAnyOrigin]) raises -> Int:
         self.tally[unsafe_offset=T_WRITES] += 1
         if self.fail_write_at > 0 and self.tally[unsafe_offset=T_WRITES] >= self.fail_write_at:
             raise Error("injected write failure")

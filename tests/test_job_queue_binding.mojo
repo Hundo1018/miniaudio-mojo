@@ -5,9 +5,10 @@ exercised here (positive and negative paths). `ma_job` never crosses into Mojo:
 the shim keeps a single job slot that post / next / process work through.
 """
 
+from miniaudio._cptr import NULL
 from std.testing import assert_equal, assert_true, TestSuite
 
-from miniaudio._lib import MaLib, null_handle
+from miniaudio._lib import MaLib
 from miniaudio.result import MA_SUCCESS, MA_INVALID_ARGS, MA_CANCELLED
 import miniaudio._ffi.sync_raw as raw
 
@@ -32,7 +33,7 @@ def test_a_job_can_be_posted_popped_and_run() raises:
     """The whole round trip through the shim's job slot."""
     var lib = _lib()
     var q = raw.job_queue_alloc(lib)
-    assert_true(q != null_handle())
+    assert_true(Bool(q))
     assert_equal(raw.job_queue_init(lib, q, UInt32(0), CAPACITY), MA_SUCCESS)
 
     assert_equal(raw.job_queue_post(lib, q, JOB_TYPE_QUIT), MA_SUCCESS)
@@ -77,13 +78,13 @@ def test_operations_before_init_are_invalid() raises:
 
     raw.job_queue_free(lib, q)
     assert_equal(
-        raw.job_queue_init(lib, null_handle(), UInt32(0), CAPACITY), MA_INVALID_ARGS
+        raw.job_queue_init(lib, NULL, UInt32(0), CAPACITY), MA_INVALID_ARGS
     )
     assert_equal(
-        raw.job_queue_init_preallocated(lib, null_handle(), UInt32(0), CAPACITY),
+        raw.job_queue_init_preallocated(lib, NULL, UInt32(0), CAPACITY),
         MA_INVALID_ARGS,
     )
-    raw.job_queue_free(lib, null_handle())
+    raw.job_queue_free(lib, NULL)
 
 
 def main() raises:

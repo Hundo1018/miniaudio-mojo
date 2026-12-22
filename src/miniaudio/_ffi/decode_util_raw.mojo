@@ -12,7 +12,8 @@ exactly once when `result` is MA_SUCCESS (it is NULL otherwise). `format`,
 counts frames, not samples.
 """
 
-from miniaudio._lib import MaLib, null_handle
+from miniaudio._cptr import COpaquePtr, NULL, nullable
+from miniaudio._lib import MaLib
 from miniaudio.result import MaResult
 
 
@@ -22,7 +23,7 @@ struct MaDecoded(Copyable, Movable):
 
     var result: MaResult
     var frame_count: UInt64
-    var frames: OpaquePointer[MutUntrackedOrigin]
+    var frames: COpaquePtr
     var format: Int
     var channels: UInt32
     var sample_rate: UInt32
@@ -46,8 +47,8 @@ def decoding_backend_config_init(
         lib.call["ma_shim_decoding_backend_config_init", Int32](
             Int32(preferred_format),
             seek_point_count,
-            fmt.unsafe_ptr(),
-            seeks.unsafe_ptr(),
+            nullable(fmt.unsafe_ptr()),
+            nullable(seeks.unsafe_ptr()),
         )
     )
     return MaBackendConfig(code, Int(fmt[0]), seeks[0])
@@ -63,21 +64,21 @@ def decode_file(
     """Decodes a whole file. `format` / `channels` / `sample_rate` of 0 keep the native value."""
     var path_c = path + "\x00"
     var count = [UInt64(0)]
-    var frames = [null_handle()]
+    var frames = [NULL]
     var fmt = [Int32(0)]
     var ch = [UInt32(0)]
     var sr = [UInt32(0)]
     var code = MaResult(
         lib.call["ma_shim_decode_file", Int32](
-            path_c.as_bytes().unsafe_ptr(),
+            nullable(path_c.as_bytes().unsafe_ptr()),
             Int32(format),
             channels,
             sample_rate,
-            count.unsafe_ptr(),
-            frames.unsafe_ptr(),
-            fmt.unsafe_ptr(),
-            ch.unsafe_ptr(),
-            sr.unsafe_ptr(),
+            nullable(count.unsafe_ptr()),
+            nullable(frames.unsafe_ptr()),
+            nullable(fmt.unsafe_ptr()),
+            nullable(ch.unsafe_ptr()),
+            nullable(sr.unsafe_ptr()),
         )
     )
     return MaDecoded(code, count[0], frames[0], Int(fmt[0]), ch[0], sr[0])
@@ -92,22 +93,22 @@ def decode_memory(
 ) -> MaDecoded:
     """Decodes an in-memory file image. `data` need only live for the call."""
     var count = [UInt64(0)]
-    var frames = [null_handle()]
+    var frames = [NULL]
     var fmt = [Int32(0)]
     var ch = [UInt32(0)]
     var sr = [UInt32(0)]
     var code = MaResult(
         lib.call["ma_shim_decode_memory", Int32](
-            data.unsafe_ptr(),
+            nullable(data.unsafe_ptr()),
             len(data),
             Int32(format),
             channels,
             sample_rate,
-            count.unsafe_ptr(),
-            frames.unsafe_ptr(),
-            fmt.unsafe_ptr(),
-            ch.unsafe_ptr(),
-            sr.unsafe_ptr(),
+            nullable(count.unsafe_ptr()),
+            nullable(frames.unsafe_ptr()),
+            nullable(fmt.unsafe_ptr()),
+            nullable(ch.unsafe_ptr()),
+            nullable(sr.unsafe_ptr()),
         )
     )
     return MaDecoded(code, count[0], frames[0], Int(fmt[0]), ch[0], sr[0])
@@ -115,7 +116,7 @@ def decode_memory(
 
 def decode_from_vfs(
     lib: MaLib,
-    vfs: OpaquePointer[MutUntrackedOrigin],
+    vfs: COpaquePtr,
     path: String,
     format: Int,
     channels: UInt32,
@@ -125,27 +126,27 @@ def decode_from_vfs(
     through miniaudio's default file system when `vfs` is null."""
     var path_c = path + "\x00"
     var count = [UInt64(0)]
-    var frames = [null_handle()]
+    var frames = [NULL]
     var fmt = [Int32(0)]
     var ch = [UInt32(0)]
     var sr = [UInt32(0)]
     var code = MaResult(
         lib.call["ma_shim_decode_from_vfs", Int32](
             vfs,
-            path_c.as_bytes().unsafe_ptr(),
+            nullable(path_c.as_bytes().unsafe_ptr()),
             Int32(format),
             channels,
             sample_rate,
-            count.unsafe_ptr(),
-            frames.unsafe_ptr(),
-            fmt.unsafe_ptr(),
-            ch.unsafe_ptr(),
-            sr.unsafe_ptr(),
+            nullable(count.unsafe_ptr()),
+            nullable(frames.unsafe_ptr()),
+            nullable(fmt.unsafe_ptr()),
+            nullable(ch.unsafe_ptr()),
+            nullable(sr.unsafe_ptr()),
         )
     )
     return MaDecoded(code, count[0], frames[0], Int(fmt[0]), ch[0], sr[0])
 
 
-def decode_free(lib: MaLib, frames: OpaquePointer[MutUntrackedOrigin]):
+def decode_free(lib: MaLib, frames: COpaquePtr):
     """Releases a buffer returned by a successful decode. Null is a no-op."""
     lib.call["ma_shim_decode_free", NoneType](frames)

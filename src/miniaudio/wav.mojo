@@ -11,9 +11,10 @@ The sample format defaults to f32 (so `read` works out of the box); pass
 is for f32 streams and `read_s16` for s16 ones; a mismatch raises.
 """
 
+from miniaudio._cptr import Handle
 from std.memory import ArcPointer
 
-from miniaudio._lib import MaLib, null_handle
+from miniaudio._lib import MaLib
 from miniaudio.result import MaResult, MaError, MA_SUCCESS, MA_AT_END
 from miniaudio.decoder import SampleFormat, DataFormat, SAMPLE_FORMAT_F32, SAMPLE_FORMAT_S16
 import miniaudio._ffi.wav_raw as raw
@@ -23,13 +24,13 @@ from miniaudio._ffi.stream_raw import stream_leak, stream_reclaim, stream_tag
 
 struct WavDecoder(Movable):
     var _lib: ArcPointer[MaLib]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
     var _memory: List[UInt8]  # keeps init_memory backing alive; empty for files
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: OpaquePointer[MutUntrackedOrigin],
+        ptr: Handle,
         var memory: List[UInt8],
     ):
         self._lib = lib^
@@ -44,10 +45,9 @@ struct WavDecoder(Movable):
         format: SampleFormat = SAMPLE_FORMAT_F32,
         seek_points: UInt32 = 0,
     ) raises MaError -> Self:
-        var ptr = raw.wav_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.wav_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "wav_alloc failed (out of memory)")
-        var code = raw.wav_init_file(lib[], ptr, path, format.code, seek_points)
+        var code = raw.wav_init_file(lib[], ptr, path, format.code(), seek_points)
         if code != MA_SUCCESS:
             raw.wav_free(lib[], ptr)
             raise lib[].error("wav init from file failed", code)
@@ -61,10 +61,9 @@ struct WavDecoder(Movable):
         format: SampleFormat = SAMPLE_FORMAT_F32,
         seek_points: UInt32 = 0,
     ) raises MaError -> Self:
-        var ptr = raw.wav_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.wav_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "wav_alloc failed (out of memory)")
-        var code = raw.wav_init_memory(lib[], ptr, data, format.code, seek_points)
+        var code = raw.wav_init_memory(lib[], ptr, data, format.code(), seek_points)
         if code != MA_SUCCESS:
             raw.wav_free(lib[], ptr)
             raise lib[].error("wav init from memory failed", code)
@@ -91,12 +90,11 @@ struct WavDecoder(Movable):
         decoder.
         """
         var user = stream_leak(stream^)
-        var ptr = raw.wav_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.wav_alloc(lib[]) else:
             stream_reclaim(user)
             raise MaError(MaResult.OUT_OF_MEMORY, "wav_alloc failed (out of memory)")
         # The shim takes the stream over whether or not init succeeds.
-        var code = raw.wav_init_stream(lib[], ptr, user, format.code, seek_points)
+        var code = raw.wav_init_stream(lib[], ptr, user, format.code(), seek_points)
         if code != MA_SUCCESS:
             raw.wav_free(lib[], ptr)
             raise lib[].error("wav init from stream failed", code)
@@ -109,8 +107,7 @@ struct WavDecoder(Movable):
         memory), or `S` is not its type. It stays reachable after `uninit()`
         and is destroyed when the decoder is dropped.
         """
-        var user = raw.wav_stream_user(self._lib[], self._ptr, stream_tag[S]())
-        if user == null_handle():
+        guard case .some(user) = raw.wav_stream_user(self._lib[], self._ptr, stream_tag[S]()) else:
             raise MaError(MaResult.INVALID_ARGS, "wav decoder has no stream of the requested type")
         return user.unsafe_bitcast[S]().unsafe_origin_cast[origin_of(self)]()[]
 
@@ -118,7 +115,7 @@ struct WavDecoder(Movable):
         var f = raw.wav_get_data_format(self._lib[], self._ptr)
         if f.result != MA_SUCCESS:
             raise self._lib[].error("wav data format query failed", f.result)
-        return DataFormat(SampleFormat(f.format), f.channels, f.sample_rate)
+        return DataFormat(SampleFormat.from_code(f.format), f.channels, f.sample_rate)
 
     def format(self) raises MaError -> SampleFormat:
         return self.data_format().format
@@ -194,8 +191,7 @@ struct WavDecoder(Movable):
             raise self._lib[].error("wav uninit failed", code)
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.wav_free(self._lib[], self._ptr)
+        raw.wav_free(self._lib[], self._ptr)
         # Fields not named above are dropped before the body runs; release the
         # keep-alive references only after the handle is freed.
         _ = self._memory^

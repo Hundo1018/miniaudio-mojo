@@ -6,9 +6,10 @@ any audio device or engine. Useful for synthesis, testing, and procedural audio.
 `__deinit__` uninits the waveform automatically.
 """
 
+from miniaudio._cptr import Handle
 from std.memory import ArcPointer
 
-from miniaudio._lib import MaLib, null_handle
+from miniaudio._lib import MaLib
 from miniaudio.result import MaResult, MaError, MA_SUCCESS
 import miniaudio._ffi.waveform_raw as raw
 
@@ -22,13 +23,13 @@ struct Waveform(Movable):
     """PCM waveform generator (RAII). Owns its shim handle; uninits on drop."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: OpaquePointer[MutUntrackedOrigin],
+        ptr: Handle,
         channels: UInt32,
     ):
         self._lib = lib^
@@ -53,8 +54,7 @@ struct Waveform(Movable):
         WaveformTypeSine / Square / Triangle / Sawtooth. amplitude: 0.0–1.0.
         frequency: pitch in Hz.
         """
-        var ptr = raw.waveform_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.waveform_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "waveform_alloc failed (out of memory)")
         var code = raw.waveform_init(
             lib[], ptr, format, channels, sample_rate, waveform_type, amplitude, frequency
@@ -96,8 +96,7 @@ struct Waveform(Movable):
             raise MaError(MaResult.INVALID_OPERATION, "waveform set_sample_rate on uninitialized waveform")
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.waveform_free(self._lib[], self._ptr)
+        raw.waveform_free(self._lib[], self._ptr)
 
 
 struct PulseWave(Movable):
@@ -108,13 +107,13 @@ struct PulseWave(Movable):
     """
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: OpaquePointer[MutUntrackedOrigin],
+        ptr: Handle,
         channels: UInt32,
     ):
         self._lib = lib^
@@ -132,8 +131,7 @@ struct PulseWave(Movable):
         frequency: Float64 = 440.0,
     ) raises MaError -> Self:
         """Create an f32 pulse-wave generator."""
-        var ptr = raw.pulsewave_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.pulsewave_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "pulsewave_alloc failed (out of memory)")
         var code = raw.pulsewave_init(
             lib[], ptr, 5, channels, sample_rate, duty_cycle, amplitude, frequency
@@ -179,5 +177,4 @@ struct PulseWave(Movable):
             raise self._lib[].error("pulsewave set_duty_cycle failed", code)
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.pulsewave_free(self._lib[], self._ptr)
+        raw.pulsewave_free(self._lib[], self._ptr)

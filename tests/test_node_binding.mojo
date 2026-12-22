@@ -7,9 +7,10 @@ number rather than silence. All 23 MA_API ma_node functions are exercised here
 (positive and negative paths).
 """
 
+from miniaudio._cptr import COpaquePtr, NULL
 from std.testing import assert_equal, assert_true, assert_almost_equal, TestSuite
 
-from miniaudio._lib import MaLib, null_handle
+from miniaudio._lib import MaLib
 from miniaudio.result import MA_SUCCESS, MA_INVALID_ARGS
 import miniaudio._ffi.node_raw as raw
 
@@ -30,15 +31,15 @@ def _sink(n: Int) -> List[Float32]:
     return out^
 
 
-def _graph(lib: MaLib) raises -> OpaquePointer[MutUntrackedOrigin]:
+def _graph(lib: MaLib) raises -> COpaquePtr:
     var g = raw.node_graph_alloc(lib)
     assert_equal(raw.node_graph_init(lib, g, STEREO), MA_SUCCESS)
     return g
 
 
 def _node(
-    lib: MaLib, g: OpaquePointer[MutUntrackedOrigin], offset: Float32
-) raises -> OpaquePointer[MutUntrackedOrigin]:
+    lib: MaLib, g: COpaquePtr, offset: Float32
+) raises -> COpaquePtr:
     var n = raw.node_alloc(lib)
     assert_equal(raw.node_init(lib, n, g, STEREO, offset), MA_SUCCESS)
     return n
@@ -246,7 +247,7 @@ def test_operations_on_an_uninitialised_node_are_invalid() raises:
     var lib = _lib()
     var g = _graph(lib)
     var n = raw.node_alloc(lib)
-    assert_true(n != null_handle())
+    assert_true(Bool(n))
 
     assert_equal(raw.node_attach_to_endpoint(lib, n, UInt32(0), g), MA_INVALID_ARGS)
     assert_equal(raw.node_detach_output_bus(lib, n, UInt32(0)), MA_INVALID_ARGS)
@@ -289,16 +290,16 @@ def test_uninit_is_idempotent_and_null_safe() raises:
     assert_equal(raw.node_uninit(lib, n), MA_SUCCESS)
     raw.node_free(lib, n)
 
-    assert_equal(raw.node_uninit(lib, null_handle()), MA_INVALID_ARGS)
+    assert_equal(raw.node_uninit(lib, NULL), MA_INVALID_ARGS)
     assert_equal(
-        raw.node_init(lib, null_handle(), g, STEREO, Float32(0)), MA_INVALID_ARGS
+        raw.node_init(lib, NULL, g, STEREO, Float32(0)), MA_INVALID_ARGS
     )
     assert_equal(
-        raw.node_init_preallocated(lib, null_handle(), g, STEREO, Float32(0)),
+        raw.node_init_preallocated(lib, NULL, g, STEREO, Float32(0)),
         MA_INVALID_ARGS,
     )
-    assert_equal(raw.node_get_heap_size(lib, null_handle(), STEREO).result, MA_INVALID_ARGS)
-    raw.node_free(lib, null_handle())
+    assert_equal(raw.node_get_heap_size(lib, NULL, STEREO).result, MA_INVALID_ARGS)
+    raw.node_free(lib, NULL)
     raw.node_graph_free(lib, g)
 
 

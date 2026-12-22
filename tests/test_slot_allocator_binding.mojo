@@ -4,9 +4,10 @@ Deterministic and hardware-independent. All 7 MA_API slot allocator functions
 are exercised here (positive and negative paths).
 """
 
+from miniaudio._cptr import NULL
 from std.testing import assert_equal, assert_true, TestSuite
 
-from miniaudio._lib import MaLib, null_handle
+from miniaudio._lib import MaLib
 from miniaudio.result import MA_SUCCESS, MA_INVALID_ARGS
 import miniaudio._ffi.sync_raw as raw
 
@@ -30,7 +31,7 @@ def test_slots_are_handed_out_and_taken_back() raises:
     """Two claims give two different slots, and both can be returned."""
     var lib = _lib()
     var a = raw.slot_allocator_alloc(lib)
-    assert_true(a != null_handle())
+    assert_true(Bool(a))
     assert_equal(raw.slot_allocator_init(lib, a, CAPACITY), MA_SUCCESS)
 
     var first = raw.slot_allocator_alloc_slot(lib, a)
@@ -72,13 +73,13 @@ def test_operations_before_init_are_invalid() raises:
 
     raw.slot_allocator_free(lib, a)
     assert_equal(
-        raw.slot_allocator_init(lib, null_handle(), CAPACITY), MA_INVALID_ARGS
+        raw.slot_allocator_init(lib, NULL, CAPACITY), MA_INVALID_ARGS
     )
     assert_equal(
-        raw.slot_allocator_init_preallocated(lib, null_handle(), CAPACITY),
+        raw.slot_allocator_init_preallocated(lib, NULL, CAPACITY),
         MA_INVALID_ARGS,
     )
-    raw.slot_allocator_free(lib, null_handle())
+    raw.slot_allocator_free(lib, NULL)
 
 
 def main() raises:

@@ -5,9 +5,10 @@ offset node. All 3 MA_API ma_splitter_node functions are exercised here
 (positive and negative paths).
 """
 
+from miniaudio._cptr import COpaquePtr, NULL
 from std.testing import assert_equal, assert_true, assert_almost_equal, TestSuite
 
-from miniaudio._lib import MaLib, null_handle
+from miniaudio._lib import MaLib
 from miniaudio.result import MA_SUCCESS, MA_INVALID_ARGS
 import miniaudio._ffi.node_raw as raw
 
@@ -26,7 +27,7 @@ def _sink(n: Int) -> List[Float32]:
     return out^
 
 
-def _graph(lib: MaLib) raises -> OpaquePointer[MutUntrackedOrigin]:
+def _graph(lib: MaLib) raises -> COpaquePtr:
     var g = raw.node_graph_alloc(lib)
     assert_equal(raw.node_graph_init(lib, g, STEREO), MA_SUCCESS)
     return g
@@ -37,7 +38,7 @@ def test_a_splitter_passes_its_input_to_the_endpoint() raises:
     var lib = _lib()
     var g = _graph(lib)
     var s = raw.splitter_node_alloc(lib)
-    assert_true(s != null_handle())
+    assert_true(Bool(s))
     assert_equal(raw.splitter_node_init(lib, s, g, STEREO), MA_SUCCESS)
 
     var src = raw.node_alloc(lib)
@@ -107,11 +108,11 @@ def test_uninit_is_idempotent_and_null_safe() raises:
     assert_equal(raw.splitter_node_uninit(lib, s), MA_SUCCESS)
     raw.splitter_node_free(lib, s)
 
-    assert_equal(raw.splitter_node_uninit(lib, null_handle()), MA_INVALID_ARGS)
+    assert_equal(raw.splitter_node_uninit(lib, NULL), MA_INVALID_ARGS)
     assert_equal(
-        raw.splitter_node_init(lib, null_handle(), g, STEREO), MA_INVALID_ARGS
+        raw.splitter_node_init(lib, NULL, g, STEREO), MA_INVALID_ARGS
     )
-    raw.splitter_node_free(lib, null_handle())
+    raw.splitter_node_free(lib, NULL)
     raw.node_graph_free(lib, g)
 
 
