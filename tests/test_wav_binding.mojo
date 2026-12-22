@@ -5,14 +5,14 @@ gen-test-wav` writes (1 s, 48 kHz, stereo, 16-bit, 440 Hz, amplitude 0.2).
 All 8 bindable MA_API ma_wav functions are exercised, positive and negative.
 """
 
-from std.testing import assert_equal, assert_true, TestSuite
+from miniaudio._cptr import COpaquePtr, Handle, NULL, nullable
+from std.testing import assert_false, assert_equal, assert_true, TestSuite
 from miniaudio.result import MaResult
 
-from miniaudio._lib import MaLib, null_handle
+from miniaudio._lib import MaLib
 from miniaudio.result import MA_SUCCESS, MA_INVALID_ARGS, MA_AT_END
 import miniaudio._ffi.wav_raw as raw
 from miniaudio._ffi.stream_raw import (
-    Opaque,
     stream_leak,
     stream_tag,
 )
@@ -51,9 +51,9 @@ def _lib() raises -> MaLib:
     return MaLib.default()
 
 
-def _open(lib: MaLib, fmt: Int = FMT_F32) raises -> OpaquePointer[MutUntrackedOrigin]:
+def _open(lib: MaLib, fmt: Int = FMT_F32) raises -> COpaquePtr:
     var h = raw.wav_alloc(lib)
-    assert_true(h != null_handle())
+    assert_true(Bool(h))
     assert_equal(raw.wav_init_file(lib, h, WAV_PATH, fmt, 0), MA_SUCCESS)
     return h
 
@@ -67,9 +67,9 @@ def _zeros(n: Int) -> List[Float32]:
 def test_alloc_and_free() raises:
     var lib = _lib()
     var h = raw.wav_alloc(lib)
-    assert_true(h != null_handle())
+    assert_true(Bool(h))
     raw.wav_free(lib, h)  # never initialised: free must still be clean
-    raw.wav_free(lib, null_handle())  # null is a no-op
+    raw.wav_free(lib, NULL)  # null is a no-op
 
 
 def test_init_file_reports_data_format() raises:
@@ -134,7 +134,7 @@ def test_init_memory_negative() raises:
     var h = raw.wav_alloc(lib)
     assert_equal(raw.wav_init_memory(lib, h, garbage_bytes(256), FMT_F32, 0), MA_INVALID_FILE)
     assert_equal(raw.wav_init_memory(lib, h, List[UInt8](), FMT_F32, 0), MA_INVALID_ARGS)
-    assert_equal(raw.wav_init_memory(lib, null_handle(), garbage_bytes(8), FMT_F32, 0), MA_INVALID_ARGS)
+    assert_equal(raw.wav_init_memory(lib, NULL, garbage_bytes(8), FMT_F32, 0), MA_INVALID_ARGS)
     raw.wav_free(lib, h)
 
 
@@ -267,7 +267,7 @@ def test_null_pointer_arguments_rejected() raises:
     """Pointer arguments the typed raw wrappers cannot express as NULL."""
     var lib = _lib()
     var h = _open(lib)
-    var n = null_handle()
+    var n = NULL
     assert_equal(
         MaResult(lib.call["ma_shim_wav_init_file", Int32](h, n, Int32(FMT_F32), UInt32(0))),
         MA_INVALID_ARGS,
@@ -275,7 +275,7 @@ def test_null_pointer_arguments_rejected() raises:
     var frames = [UInt64(0)]
     assert_equal(
         MaResult(lib.call["ma_shim_wav_read_pcm_frames", Int32](
-            h, n, UInt64(64), UInt64(4), frames.unsafe_ptr())),
+            h, n, UInt64(64), UInt64(4), nullable(frames.unsafe_ptr()))),
         MA_INVALID_ARGS,
     )
     assert_equal(
@@ -295,7 +295,7 @@ def test_null_pointer_arguments_rejected() raises:
     var buf = _zeros(8)
     assert_equal(
         MaResult(lib.call["ma_shim_wav_read_pcm_frames", Int32](
-            h, buf.unsafe_ptr(), UInt64(32), UInt64(4), n)),
+            h, nullable(buf.unsafe_ptr()), UInt64(32), UInt64(4), n)),
         MA_SUCCESS,
     )
     raw.wav_free(lib, h)
@@ -303,7 +303,7 @@ def test_null_pointer_arguments_rejected() raises:
 
 def test_null_handle_ops_invalid_args() raises:
     var lib = _lib()
-    var n = null_handle()
+    var n = NULL
     var buf = _zeros(8)
     var s16 = List[Int16]()
     s16.resize(8, Int16(0))
@@ -342,14 +342,14 @@ def test_uninit_is_idempotent_and_reinit_ok() raises:
 
 def _stream_handle(
     lib: MaLib, mut tally: List[Int], data: List[UInt8], chunk: Int = 0
-) raises -> OpaquePointer[MutUntrackedOrigin]:
+) raises -> COpaquePtr:
     var h = raw.wav_alloc(lib)
     var cell = stream_leak(TallyBytes(data.copy(), tally_ptr(tally), chunk=chunk))
     assert_equal(raw.wav_init_stream(lib, h, cell, FMT_F32, 0), MA_SUCCESS)
     return h
 
 
-def _memory_handle(lib: MaLib, data: List[UInt8]) raises -> OpaquePointer[MutUntrackedOrigin]:
+def _memory_handle(lib: MaLib, data: List[UInt8]) raises -> COpaquePtr:
     var h = raw.wav_alloc(lib)
     assert_equal(raw.wav_init_memory(lib, h, data, FMT_F32, 0), MA_SUCCESS)
     return h
@@ -475,7 +475,7 @@ def test_init_stream_rejects_bad_arguments() raises:
     var t = new_tally()
     # a null handle: still consumes (destroys) the stream
     var c1 = stream_leak(TallyBytes(data.copy(), tally_ptr(t)))
-    assert_equal(raw.wav_init_stream(lib, null_handle(), c1, FMT_F32, 0), MA_INVALID_ARGS)
+    assert_equal(raw.wav_init_stream(lib, NULL, c1, FMT_F32, 0), MA_INVALID_ARGS)
     assert_equal(t[T_DESTROYED], 1)
     # an out-of-range format code
     var h = raw.wav_alloc(lib)
@@ -483,13 +483,13 @@ def test_init_stream_rejects_bad_arguments() raises:
     assert_equal(raw.wav_init_stream(lib, h, c2, 99, 0), MA_INVALID_ARGS)
     assert_equal(t[T_DESTROYED], 2)
     # null callbacks / user pointer, passed bare (never called: the shim refuses first)
-    var fake = Opaque(unsafe_from_address=Int(4096))
-    var none = null_handle()
+    var fake = Handle(unsafe_from_address=Int(4096))
+    var none = NULL
     assert_equal(raw.wav_init_stream_ptrs(lib, h, none, fake, fake, none, fake, 1, FMT_F32, 0), MA_INVALID_ARGS)
     assert_equal(raw.wav_init_stream_ptrs(lib, h, fake, none, fake, none, fake, 1, FMT_F32, 0), MA_INVALID_ARGS)
     assert_equal(raw.wav_init_stream_ptrs(lib, h, fake, fake, none, none, fake, 1, FMT_F32, 0), MA_INVALID_ARGS)
     assert_equal(raw.wav_init_stream_ptrs(lib, h, fake, fake, fake, none, none, 1, FMT_F32, 0), MA_INVALID_ARGS)
-    assert_equal(raw.wav_init_stream_ptrs(lib, null_handle(), fake, fake, fake, none, fake, 1, FMT_F32, 0), MA_INVALID_ARGS)
+    assert_equal(raw.wav_init_stream_ptrs(lib, NULL, fake, fake, fake, none, fake, 1, FMT_F32, 0), MA_INVALID_ARGS)
     # none of that left the handle usable
     var buf = _zeros(8)
     assert_equal(raw.wav_read_pcm_frames(lib, h, buf, 4).result, MA_INVALID_ARGS)
@@ -505,12 +505,12 @@ def test_stream_user_hands_back_the_stream_only_for_its_type() raises:
     var h = raw.wav_alloc(lib)
     var cell = stream_leak(TallyBytes(data.copy(), tally_ptr(tally)))
     assert_equal(raw.wav_init_stream(lib, h, cell, FMT_F32, 0), MA_SUCCESS)
-    assert_equal(Int(raw.wav_stream_user(lib, h, stream_tag[TallyBytes]())), Int(cell))
-    assert_equal(Int(raw.wav_stream_user(lib, h, stream_tag[TallySink]())), 0)  # another type
-    assert_equal(Int(raw.wav_stream_user(lib, null_handle(), stream_tag[TallyBytes]())), 0)
+    assert_equal(Int(raw.wav_stream_user(lib, h, stream_tag[TallyBytes]()).value()), Int(cell))
+    assert_false(Bool(raw.wav_stream_user(lib, h, stream_tag[TallySink]())))  # another type
+    assert_false(Bool(raw.wav_stream_user(lib, NULL, stream_tag[TallyBytes]())))
     # a handle opened from a file has no stream
     var f = _open(lib)
-    assert_equal(Int(raw.wav_stream_user(lib, f, stream_tag[TallyBytes]())), 0)
+    assert_false(Bool(raw.wav_stream_user(lib, f, stream_tag[TallyBytes]())))
     raw.wav_free(lib, f)
     raw.wav_free(lib, h)
     assert_equal(tally[T_DESTROYED], 1)
@@ -526,7 +526,7 @@ def test_uninit_keeps_the_stream_until_the_handle_is_freed() raises:
     var buf = _zeros(8)
     assert_equal(raw.wav_read_pcm_frames(lib, h, buf, 4).result, MA_INVALID_ARGS)
     assert_equal(tally[T_DESTROYED], 0)  # the decoder is gone, the stream is not
-    assert_true(raw.wav_stream_user(lib, h, stream_tag[TallyBytes]()) != null_handle())
+    assert_true(Bool(raw.wav_stream_user(lib, h, stream_tag[TallyBytes]())))
     assert_equal(raw.wav_uninit(lib, h), MA_SUCCESS)  # idempotent
     assert_equal(tally[T_DESTROYED], 0)
     raw.wav_free(lib, h)
@@ -546,10 +546,10 @@ def test_reinit_destroys_the_previous_stream_exactly_once() raises:
     assert_equal(raw.wav_init_stream(lib, h, b, FMT_F32, 0), MA_SUCCESS)
     assert_equal(ta[T_DESTROYED], 1)  # replaced
     assert_equal(tb[T_DESTROYED], 0)
-    assert_equal(Int(raw.wav_stream_user(lib, h, stream_tag[TallyBytes]())), Int(b))
+    assert_equal(Int(raw.wav_stream_user(lib, h, stream_tag[TallyBytes]()).value()), Int(b))
     assert_equal(raw.wav_init_file(lib, h, WAV_PATH, FMT_F32, 0), MA_SUCCESS)
     assert_equal(tb[T_DESTROYED], 1)  # replaced by a file decoder
-    assert_equal(Int(raw.wav_stream_user(lib, h, stream_tag[TallyBytes]())), 0)
+    assert_false(Bool(raw.wav_stream_user(lib, h, stream_tag[TallyBytes]())))
     raw.wav_free(lib, h)
     assert_equal(ta[T_DESTROYED], 1)
     assert_equal(tb[T_DESTROYED], 1)

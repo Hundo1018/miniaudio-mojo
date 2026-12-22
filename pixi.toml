@@ -90,10 +90,8 @@ gate = "pixi run test && pixi run coverage"
 gen-test-wav = "python3 tools/gen_test_wav.py"
 
 [dependencies]
-# <1.3: src/miniaudio/_lib.mojo uses UnsafePointer, as_c_string_slice() and `def __del__`, which the Mojo 1.3 notes list
-# as changing (read from the notes, not built against 1.3 here). Until that is checked, a `pixi update` must not move the
-# development environment past 1.2.
-mojo = ">=1.2.0,<1.3"
+# 1.3: null C pointers are Optional[Pointer] and the C enums are `enum`; neither compiles on 1.2.
+mojo = ">=1.3.0,<2"
 
 # --- WebAssembly: see README "Browser (WebAssembly)" and wasm.toml ---
 # `wasm`: LLVM 23 (clang / opt / llc / wasm-ld) and Node 24 (memory64 / table64) plus the
@@ -101,13 +99,13 @@ mojo = ">=1.2.0,<1.3"
 # environment and the native builds never touch it.
 [feature.wasm.dependencies]
 python = ">=3.11"
-clang = "23.1.4.*"
-lld = "23.1.4.*"
-llvm-tools = "23.1.4.*"
+clang = "23.1.7.*"
+lld = "23.1.7.*"
+llvm-tools = "23.1.7.*"
 nodejs = "24.*"
 
 [feature.wasm.pypi-dependencies]
-ludens-wasm-rt = { git = "https://github.com/Hundo1018/ludens-wasm-rt", rev = "226728d" }
+ludens-wasm-rt = { git = "https://github.com/Hundo1018/ludens-wasm-rt", rev = "ad829e75004b8846b6f72423783eb2921352c377" }
 
 [feature.wasm.tasks]
 build-wasm = "pixi run -e default gen-test-wav && python3 -m ludens_wasm_rt.build_wasm --lib . examples/web/audio.mojo -I examples/web -o build/wasm/audio.wasm --export 'web_*'"

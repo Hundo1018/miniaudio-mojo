@@ -6,6 +6,7 @@ result+value). All lifecycle/error policy lives in the API layer (encoder.mojo).
 This is the layer the TDD contract tests target directly.
 """
 
+from miniaudio._cptr import COpaquePtr, NULL, fn_ptr, nullable
 from miniaudio._lib import MaLib
 from miniaudio.result import MaResult
 from miniaudio._ffi.decoder_raw import MaCount
@@ -19,19 +20,19 @@ from miniaudio._ffi.stream_raw import (
 )
 
 
-def encoder_alloc(lib: MaLib) -> OpaquePointer[MutUntrackedOrigin]:
+def encoder_alloc(lib: MaLib) -> COpaquePtr:
     return lib.call[
-        "ma_shim_encoder_alloc", OpaquePointer[MutUntrackedOrigin]
+        "ma_shim_encoder_alloc", COpaquePtr
     ]()
 
 
-def encoder_free(lib: MaLib, enc: OpaquePointer[MutUntrackedOrigin]):
+def encoder_free(lib: MaLib, enc: COpaquePtr):
     lib.call["ma_shim_encoder_free", NoneType](enc)
 
 
 def encoder_init_file(
     lib: MaLib,
-    enc: OpaquePointer[MutUntrackedOrigin],
+    enc: COpaquePtr,
     path: String,
     encoding_format: Int,
     format: Int,
@@ -42,7 +43,7 @@ def encoder_init_file(
     return MaResult(
         lib.call["ma_shim_encoder_init_file", Int32](
             enc,
-            path_c.as_bytes().unsafe_ptr(),
+            nullable(path_c.as_bytes().unsafe_ptr()),
             Int32(encoding_format),
             Int32(format),
             channels,
@@ -53,7 +54,7 @@ def encoder_init_file(
 
 def encoder_init_file_vfs(
     lib: MaLib,
-    enc: OpaquePointer[MutUntrackedOrigin],
+    enc: COpaquePtr,
     path: String,
     encoding_format: Int,
     format: Int,
@@ -65,7 +66,7 @@ def encoder_init_file_vfs(
     return MaResult(
         lib.call["ma_shim_encoder_init_file_vfs", Int32](
             enc,
-            path_c.as_bytes().unsafe_ptr(),
+            nullable(path_c.as_bytes().unsafe_ptr()),
             Int32(encoding_format),
             Int32(format),
             channels,
@@ -74,13 +75,13 @@ def encoder_init_file_vfs(
     )
 
 
-def encoder_uninit(lib: MaLib, enc: OpaquePointer[MutUntrackedOrigin]) -> MaResult:
+def encoder_uninit(lib: MaLib, enc: COpaquePtr) -> MaResult:
     return MaResult(lib.call["ma_shim_encoder_uninit", Int32](enc))
 
 
 def encoder_write_pcm_frames(
     lib: MaLib,
-    enc: OpaquePointer[MutUntrackedOrigin],
+    enc: COpaquePtr,
     input: List[Float32],
     frame_count: UInt64,
 ) -> MaCount:
@@ -92,9 +93,9 @@ def encoder_write_pcm_frames(
     var code = MaResult(
         lib.call["ma_shim_encoder_write_pcm_frames", Int32](
             enc,
-            input.unsafe_ptr(),
+            nullable(input.unsafe_ptr()),
             frame_count,
-            holder.unsafe_ptr(),
+            nullable(holder.unsafe_ptr()),
         )
     )
     return MaCount(code, holder[0])
@@ -104,7 +105,7 @@ def encoder_init_stream[
     S: WriteSeekStream
 ](
     lib: MaLib,
-    enc: OpaquePointer[MutUntrackedOrigin],
+    enc: COpaquePtr,
     user: StreamPtr[S],
     encoding_format: Int,
     format: Int,
@@ -119,29 +120,28 @@ def encoder_init_stream[
     straight away when init fails (invalid arguments included). The caller must
     not touch `user` afterwards.
     """
-    return MaResult(
-        lib.call["ma_shim_encoder_init_stream", Int32](
-            enc,
-            sink_write_tramp[S],
-            sink_seek_tramp[S],
-            stream_destroy[S],
-            user,
-            stream_tag[S](),
-            Int32(encoding_format),
-            Int32(format),
-            channels,
-            sample_rate,
-        )
+    return encoder_init_stream_ptrs(
+        lib,
+        enc,
+        fn_ptr(sink_write_tramp[S]),
+        fn_ptr(sink_seek_tramp[S]),
+        fn_ptr(stream_destroy[S]),
+        nullable(user),
+        stream_tag[S](),
+        encoding_format,
+        format,
+        channels,
+        sample_rate,
     )
 
 
 def encoder_init_stream_ptrs(
     lib: MaLib,
-    enc: OpaquePointer[MutUntrackedOrigin],
-    on_write: OpaquePointer[MutUntrackedOrigin],
-    on_seek: OpaquePointer[MutUntrackedOrigin],
-    on_destroy: OpaquePointer[MutUntrackedOrigin],
-    user: OpaquePointer[MutUntrackedOrigin],
+    enc: COpaquePtr,
+    on_write: COpaquePtr,
+    on_seek: COpaquePtr,
+    on_destroy: COpaquePtr,
+    user: COpaquePtr,
     type_tag: UInt64,
     encoding_format: Int,
     format: Int,
@@ -168,10 +168,10 @@ def encoder_init_stream_ptrs(
 
 
 def encoder_stream_user(
-    lib: MaLib, enc: OpaquePointer[MutUntrackedOrigin], type_tag: UInt64
-) -> OpaquePointer[MutUntrackedOrigin]:
+    lib: MaLib, enc: COpaquePtr, type_tag: UInt64
+) -> COpaquePtr:
     """The sink the encoder was initialised with, or NULL if it has none or
     `type_tag` (see `stream_tag`) is not the tag it was initialised with."""
     return lib.call[
-        "ma_shim_encoder_stream_user", OpaquePointer[MutUntrackedOrigin]
+        "ma_shim_encoder_stream_user", COpaquePtr
     ](enc, type_tag)

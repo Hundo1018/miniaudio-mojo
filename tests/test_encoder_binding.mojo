@@ -5,14 +5,14 @@ and exercises every shim branch (positive write path + all defensive guards) so
 the ma_shim.c line-coverage gate stays >= 95%.
 """
 
-from std.testing import assert_equal, assert_true, TestSuite
+from miniaudio._cptr import COpaquePtr, Handle, NULL
+from std.testing import assert_false, assert_equal, assert_true, TestSuite
 
-from miniaudio._lib import MaLib, null_handle
+from miniaudio._lib import MaLib
 from miniaudio.result import MA_SUCCESS, MA_INVALID_ARGS
 import miniaudio._ffi.encoder_raw as raw
 import miniaudio._ffi.decoder_raw as dec_raw
 from miniaudio._ffi.stream_raw import (
-    Opaque,
     stream_leak,
     stream_tag,
 )
@@ -47,7 +47,7 @@ def _silence(frames: Int, channels: Int) -> List[Float32]:
 def test_init_file_write_uninit() raises:
     var lib = _lib()
     var enc = raw.encoder_alloc(lib)
-    assert_true(enc != null_handle())
+    assert_true(Bool(enc))
 
     assert_equal(
         raw.encoder_init_file(lib, enc, OUT_PATH, ENC_WAV, FMT_F32, 2, 8000),
@@ -98,13 +98,13 @@ def test_init_file_bad_path_fails() raises:
 def test_null_handle_ops_invalid_args() raises:
     var lib = _lib()
     assert_equal(
-        raw.encoder_init_file(lib, null_handle(), OUT_PATH, ENC_WAV, FMT_F32, 2, 8000),
+        raw.encoder_init_file(lib, NULL, OUT_PATH, ENC_WAV, FMT_F32, 2, 8000),
         MA_INVALID_ARGS,
     )
-    assert_equal(raw.encoder_uninit(lib, null_handle()), MA_INVALID_ARGS)
+    assert_equal(raw.encoder_uninit(lib, NULL), MA_INVALID_ARGS)
     var frames = _silence(2, 2)
     assert_equal(
-        raw.encoder_write_pcm_frames(lib, null_handle(), frames, 2).result,
+        raw.encoder_write_pcm_frames(lib, NULL, frames, 2).result,
         MA_INVALID_ARGS,
     )
 
@@ -112,14 +112,14 @@ def test_null_handle_ops_invalid_args() raises:
 def test_free_null_handle_is_noop() raises:
     """Freeing a null handle must be a safe no-op (C guard: if h == NULL return)."""
     var lib = _lib()
-    raw.encoder_free(lib, null_handle())  # must not crash
+    raw.encoder_free(lib, NULL)  # must not crash
 
 
 def test_uninit_uninitialized_handle_is_success() raises:
     """Uninit on allocated-but-not-initialized handle returns MA_SUCCESS."""
     var lib = _lib()
     var enc = raw.encoder_alloc(lib)
-    assert_true(enc != null_handle())
+    assert_true(Bool(enc))
     assert_equal(raw.encoder_uninit(lib, enc), MA_SUCCESS)
     raw.encoder_free(lib, enc)
 
@@ -160,7 +160,7 @@ def test_init_file_vfs_write_uninit() raises:
     """init_file_vfs: NULL-VFS path writes a WAV like init_file (default VFS)."""
     var lib = _lib()
     var enc = raw.encoder_alloc(lib)
-    assert_true(enc != null_handle())
+    assert_true(Bool(enc))
     assert_equal(
         raw.encoder_init_file_vfs(lib, enc, OUT_PATH, ENC_WAV, FMT_F32, 2, 8000),
         MA_SUCCESS,
@@ -177,7 +177,7 @@ def test_init_file_vfs_negative_and_reinit() raises:
     """init_file_vfs: null handle, bad encoding/format, bad path, and re-init branch."""
     var lib = _lib()
     assert_equal(
-        raw.encoder_init_file_vfs(lib, null_handle(), OUT_PATH, ENC_WAV, FMT_F32, 2, 8000),
+        raw.encoder_init_file_vfs(lib, NULL, OUT_PATH, ENC_WAV, FMT_F32, 2, 8000),
         MA_INVALID_ARGS,
     )
     var enc = raw.encoder_alloc(lib)
@@ -220,11 +220,10 @@ def _ramp(frames: Int, channels: Int) -> List[Float32]:
     return buf^
 
 
-def _sink_of(lib: MaLib, enc: OpaquePointer[MutUntrackedOrigin]) raises -> Pointer[TallySink, MutUntrackedOrigin]:
+def _sink_of(lib: MaLib, enc: COpaquePtr) raises -> Pointer[TallySink, MutUnsafeUntrackedOrigin]:
     """The TallySink behind an encoder handle (checked by its type tag)."""
     var user = raw.encoder_stream_user(lib, enc, stream_tag[TallySink]())
-    assert_true(user != null_handle())
-    return user.unsafe_bitcast[TallySink]()
+    return user.value().unsafe_bitcast[TallySink]()
 
 
 def test_init_stream_writes_the_same_bytes_as_init_file() raises:
@@ -347,7 +346,7 @@ def test_init_stream_rejects_bad_arguments() raises:
     var enc = raw.encoder_alloc(lib)
     # each of these consumes (destroys) the sink it was given
     var c1 = stream_leak(TallySink(tally_ptr(t)))
-    assert_equal(raw.encoder_init_stream(lib, null_handle(), c1, ENC_WAV, FMT_F32, 2, 8000), MA_INVALID_ARGS)
+    assert_equal(raw.encoder_init_stream(lib, NULL, c1, ENC_WAV, FMT_F32, 2, 8000), MA_INVALID_ARGS)
     assert_equal(t[T_DESTROYED], 1)
     var c2 = stream_leak(TallySink(tally_ptr(t)))
     assert_equal(raw.encoder_init_stream(lib, enc, c2, 999, FMT_F32, 2, 8000), MA_INVALID_ARGS)
@@ -359,12 +358,12 @@ def test_init_stream_rejects_bad_arguments() raises:
     assert_equal(raw.encoder_init_stream(lib, enc, c4, ENC_WAV, FMT_F32, 0, 8000), MA_INVALID_ARGS)
     assert_equal(t[T_DESTROYED], 4)
     # null callbacks / user pointer, passed bare (never called: the shim refuses first)
-    var fake = Opaque(unsafe_from_address=Int(4096))
-    var none = null_handle()
+    var fake = Handle(unsafe_from_address=Int(4096))
+    var none = NULL
     assert_equal(raw.encoder_init_stream_ptrs(lib, enc, none, fake, none, fake, 1, ENC_WAV, FMT_F32, 2, 8000), MA_INVALID_ARGS)
     assert_equal(raw.encoder_init_stream_ptrs(lib, enc, fake, none, none, fake, 1, ENC_WAV, FMT_F32, 2, 8000), MA_INVALID_ARGS)
     assert_equal(raw.encoder_init_stream_ptrs(lib, enc, fake, fake, none, none, 1, ENC_WAV, FMT_F32, 2, 8000), MA_INVALID_ARGS)
-    assert_equal(raw.encoder_init_stream_ptrs(lib, null_handle(), fake, fake, none, fake, 1, ENC_WAV, FMT_F32, 2, 8000), MA_INVALID_ARGS)
+    assert_equal(raw.encoder_init_stream_ptrs(lib, NULL, fake, fake, none, fake, 1, ENC_WAV, FMT_F32, 2, 8000), MA_INVALID_ARGS)
     # none of that left the handle usable
     assert_equal(raw.encoder_write_pcm_frames(lib, enc, _ramp(4, 2), 4).result, MA_INVALID_ARGS)
     raw.encoder_free(lib, enc)
@@ -377,13 +376,13 @@ def test_stream_user_hands_back_the_sink_only_for_its_type() raises:
     var enc = raw.encoder_alloc(lib)
     var cell = stream_leak(TallySink(tally_ptr(tally)))
     assert_equal(raw.encoder_init_stream(lib, enc, cell, ENC_WAV, FMT_F32, 2, 8000), MA_SUCCESS)
-    assert_equal(Int(raw.encoder_stream_user(lib, enc, stream_tag[TallySink]())), Int(cell))
-    assert_equal(Int(raw.encoder_stream_user(lib, enc, stream_tag[TallyBytes]())), 0)  # another type
-    assert_equal(Int(raw.encoder_stream_user(lib, null_handle(), stream_tag[TallySink]())), 0)
+    assert_equal(Int(raw.encoder_stream_user(lib, enc, stream_tag[TallySink]()).value()), Int(cell))
+    assert_false(Bool(raw.encoder_stream_user(lib, enc, stream_tag[TallyBytes]())))  # another type
+    assert_false(Bool(raw.encoder_stream_user(lib, NULL, stream_tag[TallySink]())))
     # an encoder writing to a file has no sink
     var f = raw.encoder_alloc(lib)
     assert_equal(raw.encoder_init_file(lib, f, REF_PATH, ENC_WAV, FMT_F32, 2, 8000), MA_SUCCESS)
-    assert_equal(Int(raw.encoder_stream_user(lib, f, stream_tag[TallySink]())), 0)
+    assert_false(Bool(raw.encoder_stream_user(lib, f, stream_tag[TallySink]())))
     raw.encoder_free(lib, f)
     raw.encoder_free(lib, enc)
     assert_equal(tally[T_DESTROYED], 1)
@@ -402,7 +401,7 @@ def test_reinit_destroys_the_previous_sink_exactly_once() raises:
     assert_equal(tb[T_DESTROYED], 0)
     assert_equal(raw.encoder_init_file(lib, enc, REF_PATH, ENC_WAV, FMT_F32, 2, 8000), MA_SUCCESS)
     assert_equal(tb[T_DESTROYED], 1)  # replaced by a file encoder
-    assert_equal(Int(raw.encoder_stream_user(lib, enc, stream_tag[TallySink]())), 0)
+    assert_false(Bool(raw.encoder_stream_user(lib, enc, stream_tag[TallySink]())))
     raw.encoder_free(lib, enc)
     assert_equal(ta[T_DESTROYED], 1)
     assert_equal(tb[T_DESTROYED], 1)

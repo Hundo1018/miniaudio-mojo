@@ -6,9 +6,10 @@ and negative). Locking an already-held lock from the same thread would spin
 forever, so no test does that.
 """
 
+from miniaudio._cptr import NULL
 from std.testing import assert_equal, assert_true, assert_false, TestSuite
 
-from miniaudio._lib import MaLib, null_handle
+from miniaudio._lib import MaLib
 from miniaudio.result import MA_SUCCESS, MA_INVALID_ARGS
 import miniaudio._ffi.util_raw as raw
 
@@ -20,7 +21,7 @@ def _lib() raises -> MaLib:
 def test_a_new_lock_is_free() raises:
     var lib = _lib()
     var h = raw.spinlock_alloc(lib)
-    assert_true(h != null_handle())
+    assert_true(Bool(h))
     var state = raw.spinlock_is_locked(lib, h)
     assert_equal(state.result, MA_SUCCESS)
     assert_false(state.value)
@@ -85,7 +86,7 @@ def test_locks_are_independent() raises:
 
 def test_null_handle_ops_invalid_args() raises:
     var lib = _lib()
-    var n = null_handle()
+    var n = NULL
     assert_equal(raw.spinlock_lock(lib, n), MA_INVALID_ARGS)
     assert_equal(raw.spinlock_lock_noyield(lib, n), MA_INVALID_ARGS)
     assert_equal(raw.spinlock_unlock(lib, n), MA_INVALID_ARGS)

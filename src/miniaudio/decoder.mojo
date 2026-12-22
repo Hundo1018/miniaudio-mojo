@@ -6,55 +6,61 @@
 `bridge` argument is ever threaded through.
 """
 
-from std.builtin.variadics import TypeList
+from miniaudio._cptr import Handle, NULL
+from std.os import abort
 from std.memory import ArcPointer
 
-from miniaudio._lib import MaLib, null_handle
+from miniaudio._lib import MaLib
 from miniaudio.result import MaResult, MaError, MA_SUCCESS, MA_AT_END
 import miniaudio._ffi.decoder_raw as raw
 from miniaudio.stream import ReadSeekStream
 from miniaudio._ffi.stream_raw import stream_leak, stream_reclaim, stream_tag
 
 
-@fieldwise_init
-struct SampleFormat(EnumLike, Equatable, ImplicitlyCopyable, Movable, Writable):
+enum SampleFormat(Equatable, ImplicitlyCopyable, Writable):
     """Output sample format. Codes match miniaudio's ma_format enum."""
 
-    var code: Int
+    case UNKNOWN
+    case U8
+    case S16
+    case S24
+    case S32
+    case F32
 
-    comptime UNKNOWN = Self(0)
-    comptime U8 = Self(1)
-    comptime S16 = Self(2)
-    comptime S24 = Self(3)
-    comptime S32 = Self(4)
-    comptime F32 = Self(5)
+    def code(self) -> Int:
+        """The C value."""
+        match self:
+            case .UNKNOWN:
+                return 0
+            case .U8:
+                return 1
+            case .S16:
+                return 2
+            case .S24:
+                return 3
+            case .S32:
+                return 4
+            case .F32:
+                return 5
 
-    # EnumLike: the case index is the code, so `match` takes `case .UNKNOWN:` and
-    # print shows `SampleFormat.F32`. Not exhaustive: `code` can hold any
-    # value C hands back, so a `match` needs a `case _`.
-    comptime _enum_case_names = ParameterList.of[
-        "UNKNOWN".value,
-        "U8".value,
-        "S16".value,
-        "S24".value,
-        "S32".value,
-        "F32".value,
-    ].values
-    comptime _enum_case_types = TypeList.splat[
-        ParameterList[Self._enum_case_names].size, NoneType
-    ].values
-    comptime _enum_is_exhaustive = False
-
-    def _get_enum_discriminant(self) -> Int:
-        return Int(self.code)
-
-    def _unsafe_get_enum_payload[
-        id: Int
-    ](ref self) -> ref[self] TypeList[Trait=AnyType, Self._enum_case_types]()[id]:
-        comptime assert False, "SampleFormat cases have no payload"
-
-    def __eq__(self, other: Self) -> Bool:
-        return self.code == other.code
+    @staticmethod
+    def from_code(code: Int) -> Self:
+        """The case for a value read back from C. Aborts on one miniaudio.h does not have."""
+        match code:
+            case 0:
+                return .UNKNOWN
+            case 1:
+                return .U8
+            case 2:
+                return .S16
+            case 3:
+                return .S24
+            case 4:
+                return .S32
+            case 5:
+                return .F32
+            case _:
+                abort(String("SampleFormat: no case for the C value ", code))
 
 
 comptime SAMPLE_FORMAT_UNKNOWN = SampleFormat.UNKNOWN
@@ -85,13 +91,13 @@ struct DataFormat(Equatable, ImplicitlyCopyable, Movable, Writable):
 
 struct Decoder(Movable):
     var _lib: ArcPointer[MaLib]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
     var _memory: List[UInt8]  # keeps init_memory backing alive; empty for files
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: OpaquePointer[MutUntrackedOrigin],
+        ptr: Handle,
         var memory: List[UInt8],
     ):
         self._lib = lib^
@@ -107,11 +113,10 @@ struct Decoder(Movable):
         channels: UInt32 = 0,
         sample_rate: UInt32 = 0,
     ) raises MaError -> Self:
-        var ptr = raw.decoder_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.decoder_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "decoder_alloc failed (out of memory)")
         var code = raw.decoder_init_file(
-            lib[], ptr, path, format.code, channels, sample_rate
+            lib[], ptr, path, format.code(), channels, sample_rate
         )
         if code != MA_SUCCESS:
             raw.decoder_free(lib[], ptr)
@@ -125,8 +130,7 @@ struct Decoder(Movable):
         Uses miniaudio's default decoder config (no output conversion), unlike
         `from_file` which defaults to f32 output.
         """
-        var ptr = raw.decoder_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.decoder_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "decoder_alloc failed (out of memory)")
         var code = raw.decoder_init_file_default(lib[], ptr, path)
         if code != MA_SUCCESS:
@@ -149,11 +153,10 @@ struct Decoder(Movable):
         a NULL ma_vfs (default filesystem). The dedicated VFS family is not yet
         modeled; this is the bindable slice of ma_decoder_init_vfs.
         """
-        var ptr = raw.decoder_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.decoder_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "decoder_alloc failed (out of memory)")
         var code = raw.decoder_init_file_vfs(
-            lib[], ptr, path, format.code, channels, sample_rate
+            lib[], ptr, path, format.code(), channels, sample_rate
         )
         if code != MA_SUCCESS:
             raw.decoder_free(lib[], ptr)
@@ -169,11 +172,10 @@ struct Decoder(Movable):
         channels: UInt32 = 0,
         sample_rate: UInt32 = 0,
     ) raises MaError -> Self:
-        var ptr = raw.decoder_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.decoder_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "decoder_alloc failed (out of memory)")
         var code = raw.decoder_init_memory(
-            lib[], ptr, data, format.code, channels, sample_rate
+            lib[], ptr, data, format.code(), channels, sample_rate
         )
         if code != MA_SUCCESS:
             raw.decoder_free(lib[], ptr)
@@ -202,13 +204,12 @@ struct Decoder(Movable):
         decoder. A stream that fails to read (or raises) makes this raise.
         """
         var user = stream_leak(stream^)
-        var ptr = raw.decoder_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.decoder_alloc(lib[]) else:
             stream_reclaim(user)
             raise MaError(MaResult.OUT_OF_MEMORY, "decoder_alloc failed (out of memory)")
         # The shim takes the stream over whether or not init succeeds.
         var code = raw.decoder_init_stream(
-            lib[], ptr, user, format.code, channels, sample_rate
+            lib[], ptr, user, format.code(), channels, sample_rate
         )
         if code != MA_SUCCESS:
             raw.decoder_free(lib[], ptr)
@@ -220,8 +221,7 @@ struct Decoder(Movable):
 
         Raises if the decoder has no stream, or `S` is not its type.
         """
-        var user = raw.decoder_stream_user(self._lib[], self._ptr, stream_tag[S]())
-        if user == null_handle():
+        guard case .some(user) = raw.decoder_stream_user(self._lib[], self._ptr, stream_tag[S]()) else:
             raise MaError(MaResult.INVALID_ARGS, "decoder has no stream of the requested type")
         return user.unsafe_bitcast[S]().unsafe_origin_cast[origin_of(self)]()[]
 
@@ -232,7 +232,7 @@ struct Decoder(Movable):
         return raw.decoder_output_sample_rate(self._lib[], self._ptr)
 
     def format(self) -> SampleFormat:
-        return SampleFormat(raw.decoder_output_format(self._lib[], self._ptr))
+        return SampleFormat.from_code(raw.decoder_output_format(self._lib[], self._ptr))
 
     def length_in_frames(self) raises MaError -> UInt64:
         var c = raw.decoder_get_length_in_pcm_frames(self._lib[], self._ptr)
@@ -276,8 +276,7 @@ struct Decoder(Movable):
         return c.value
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.decoder_free(self._lib[], self._ptr)
+        raw.decoder_free(self._lib[], self._ptr)
         # Fields not named above are dropped before the body runs; release the
         # keep-alive references only after the handle is freed.
         _ = self._memory^

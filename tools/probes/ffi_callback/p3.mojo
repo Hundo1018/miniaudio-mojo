@@ -1,13 +1,14 @@
 from std.ffi import OwnedDLHandle
+from std.memory import OpaquePointer
 
 trait Source:
-    def read(mut self, buf: OpaquePointer[MutUntrackedOrigin], n: Int) -> Int: ...
+    def read(mut self, buf: OpaquePointer[MutUnsafeUntrackedOrigin], n: Int) -> Int: ...
 
 struct Counter(Source, Movable):
     var next: UInt8
     def __init__(out self, start: UInt8):
         self.next = start
-    def read(mut self, buf: OpaquePointer[MutUntrackedOrigin], n: Int) -> Int:
+    def read(mut self, buf: OpaquePointer[MutUnsafeUntrackedOrigin], n: Int) -> Int:
         var p = buf.unsafe_bitcast[UInt8]()
         for i in range(n):
             p[unsafe_offset=i] = self.next
@@ -18,21 +19,21 @@ struct Halver(Source, Movable):
     var calls: Int
     def __init__(out self):
         self.calls = 0
-    def read(mut self, buf: OpaquePointer[MutUntrackedOrigin], n: Int) -> Int:
+    def read(mut self, buf: OpaquePointer[MutUnsafeUntrackedOrigin], n: Int) -> Int:
         self.calls += 1
         var p = buf.unsafe_bitcast[UInt8]()
         for i in range(n // 2):
             p[unsafe_offset=i] = 200
         return n // 2
 
-def tramp[S: Source](user: OpaquePointer[MutUntrackedOrigin], buf: OpaquePointer[MutUntrackedOrigin], n: UInt, got: OpaquePointer[MutUntrackedOrigin]) -> Int32:
+def tramp[S: Source](user: OpaquePointer[MutUnsafeUntrackedOrigin], buf: OpaquePointer[MutUnsafeUntrackedOrigin], n: UInt, got: OpaquePointer[MutUnsafeUntrackedOrigin]) -> Int32:
     var s = user.unsafe_bitcast[S]()
     got.unsafe_bitcast[UInt]()[unsafe_offset=0] = UInt(s[].read(buf, Int(n)))
     return 0
 
 def register[S: Source](lib: OwnedDLHandle, mut src: S):
     var user = Pointer(to=src).unsafe_bitcast[NoneType]()
-    lib.call["store", NoneType](tramp[S], OpaquePointer[MutUntrackedOrigin](unsafe_from_address=Int(user)))
+    lib.call["store", NoneType](tramp[S], OpaquePointer[MutUnsafeUntrackedOrigin](unsafe_from_address=Int(user)))
 
 def pull(lib: OwnedDLHandle, mut buf: List[UInt8], on_thread: Bool) -> String:
     var got: List[UInt] = [0]

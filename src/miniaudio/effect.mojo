@@ -15,9 +15,10 @@ call interpolates across the whole block rather than the configured smoothing
 time and can overshoot the target. The following call is settled and exact.
 """
 
+from miniaudio._cptr import Handle
 from std.memory import ArcPointer
 
-from miniaudio._lib import MaLib, null_handle
+from miniaudio._lib import MaLib
 from miniaudio.result import MaResult, MaError, MA_SUCCESS
 import miniaudio._ffi.effect_raw as raw
 
@@ -45,13 +46,13 @@ struct Delay(Movable):
     """
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: OpaquePointer[MutUntrackedOrigin],
+        ptr: Handle,
         channels: UInt32,
     ):
         self._lib = lib^
@@ -68,8 +69,7 @@ struct Delay(Movable):
         decay: Float32 = 0.0,
     ) raises MaError -> Self:
         """decay must be in [0, 1]; channels and delay_in_frames must be > 0."""
-        var ptr = raw.delay_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.delay_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "delay_alloc failed (out of memory)")
         var code = raw.delay_init(lib[], ptr, channels, sample_rate, delay_in_frames, decay)
         if code != MA_SUCCESS:
@@ -121,21 +121,20 @@ struct Delay(Movable):
         return rc.value
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.delay_free(self._lib[], self._ptr)
+        raw.delay_free(self._lib[], self._ptr)
 
 
 struct Gainer(Movable):
     """Smoothed per-channel gain (RAII over ma_gainer). f32 only."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: OpaquePointer[MutUntrackedOrigin],
+        ptr: Handle,
         channels: UInt32,
     ):
         self._lib = lib^
@@ -151,8 +150,7 @@ struct Gainer(Movable):
         preallocated: Bool = False,
     ) raises MaError -> Self:
         """preallocated=True takes the get_heap_size + init_preallocated path."""
-        var ptr = raw.gainer_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.gainer_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "gainer_alloc failed (out of memory)")
         var code: MaResult
         if preallocated:
@@ -207,8 +205,7 @@ struct Gainer(Movable):
         return rc.value
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.gainer_free(self._lib[], self._ptr)
+        raw.gainer_free(self._lib[], self._ptr)
 
 
 struct Panner(Movable):
@@ -220,13 +217,13 @@ struct Panner(Movable):
     """
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: OpaquePointer[MutUntrackedOrigin],
+        ptr: Handle,
         channels: UInt32,
     ):
         self._lib = lib^
@@ -241,8 +238,7 @@ struct Panner(Movable):
         mode: Int = PanModeBalance,
         pan: Float32 = 0.0,
     ) raises MaError -> Self:
-        var ptr = raw.panner_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.panner_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "panner_alloc failed (out of memory)")
         var code = raw.panner_init(lib[], ptr, _FORMAT_F32, channels, mode, pan)
         if code != MA_SUCCESS:
@@ -282,21 +278,20 @@ struct Panner(Movable):
         return rc.value
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.panner_free(self._lib[], self._ptr)
+        raw.panner_free(self._lib[], self._ptr)
 
 
 struct Fader(Movable):
     """Linear volume ramp (RAII over ma_fader). f32 only."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: OpaquePointer[MutUntrackedOrigin],
+        ptr: Handle,
         channels: UInt32,
     ):
         self._lib = lib^
@@ -307,8 +302,7 @@ struct Fader(Movable):
     def create(
         lib: ArcPointer[MaLib], *, channels: UInt32, sample_rate: UInt32
     ) raises MaError -> Self:
-        var ptr = raw.fader_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.fader_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "fader_alloc failed (out of memory)")
         var code = raw.fader_init(lib[], ptr, _FORMAT_F32, channels, sample_rate)
         if code != MA_SUCCESS:
@@ -373,5 +367,4 @@ struct Fader(Movable):
         return rc.sample_rate
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.fader_free(self._lib[], self._ptr)
+        raw.fader_free(self._lib[], self._ptr)

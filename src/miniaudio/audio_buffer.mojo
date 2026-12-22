@@ -20,9 +20,10 @@ raising. `map_read` goes through miniaudio's map/unmap pair instead of the
 read path; reaching the end there is likewise a success, not an error.
 """
 
+from miniaudio._cptr import Handle
 from std.memory import ArcPointer
 
-from miniaudio._lib import MaLib, null_handle
+from miniaudio._lib import MaLib
 from miniaudio.decoder import SampleFormat, SAMPLE_FORMAT_F32
 from miniaudio.result import MaResult, MaError, MA_SUCCESS, MA_AT_END
 import miniaudio._ffi.audio_buffer_raw as raw
@@ -43,13 +44,13 @@ struct AudioBufferRef(Movable):
     """Non-owning view over PCM frames (RAII). Uninits on drop."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: OpaquePointer[MutUntrackedOrigin],
+        ptr: Handle,
         channels: UInt32,
     ):
         self._lib = lib^
@@ -65,11 +66,10 @@ struct AudioBufferRef(Movable):
         format: SampleFormat = SAMPLE_FORMAT_F32,
     ) raises MaError -> Self:
         """View `frames` (interleaved) as `channels`-channel audio."""
-        var ptr = raw.audio_buffer_ref_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.audio_buffer_ref_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "audio_buffer_ref_alloc failed (out of memory)")
         var code = raw.audio_buffer_ref_init(
-            lib[], ptr, format.code, channels, frames, _frame_count(frames, channels)
+            lib[], ptr, format.code(), channels, frames, _frame_count(frames, channels)
         )
         if code != MA_SUCCESS:
             raw.audio_buffer_ref_free(lib[], ptr)
@@ -144,21 +144,20 @@ struct AudioBufferRef(Movable):
         return rc.value
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.audio_buffer_ref_free(self._lib[], self._ptr)
+        raw.audio_buffer_ref_free(self._lib[], self._ptr)
 
 
 struct AudioBuffer(Movable):
     """Owning in-memory PCM buffer (RAII). Uninits on drop."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: OpaquePointer[MutUntrackedOrigin],
+        ptr: Handle,
         channels: UInt32,
     ):
         self._lib = lib^
@@ -168,7 +167,7 @@ struct AudioBuffer(Movable):
     @staticmethod
     def _finish(
         lib: ArcPointer[MaLib],
-        ptr: OpaquePointer[MutUntrackedOrigin],
+        ptr: Handle,
         channels: UInt32,
         code: MaResult,
         action: String,
@@ -179,9 +178,8 @@ struct AudioBuffer(Movable):
         return Self(lib.copy(), ptr, channels)
 
     @staticmethod
-    def _new_handle(lib: ArcPointer[MaLib]) raises MaError -> OpaquePointer[MutUntrackedOrigin]:
-        var ptr = raw.audio_buffer_alloc(lib[])
-        if ptr == null_handle():
+    def _new_handle(lib: ArcPointer[MaLib]) raises MaError -> Handle:
+        guard case .some(ptr) = raw.audio_buffer_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "audio_buffer_alloc failed (out of memory)")
         return ptr
 
@@ -196,7 +194,7 @@ struct AudioBuffer(Movable):
         """Non-copying init — the shim keeps the frames alive for miniaudio."""
         var ptr = Self._new_handle(lib)
         var code = raw.audio_buffer_init(
-            lib[], ptr, format.code, channels, frames, _frame_count(frames, channels)
+            lib[], ptr, format.code(), channels, frames, _frame_count(frames, channels)
         )
         return Self._finish(lib, ptr, channels, code, "audio buffer init failed")
 
@@ -211,7 +209,7 @@ struct AudioBuffer(Movable):
         """Copying init — miniaudio allocates and owns its own copy of the frames."""
         var ptr = Self._new_handle(lib)
         var code = raw.audio_buffer_init_copy(
-            lib[], ptr, format.code, channels, frames, _frame_count(frames, channels)
+            lib[], ptr, format.code(), channels, frames, _frame_count(frames, channels)
         )
         return Self._finish(lib, ptr, channels, code, "audio buffer init_copy failed")
 
@@ -226,7 +224,7 @@ struct AudioBuffer(Movable):
         """A zero-filled buffer of frame_count frames."""
         var ptr = Self._new_handle(lib)
         var code = raw.audio_buffer_init_copy_silent(
-            lib[], ptr, format.code, channels, frame_count
+            lib[], ptr, format.code(), channels, frame_count
         )
         return Self._finish(lib, ptr, channels, code, "audio buffer init_copy failed")
 
@@ -246,7 +244,7 @@ struct AudioBuffer(Movable):
         """
         var ptr = Self._new_handle(lib)
         var code = raw.audio_buffer_alloc_and_init(
-            lib[], ptr, format.code, channels, frames, _frame_count(frames, channels)
+            lib[], ptr, format.code(), channels, frames, _frame_count(frames, channels)
         )
         return Self._finish(
             lib, ptr, channels, code, "audio buffer alloc_and_init failed"
@@ -311,5 +309,4 @@ struct AudioBuffer(Movable):
             raise self._lib[].error("audio buffer uninit failed", code)
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.audio_buffer_free(self._lib[], self._ptr)
+        raw.audio_buffer_free(self._lib[], self._ptr)

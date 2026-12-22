@@ -5,9 +5,10 @@ exercised (positive and negative). ma_panner has no uninit upstream; the shim's
 uninit only clears its own initialised flag.
 """
 
+from miniaudio._cptr import NULL
 from std.testing import assert_equal, assert_true, TestSuite
 
-from miniaudio._lib import MaLib, null_handle
+from miniaudio._lib import MaLib
 from miniaudio.result import MA_SUCCESS, MA_INVALID_ARGS
 import miniaudio._ffi.effect_raw as raw
 
@@ -28,7 +29,7 @@ def _ones(n: Int) -> List[Float32]:
 def test_init_defaults_and_round_trip() raises:
     var lib = _lib()
     var h = raw.panner_alloc(lib)
-    assert_true(h != null_handle())
+    assert_true(Bool(h))
     assert_equal(raw.panner_init(lib, h, FMT_F32, 2, raw.PAN_MODE_BALANCE, 0.0), MA_SUCCESS)
     var m = raw.panner_get_mode(lib, h)
     assert_equal(m.result, MA_SUCCESS)
@@ -88,7 +89,7 @@ def test_invalid_mode_rejected() raises:
 
 def test_null_and_uninit_ops_invalid_args() raises:
     var lib = _lib()
-    var n = null_handle()
+    var n = NULL
     var src = _ones(4)
     var dst = List[Float32]()
     dst.resize(4, Float32(0))

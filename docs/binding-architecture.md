@@ -37,11 +37,11 @@ Layer 0  Vendored miniaudio      vendor/miniaudio/*  (unchanged)
 - This is the layer the contract tests target directly (positive + negative).
 
 ### Layer 3 — API contract (`decoder.mojo` etc.)
-- RAII types own the handle and clean up in `__del__`; no manual `close`.
+- RAII types own the handle and clean up in `__deinit__`; no manual `close`.
 - The loaded library is shared via `ArcPointer[MaLib]`; **no `bridge` argument**
   is threaded through methods.
 - Every raising function is `raises MaError`. `MaError.result` is the `MaResult`
-  (`ma_result` as an `EnumLike`, all values, so `match e.result: case .AT_END:`);
+  (`ma_result`, all values, open to codes it does not declare, so `match e.result: case .AT_END:`);
   the message is `MaLib.error(action, result)`: `<action>: MA_X - <description> (<code>)`.
   Wrapper-side checks use the code miniaudio would have used: bad input
   `INVALID_ARGS`, wrong state `INVALID_OPERATION`, failed alloc `OUT_OF_MEMORY`.
@@ -56,9 +56,14 @@ Layer 0  Vendored miniaudio      vendor/miniaudio/*  (unchanged)
 - Tests use `std.testing` (`assert_*`, `assert_raises`,
   `TestSuite.discover_tests[__functions_in_module()]().run()`); the removed
   `mojo test` CLI is not used.
-- Null/opaque handles: `OpaquePointer[MutUntrackedOrigin]`; the null sentinel is
-  `unsafe_from_address=Int(0)` (a runtime `Int`, since the pinned nightly
-  rejects a literal `0` as non-nullable).
+- C pointers (`_cptr.mojo`): a `T*` that may be NULL is `CPtr[T]` / `COpaquePtr`
+  (`Optional[Pointer]`, same size and C ABI). Raw functions take and return those;
+  the API layer unwraps once with `guard case .some(ptr) = raw.x_alloc(...) else:`
+  and keeps a non-null `Handle`. As a direct `lib.call[...]` argument write `NULL`:
+  a bare `None` has no bytes, and `call` rejects it at compile time.
+- C enums are Mojo `enum`s with `code()` and `from_code()` (the layout of `enum` is
+  not a stable ABI, so it never crosses to C). `check-enum-values` compares both
+  with miniaudio.h.
 - Borrowed pointers (`ma_engine_get_node_graph/endpoint/log/device/resource_manager`,
   `ma_sound_get_data_source`): a function that hands back a pointer into an object
   someone else owns is bound as a *view* -- another handle of the owning family's

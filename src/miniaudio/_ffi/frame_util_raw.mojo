@@ -18,6 +18,7 @@ The shim cannot see how long these lists are, so sizing them to match the count
 arguments is the caller's job; frame_util.mojo does it.
 """
 
+from miniaudio._cptr import nullable
 from miniaudio._lib import MaLib
 from miniaudio.result import MaResult
 
@@ -45,9 +46,9 @@ def interleave_pcm_frames(
             Int32(format),
             channels,
             frame_count,
-            planes.unsafe_ptr(),
+            nullable(planes.unsafe_ptr()),
             channel_stride_in_bytes,
-            interleaved.unsafe_ptr(),
+            nullable(interleaved.unsafe_ptr()),
         )
     )
 
@@ -67,8 +68,8 @@ def deinterleave_pcm_frames(
             Int32(format),
             channels,
             frame_count,
-            interleaved.unsafe_ptr(),
-            planes.unsafe_ptr(),
+            nullable(interleaved.unsafe_ptr()),
+            nullable(planes.unsafe_ptr()),
             channel_stride_in_bytes,
         )
     )
@@ -84,7 +85,7 @@ def silence_pcm_frames(
     """Zero the frames; u8 is unsigned, so its silence is 128 instead."""
     return MaResult(
         lib.call["ma_shim_silence_pcm_frames", Int32](
-            frames.unsafe_ptr(), frame_count, Int32(format), channels
+            nullable(frames.unsafe_ptr()), frame_count, Int32(format), channels
         )
     )
 
@@ -100,8 +101,8 @@ def offset_pcm_frames_ptr(
     var holder = [Int(0)]
     var code = MaResult(
         lib.call["ma_shim_offset_pcm_frames_ptr", Int32](
-            frames.unsafe_ptr(), offset_in_frames, Int32(format), channels,
-            holder.unsafe_ptr(),
+            nullable(frames.unsafe_ptr()), offset_in_frames, Int32(format), channels,
+            nullable(holder.unsafe_ptr()),
         )
     )
     return MaAddress(code, holder[0])
@@ -118,8 +119,8 @@ def offset_pcm_frames_const_ptr(
     var holder = [Int(0)]
     var code = MaResult(
         lib.call["ma_shim_offset_pcm_frames_const_ptr", Int32](
-            frames.unsafe_ptr(), offset_in_frames, Int32(format), channels,
-            holder.unsafe_ptr(),
+            nullable(frames.unsafe_ptr()), offset_in_frames, Int32(format), channels,
+            nullable(holder.unsafe_ptr()),
         )
     )
     return MaAddress(code, holder[0])
@@ -136,6 +137,6 @@ def debug_fill_pcm_frames_with_sine_wave(
     """Fill with a full-scale 400 Hz sine, in `format`."""
     return MaResult(
         lib.call["ma_shim_debug_fill_pcm_frames_with_sine_wave", Int32](
-            frames.unsafe_ptr(), frame_count, Int32(format), channels, sample_rate
+            nullable(frames.unsafe_ptr()), frame_count, Int32(format), channels, sample_rate
         )
     )

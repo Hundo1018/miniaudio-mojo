@@ -16,6 +16,7 @@ Frames are f32 here, matching the format the tests use; the shim takes a
 ma_format code and is format-agnostic.
 """
 
+from miniaudio._cptr import COpaquePtr, nullable
 from miniaudio._lib import MaLib
 from miniaudio.result import MaResult
 from miniaudio._ffi.decoder_raw import MaCount
@@ -24,11 +25,11 @@ from miniaudio._ffi.device_raw import MaUInt
 # ---- ma_biquad — raw biquad, configured by its six coefficients ----
 
 
-def biquad_alloc(lib: MaLib) -> OpaquePointer[MutUntrackedOrigin]:
-    return lib.call["ma_shim_biquad_alloc", OpaquePointer[MutUntrackedOrigin]]()
+def biquad_alloc(lib: MaLib) -> COpaquePtr:
+    return lib.call["ma_shim_biquad_alloc", COpaquePtr]()
 
 
-def biquad_free(lib: MaLib, f: OpaquePointer[MutUntrackedOrigin]):
+def biquad_free(lib: MaLib, f: COpaquePtr):
     lib.call["ma_shim_biquad_free", NoneType](f)
 
 
@@ -47,7 +48,7 @@ def biquad_get_heap_size(
     var holder = [UInt64(0)]
     var code = MaResult(
         lib.call["ma_shim_biquad_get_heap_size", Int32](
-            Int32(format), channels, b0, b1, b2, a0, a1, a2, holder.unsafe_ptr()
+            Int32(format), channels, b0, b1, b2, a0, a1, a2, nullable(holder.unsafe_ptr())
         )
     )
     return MaCount(code, holder[0])
@@ -55,7 +56,7 @@ def biquad_get_heap_size(
 
 def biquad_init(
     lib: MaLib,
-    f: OpaquePointer[MutUntrackedOrigin],
+    f: COpaquePtr,
     format: Int,
     channels: UInt32,
     b0: Float64,
@@ -70,7 +71,7 @@ def biquad_init(
 
 def biquad_init_preallocated(
     lib: MaLib,
-    f: OpaquePointer[MutUntrackedOrigin],
+    f: COpaquePtr,
     format: Int,
     channels: UInt32,
     b0: Float64,
@@ -88,7 +89,7 @@ def biquad_init_preallocated(
 
 def biquad_reinit(
     lib: MaLib,
-    f: OpaquePointer[MutUntrackedOrigin],
+    f: COpaquePtr,
     format: Int,
     channels: UInt32,
     b0: Float64,
@@ -102,13 +103,13 @@ def biquad_reinit(
     return MaResult(lib.call["ma_shim_biquad_reinit", Int32](f, Int32(format), channels, b0, b1, b2, a0, a1, a2))
 
 
-def biquad_uninit(lib: MaLib, f: OpaquePointer[MutUntrackedOrigin]) -> MaResult:
+def biquad_uninit(lib: MaLib, f: COpaquePtr) -> MaResult:
     return MaResult(lib.call["ma_shim_biquad_uninit", Int32](f))
 
 
 def biquad_process(
     lib: MaLib,
-    f: OpaquePointer[MutUntrackedOrigin],
+    f: COpaquePtr,
     mut dst: List[Float32],
     src: List[Float32],
     frame_count: UInt64,
@@ -116,31 +117,31 @@ def biquad_process(
     """Filters frame_count frames out-of-place; the frame count is unchanged."""
     return MaResult(
         lib.call["ma_shim_biquad_process", Int32](
-            f, dst.unsafe_ptr(), src.unsafe_ptr(), frame_count
+            f, nullable(dst.unsafe_ptr()), nullable(src.unsafe_ptr()), frame_count
         )
     )
 
 
-def biquad_get_latency(lib: MaLib, f: OpaquePointer[MutUntrackedOrigin]) -> MaUInt:
+def biquad_get_latency(lib: MaLib, f: COpaquePtr) -> MaUInt:
     var holder = [UInt32(0)]
     var code = MaResult(
-        lib.call["ma_shim_biquad_get_latency", Int32](f, holder.unsafe_ptr())
+        lib.call["ma_shim_biquad_get_latency", Int32](f, nullable(holder.unsafe_ptr()))
     )
     return MaUInt(code, holder[0])
 
 
-def biquad_clear_cache(lib: MaLib, f: OpaquePointer[MutUntrackedOrigin]) -> MaResult:
+def biquad_clear_cache(lib: MaLib, f: COpaquePtr) -> MaResult:
     """Drop the filter memory, leaving the tuning in place."""
     return MaResult(lib.call["ma_shim_biquad_clear_cache", Int32](f))
 
 # ---- ma_lpf1 — first-order low-pass building block ----
 
 
-def lpf1_alloc(lib: MaLib) -> OpaquePointer[MutUntrackedOrigin]:
-    return lib.call["ma_shim_lpf1_alloc", OpaquePointer[MutUntrackedOrigin]]()
+def lpf1_alloc(lib: MaLib) -> COpaquePtr:
+    return lib.call["ma_shim_lpf1_alloc", COpaquePtr]()
 
 
-def lpf1_free(lib: MaLib, f: OpaquePointer[MutUntrackedOrigin]):
+def lpf1_free(lib: MaLib, f: COpaquePtr):
     lib.call["ma_shim_lpf1_free", NoneType](f)
 
 
@@ -155,7 +156,7 @@ def lpf1_get_heap_size(
     var holder = [UInt64(0)]
     var code = MaResult(
         lib.call["ma_shim_lpf1_get_heap_size", Int32](
-            Int32(format), channels, sample_rate, cutoff, holder.unsafe_ptr()
+            Int32(format), channels, sample_rate, cutoff, nullable(holder.unsafe_ptr())
         )
     )
     return MaCount(code, holder[0])
@@ -163,7 +164,7 @@ def lpf1_get_heap_size(
 
 def lpf1_init(
     lib: MaLib,
-    f: OpaquePointer[MutUntrackedOrigin],
+    f: COpaquePtr,
     format: Int,
     channels: UInt32,
     sample_rate: UInt32,
@@ -174,7 +175,7 @@ def lpf1_init(
 
 def lpf1_init_preallocated(
     lib: MaLib,
-    f: OpaquePointer[MutUntrackedOrigin],
+    f: COpaquePtr,
     format: Int,
     channels: UInt32,
     sample_rate: UInt32,
@@ -188,7 +189,7 @@ def lpf1_init_preallocated(
 
 def lpf1_reinit(
     lib: MaLib,
-    f: OpaquePointer[MutUntrackedOrigin],
+    f: COpaquePtr,
     format: Int,
     channels: UInt32,
     sample_rate: UInt32,
@@ -198,13 +199,13 @@ def lpf1_reinit(
     return MaResult(lib.call["ma_shim_lpf1_reinit", Int32](f, Int32(format), channels, sample_rate, cutoff))
 
 
-def lpf1_uninit(lib: MaLib, f: OpaquePointer[MutUntrackedOrigin]) -> MaResult:
+def lpf1_uninit(lib: MaLib, f: COpaquePtr) -> MaResult:
     return MaResult(lib.call["ma_shim_lpf1_uninit", Int32](f))
 
 
 def lpf1_process(
     lib: MaLib,
-    f: OpaquePointer[MutUntrackedOrigin],
+    f: COpaquePtr,
     mut dst: List[Float32],
     src: List[Float32],
     frame_count: UInt64,
@@ -212,31 +213,31 @@ def lpf1_process(
     """Filters frame_count frames out-of-place; the frame count is unchanged."""
     return MaResult(
         lib.call["ma_shim_lpf1_process", Int32](
-            f, dst.unsafe_ptr(), src.unsafe_ptr(), frame_count
+            f, nullable(dst.unsafe_ptr()), nullable(src.unsafe_ptr()), frame_count
         )
     )
 
 
-def lpf1_get_latency(lib: MaLib, f: OpaquePointer[MutUntrackedOrigin]) -> MaUInt:
+def lpf1_get_latency(lib: MaLib, f: COpaquePtr) -> MaUInt:
     var holder = [UInt32(0)]
     var code = MaResult(
-        lib.call["ma_shim_lpf1_get_latency", Int32](f, holder.unsafe_ptr())
+        lib.call["ma_shim_lpf1_get_latency", Int32](f, nullable(holder.unsafe_ptr()))
     )
     return MaUInt(code, holder[0])
 
 
-def lpf1_clear_cache(lib: MaLib, f: OpaquePointer[MutUntrackedOrigin]) -> MaResult:
+def lpf1_clear_cache(lib: MaLib, f: COpaquePtr) -> MaResult:
     """Drop the filter memory, leaving the tuning in place."""
     return MaResult(lib.call["ma_shim_lpf1_clear_cache", Int32](f))
 
 # ---- ma_hpf1 — first-order high-pass building block ----
 
 
-def hpf1_alloc(lib: MaLib) -> OpaquePointer[MutUntrackedOrigin]:
-    return lib.call["ma_shim_hpf1_alloc", OpaquePointer[MutUntrackedOrigin]]()
+def hpf1_alloc(lib: MaLib) -> COpaquePtr:
+    return lib.call["ma_shim_hpf1_alloc", COpaquePtr]()
 
 
-def hpf1_free(lib: MaLib, f: OpaquePointer[MutUntrackedOrigin]):
+def hpf1_free(lib: MaLib, f: COpaquePtr):
     lib.call["ma_shim_hpf1_free", NoneType](f)
 
 
@@ -251,7 +252,7 @@ def hpf1_get_heap_size(
     var holder = [UInt64(0)]
     var code = MaResult(
         lib.call["ma_shim_hpf1_get_heap_size", Int32](
-            Int32(format), channels, sample_rate, cutoff, holder.unsafe_ptr()
+            Int32(format), channels, sample_rate, cutoff, nullable(holder.unsafe_ptr())
         )
     )
     return MaCount(code, holder[0])
@@ -259,7 +260,7 @@ def hpf1_get_heap_size(
 
 def hpf1_init(
     lib: MaLib,
-    f: OpaquePointer[MutUntrackedOrigin],
+    f: COpaquePtr,
     format: Int,
     channels: UInt32,
     sample_rate: UInt32,
@@ -270,7 +271,7 @@ def hpf1_init(
 
 def hpf1_init_preallocated(
     lib: MaLib,
-    f: OpaquePointer[MutUntrackedOrigin],
+    f: COpaquePtr,
     format: Int,
     channels: UInt32,
     sample_rate: UInt32,
@@ -284,7 +285,7 @@ def hpf1_init_preallocated(
 
 def hpf1_reinit(
     lib: MaLib,
-    f: OpaquePointer[MutUntrackedOrigin],
+    f: COpaquePtr,
     format: Int,
     channels: UInt32,
     sample_rate: UInt32,
@@ -294,13 +295,13 @@ def hpf1_reinit(
     return MaResult(lib.call["ma_shim_hpf1_reinit", Int32](f, Int32(format), channels, sample_rate, cutoff))
 
 
-def hpf1_uninit(lib: MaLib, f: OpaquePointer[MutUntrackedOrigin]) -> MaResult:
+def hpf1_uninit(lib: MaLib, f: COpaquePtr) -> MaResult:
     return MaResult(lib.call["ma_shim_hpf1_uninit", Int32](f))
 
 
 def hpf1_process(
     lib: MaLib,
-    f: OpaquePointer[MutUntrackedOrigin],
+    f: COpaquePtr,
     mut dst: List[Float32],
     src: List[Float32],
     frame_count: UInt64,
@@ -308,26 +309,26 @@ def hpf1_process(
     """Filters frame_count frames out-of-place; the frame count is unchanged."""
     return MaResult(
         lib.call["ma_shim_hpf1_process", Int32](
-            f, dst.unsafe_ptr(), src.unsafe_ptr(), frame_count
+            f, nullable(dst.unsafe_ptr()), nullable(src.unsafe_ptr()), frame_count
         )
     )
 
 
-def hpf1_get_latency(lib: MaLib, f: OpaquePointer[MutUntrackedOrigin]) -> MaUInt:
+def hpf1_get_latency(lib: MaLib, f: COpaquePtr) -> MaUInt:
     var holder = [UInt32(0)]
     var code = MaResult(
-        lib.call["ma_shim_hpf1_get_latency", Int32](f, holder.unsafe_ptr())
+        lib.call["ma_shim_hpf1_get_latency", Int32](f, nullable(holder.unsafe_ptr()))
     )
     return MaUInt(code, holder[0])
 
 # ---- ma_lpf2 — second-order low-pass building block ----
 
 
-def lpf2_alloc(lib: MaLib) -> OpaquePointer[MutUntrackedOrigin]:
-    return lib.call["ma_shim_lpf2_alloc", OpaquePointer[MutUntrackedOrigin]]()
+def lpf2_alloc(lib: MaLib) -> COpaquePtr:
+    return lib.call["ma_shim_lpf2_alloc", COpaquePtr]()
 
 
-def lpf2_free(lib: MaLib, f: OpaquePointer[MutUntrackedOrigin]):
+def lpf2_free(lib: MaLib, f: COpaquePtr):
     lib.call["ma_shim_lpf2_free", NoneType](f)
 
 
@@ -343,7 +344,7 @@ def lpf2_get_heap_size(
     var holder = [UInt64(0)]
     var code = MaResult(
         lib.call["ma_shim_lpf2_get_heap_size", Int32](
-            Int32(format), channels, sample_rate, cutoff, q, holder.unsafe_ptr()
+            Int32(format), channels, sample_rate, cutoff, q, nullable(holder.unsafe_ptr())
         )
     )
     return MaCount(code, holder[0])
@@ -351,7 +352,7 @@ def lpf2_get_heap_size(
 
 def lpf2_init(
     lib: MaLib,
-    f: OpaquePointer[MutUntrackedOrigin],
+    f: COpaquePtr,
     format: Int,
     channels: UInt32,
     sample_rate: UInt32,
@@ -363,7 +364,7 @@ def lpf2_init(
 
 def lpf2_init_preallocated(
     lib: MaLib,
-    f: OpaquePointer[MutUntrackedOrigin],
+    f: COpaquePtr,
     format: Int,
     channels: UInt32,
     sample_rate: UInt32,
@@ -378,7 +379,7 @@ def lpf2_init_preallocated(
 
 def lpf2_reinit(
     lib: MaLib,
-    f: OpaquePointer[MutUntrackedOrigin],
+    f: COpaquePtr,
     format: Int,
     channels: UInt32,
     sample_rate: UInt32,
@@ -389,13 +390,13 @@ def lpf2_reinit(
     return MaResult(lib.call["ma_shim_lpf2_reinit", Int32](f, Int32(format), channels, sample_rate, cutoff, q))
 
 
-def lpf2_uninit(lib: MaLib, f: OpaquePointer[MutUntrackedOrigin]) -> MaResult:
+def lpf2_uninit(lib: MaLib, f: COpaquePtr) -> MaResult:
     return MaResult(lib.call["ma_shim_lpf2_uninit", Int32](f))
 
 
 def lpf2_process(
     lib: MaLib,
-    f: OpaquePointer[MutUntrackedOrigin],
+    f: COpaquePtr,
     mut dst: List[Float32],
     src: List[Float32],
     frame_count: UInt64,
@@ -403,31 +404,31 @@ def lpf2_process(
     """Filters frame_count frames out-of-place; the frame count is unchanged."""
     return MaResult(
         lib.call["ma_shim_lpf2_process", Int32](
-            f, dst.unsafe_ptr(), src.unsafe_ptr(), frame_count
+            f, nullable(dst.unsafe_ptr()), nullable(src.unsafe_ptr()), frame_count
         )
     )
 
 
-def lpf2_get_latency(lib: MaLib, f: OpaquePointer[MutUntrackedOrigin]) -> MaUInt:
+def lpf2_get_latency(lib: MaLib, f: COpaquePtr) -> MaUInt:
     var holder = [UInt32(0)]
     var code = MaResult(
-        lib.call["ma_shim_lpf2_get_latency", Int32](f, holder.unsafe_ptr())
+        lib.call["ma_shim_lpf2_get_latency", Int32](f, nullable(holder.unsafe_ptr()))
     )
     return MaUInt(code, holder[0])
 
 
-def lpf2_clear_cache(lib: MaLib, f: OpaquePointer[MutUntrackedOrigin]) -> MaResult:
+def lpf2_clear_cache(lib: MaLib, f: COpaquePtr) -> MaResult:
     """Drop the filter memory, leaving the tuning in place."""
     return MaResult(lib.call["ma_shim_lpf2_clear_cache", Int32](f))
 
 # ---- ma_hpf2 — second-order high-pass building block ----
 
 
-def hpf2_alloc(lib: MaLib) -> OpaquePointer[MutUntrackedOrigin]:
-    return lib.call["ma_shim_hpf2_alloc", OpaquePointer[MutUntrackedOrigin]]()
+def hpf2_alloc(lib: MaLib) -> COpaquePtr:
+    return lib.call["ma_shim_hpf2_alloc", COpaquePtr]()
 
 
-def hpf2_free(lib: MaLib, f: OpaquePointer[MutUntrackedOrigin]):
+def hpf2_free(lib: MaLib, f: COpaquePtr):
     lib.call["ma_shim_hpf2_free", NoneType](f)
 
 
@@ -443,7 +444,7 @@ def hpf2_get_heap_size(
     var holder = [UInt64(0)]
     var code = MaResult(
         lib.call["ma_shim_hpf2_get_heap_size", Int32](
-            Int32(format), channels, sample_rate, cutoff, q, holder.unsafe_ptr()
+            Int32(format), channels, sample_rate, cutoff, q, nullable(holder.unsafe_ptr())
         )
     )
     return MaCount(code, holder[0])
@@ -451,7 +452,7 @@ def hpf2_get_heap_size(
 
 def hpf2_init(
     lib: MaLib,
-    f: OpaquePointer[MutUntrackedOrigin],
+    f: COpaquePtr,
     format: Int,
     channels: UInt32,
     sample_rate: UInt32,
@@ -463,7 +464,7 @@ def hpf2_init(
 
 def hpf2_init_preallocated(
     lib: MaLib,
-    f: OpaquePointer[MutUntrackedOrigin],
+    f: COpaquePtr,
     format: Int,
     channels: UInt32,
     sample_rate: UInt32,
@@ -478,7 +479,7 @@ def hpf2_init_preallocated(
 
 def hpf2_reinit(
     lib: MaLib,
-    f: OpaquePointer[MutUntrackedOrigin],
+    f: COpaquePtr,
     format: Int,
     channels: UInt32,
     sample_rate: UInt32,
@@ -489,13 +490,13 @@ def hpf2_reinit(
     return MaResult(lib.call["ma_shim_hpf2_reinit", Int32](f, Int32(format), channels, sample_rate, cutoff, q))
 
 
-def hpf2_uninit(lib: MaLib, f: OpaquePointer[MutUntrackedOrigin]) -> MaResult:
+def hpf2_uninit(lib: MaLib, f: COpaquePtr) -> MaResult:
     return MaResult(lib.call["ma_shim_hpf2_uninit", Int32](f))
 
 
 def hpf2_process(
     lib: MaLib,
-    f: OpaquePointer[MutUntrackedOrigin],
+    f: COpaquePtr,
     mut dst: List[Float32],
     src: List[Float32],
     frame_count: UInt64,
@@ -503,26 +504,26 @@ def hpf2_process(
     """Filters frame_count frames out-of-place; the frame count is unchanged."""
     return MaResult(
         lib.call["ma_shim_hpf2_process", Int32](
-            f, dst.unsafe_ptr(), src.unsafe_ptr(), frame_count
+            f, nullable(dst.unsafe_ptr()), nullable(src.unsafe_ptr()), frame_count
         )
     )
 
 
-def hpf2_get_latency(lib: MaLib, f: OpaquePointer[MutUntrackedOrigin]) -> MaUInt:
+def hpf2_get_latency(lib: MaLib, f: COpaquePtr) -> MaUInt:
     var holder = [UInt32(0)]
     var code = MaResult(
-        lib.call["ma_shim_hpf2_get_latency", Int32](f, holder.unsafe_ptr())
+        lib.call["ma_shim_hpf2_get_latency", Int32](f, nullable(holder.unsafe_ptr()))
     )
     return MaUInt(code, holder[0])
 
 # ---- ma_lpf — compound low-pass: first- and second-order blocks stacked to `order` ----
 
 
-def lpf_alloc(lib: MaLib) -> OpaquePointer[MutUntrackedOrigin]:
-    return lib.call["ma_shim_lpf_alloc", OpaquePointer[MutUntrackedOrigin]]()
+def lpf_alloc(lib: MaLib) -> COpaquePtr:
+    return lib.call["ma_shim_lpf_alloc", COpaquePtr]()
 
 
-def lpf_free(lib: MaLib, f: OpaquePointer[MutUntrackedOrigin]):
+def lpf_free(lib: MaLib, f: COpaquePtr):
     lib.call["ma_shim_lpf_free", NoneType](f)
 
 
@@ -538,7 +539,7 @@ def lpf_get_heap_size(
     var holder = [UInt64(0)]
     var code = MaResult(
         lib.call["ma_shim_lpf_get_heap_size", Int32](
-            Int32(format), channels, sample_rate, cutoff, order, holder.unsafe_ptr()
+            Int32(format), channels, sample_rate, cutoff, order, nullable(holder.unsafe_ptr())
         )
     )
     return MaCount(code, holder[0])
@@ -546,7 +547,7 @@ def lpf_get_heap_size(
 
 def lpf_init(
     lib: MaLib,
-    f: OpaquePointer[MutUntrackedOrigin],
+    f: COpaquePtr,
     format: Int,
     channels: UInt32,
     sample_rate: UInt32,
@@ -558,7 +559,7 @@ def lpf_init(
 
 def lpf_init_preallocated(
     lib: MaLib,
-    f: OpaquePointer[MutUntrackedOrigin],
+    f: COpaquePtr,
     format: Int,
     channels: UInt32,
     sample_rate: UInt32,
@@ -573,7 +574,7 @@ def lpf_init_preallocated(
 
 def lpf_reinit(
     lib: MaLib,
-    f: OpaquePointer[MutUntrackedOrigin],
+    f: COpaquePtr,
     format: Int,
     channels: UInt32,
     sample_rate: UInt32,
@@ -584,13 +585,13 @@ def lpf_reinit(
     return MaResult(lib.call["ma_shim_lpf_reinit", Int32](f, Int32(format), channels, sample_rate, cutoff, order))
 
 
-def lpf_uninit(lib: MaLib, f: OpaquePointer[MutUntrackedOrigin]) -> MaResult:
+def lpf_uninit(lib: MaLib, f: COpaquePtr) -> MaResult:
     return MaResult(lib.call["ma_shim_lpf_uninit", Int32](f))
 
 
 def lpf_process(
     lib: MaLib,
-    f: OpaquePointer[MutUntrackedOrigin],
+    f: COpaquePtr,
     mut dst: List[Float32],
     src: List[Float32],
     frame_count: UInt64,
@@ -598,31 +599,31 @@ def lpf_process(
     """Filters frame_count frames out-of-place; the frame count is unchanged."""
     return MaResult(
         lib.call["ma_shim_lpf_process", Int32](
-            f, dst.unsafe_ptr(), src.unsafe_ptr(), frame_count
+            f, nullable(dst.unsafe_ptr()), nullable(src.unsafe_ptr()), frame_count
         )
     )
 
 
-def lpf_get_latency(lib: MaLib, f: OpaquePointer[MutUntrackedOrigin]) -> MaUInt:
+def lpf_get_latency(lib: MaLib, f: COpaquePtr) -> MaUInt:
     var holder = [UInt32(0)]
     var code = MaResult(
-        lib.call["ma_shim_lpf_get_latency", Int32](f, holder.unsafe_ptr())
+        lib.call["ma_shim_lpf_get_latency", Int32](f, nullable(holder.unsafe_ptr()))
     )
     return MaUInt(code, holder[0])
 
 
-def lpf_clear_cache(lib: MaLib, f: OpaquePointer[MutUntrackedOrigin]) -> MaResult:
+def lpf_clear_cache(lib: MaLib, f: COpaquePtr) -> MaResult:
     """Drop the filter memory, leaving the tuning in place."""
     return MaResult(lib.call["ma_shim_lpf_clear_cache", Int32](f))
 
 # ---- ma_hpf — compound high-pass: first- and second-order blocks stacked to `order` ----
 
 
-def hpf_alloc(lib: MaLib) -> OpaquePointer[MutUntrackedOrigin]:
-    return lib.call["ma_shim_hpf_alloc", OpaquePointer[MutUntrackedOrigin]]()
+def hpf_alloc(lib: MaLib) -> COpaquePtr:
+    return lib.call["ma_shim_hpf_alloc", COpaquePtr]()
 
 
-def hpf_free(lib: MaLib, f: OpaquePointer[MutUntrackedOrigin]):
+def hpf_free(lib: MaLib, f: COpaquePtr):
     lib.call["ma_shim_hpf_free", NoneType](f)
 
 
@@ -638,7 +639,7 @@ def hpf_get_heap_size(
     var holder = [UInt64(0)]
     var code = MaResult(
         lib.call["ma_shim_hpf_get_heap_size", Int32](
-            Int32(format), channels, sample_rate, cutoff, order, holder.unsafe_ptr()
+            Int32(format), channels, sample_rate, cutoff, order, nullable(holder.unsafe_ptr())
         )
     )
     return MaCount(code, holder[0])
@@ -646,7 +647,7 @@ def hpf_get_heap_size(
 
 def hpf_init(
     lib: MaLib,
-    f: OpaquePointer[MutUntrackedOrigin],
+    f: COpaquePtr,
     format: Int,
     channels: UInt32,
     sample_rate: UInt32,
@@ -658,7 +659,7 @@ def hpf_init(
 
 def hpf_init_preallocated(
     lib: MaLib,
-    f: OpaquePointer[MutUntrackedOrigin],
+    f: COpaquePtr,
     format: Int,
     channels: UInt32,
     sample_rate: UInt32,
@@ -673,7 +674,7 @@ def hpf_init_preallocated(
 
 def hpf_reinit(
     lib: MaLib,
-    f: OpaquePointer[MutUntrackedOrigin],
+    f: COpaquePtr,
     format: Int,
     channels: UInt32,
     sample_rate: UInt32,
@@ -684,13 +685,13 @@ def hpf_reinit(
     return MaResult(lib.call["ma_shim_hpf_reinit", Int32](f, Int32(format), channels, sample_rate, cutoff, order))
 
 
-def hpf_uninit(lib: MaLib, f: OpaquePointer[MutUntrackedOrigin]) -> MaResult:
+def hpf_uninit(lib: MaLib, f: COpaquePtr) -> MaResult:
     return MaResult(lib.call["ma_shim_hpf_uninit", Int32](f))
 
 
 def hpf_process(
     lib: MaLib,
-    f: OpaquePointer[MutUntrackedOrigin],
+    f: COpaquePtr,
     mut dst: List[Float32],
     src: List[Float32],
     frame_count: UInt64,
@@ -698,33 +699,33 @@ def hpf_process(
     """Filters frame_count frames out-of-place; the frame count is unchanged."""
     return MaResult(
         lib.call["ma_shim_hpf_process", Int32](
-            f, dst.unsafe_ptr(), src.unsafe_ptr(), frame_count
+            f, nullable(dst.unsafe_ptr()), nullable(src.unsafe_ptr()), frame_count
         )
     )
 
 
-def hpf_get_latency(lib: MaLib, f: OpaquePointer[MutUntrackedOrigin]) -> MaUInt:
+def hpf_get_latency(lib: MaLib, f: COpaquePtr) -> MaUInt:
     var holder = [UInt32(0)]
     var code = MaResult(
-        lib.call["ma_shim_hpf_get_latency", Int32](f, holder.unsafe_ptr())
+        lib.call["ma_shim_hpf_get_latency", Int32](f, nullable(holder.unsafe_ptr()))
     )
     return MaUInt(code, holder[0])
 
 # ---- ma_biquad_node — biquad as a node-graph node ----
 
 
-def biquad_node_alloc(lib: MaLib) -> OpaquePointer[MutUntrackedOrigin]:
-    return lib.call["ma_shim_biquad_node_alloc", OpaquePointer[MutUntrackedOrigin]]()
+def biquad_node_alloc(lib: MaLib) -> COpaquePtr:
+    return lib.call["ma_shim_biquad_node_alloc", COpaquePtr]()
 
 
-def biquad_node_free(lib: MaLib, n: OpaquePointer[MutUntrackedOrigin]):
+def biquad_node_free(lib: MaLib, n: COpaquePtr):
     lib.call["ma_shim_biquad_node_free", NoneType](n)
 
 
 def biquad_node_init(
     lib: MaLib,
-    n: OpaquePointer[MutUntrackedOrigin],
-    engine: OpaquePointer[MutUntrackedOrigin],
+    n: COpaquePtr,
+    engine: COpaquePtr,
     channels: UInt32,
     b0: Float32,
     b1: Float32,
@@ -739,7 +740,7 @@ def biquad_node_init(
 
 def biquad_node_reinit(
     lib: MaLib,
-    n: OpaquePointer[MutUntrackedOrigin],
+    n: COpaquePtr,
     format: Int,
     channels: UInt32,
     b0: Float64,
@@ -753,24 +754,24 @@ def biquad_node_reinit(
     return MaResult(lib.call["ma_shim_biquad_node_reinit", Int32](n, Int32(format), channels, b0, b1, b2, a0, a1, a2))
 
 
-def biquad_node_uninit(lib: MaLib, n: OpaquePointer[MutUntrackedOrigin]) -> MaResult:
+def biquad_node_uninit(lib: MaLib, n: COpaquePtr) -> MaResult:
     return MaResult(lib.call["ma_shim_biquad_node_uninit", Int32](n))
 
 # ---- ma_lpf_node — compound low-pass as a node-graph node ----
 
 
-def lpf_node_alloc(lib: MaLib) -> OpaquePointer[MutUntrackedOrigin]:
-    return lib.call["ma_shim_lpf_node_alloc", OpaquePointer[MutUntrackedOrigin]]()
+def lpf_node_alloc(lib: MaLib) -> COpaquePtr:
+    return lib.call["ma_shim_lpf_node_alloc", COpaquePtr]()
 
 
-def lpf_node_free(lib: MaLib, n: OpaquePointer[MutUntrackedOrigin]):
+def lpf_node_free(lib: MaLib, n: COpaquePtr):
     lib.call["ma_shim_lpf_node_free", NoneType](n)
 
 
 def lpf_node_init(
     lib: MaLib,
-    n: OpaquePointer[MutUntrackedOrigin],
-    engine: OpaquePointer[MutUntrackedOrigin],
+    n: COpaquePtr,
+    engine: COpaquePtr,
     channels: UInt32,
     sample_rate: UInt32,
     cutoff: Float64,
@@ -782,7 +783,7 @@ def lpf_node_init(
 
 def lpf_node_reinit(
     lib: MaLib,
-    n: OpaquePointer[MutUntrackedOrigin],
+    n: COpaquePtr,
     format: Int,
     channels: UInt32,
     sample_rate: UInt32,
@@ -793,24 +794,24 @@ def lpf_node_reinit(
     return MaResult(lib.call["ma_shim_lpf_node_reinit", Int32](n, Int32(format), channels, sample_rate, cutoff, order))
 
 
-def lpf_node_uninit(lib: MaLib, n: OpaquePointer[MutUntrackedOrigin]) -> MaResult:
+def lpf_node_uninit(lib: MaLib, n: COpaquePtr) -> MaResult:
     return MaResult(lib.call["ma_shim_lpf_node_uninit", Int32](n))
 
 # ---- ma_hpf_node — compound high-pass as a node-graph node ----
 
 
-def hpf_node_alloc(lib: MaLib) -> OpaquePointer[MutUntrackedOrigin]:
-    return lib.call["ma_shim_hpf_node_alloc", OpaquePointer[MutUntrackedOrigin]]()
+def hpf_node_alloc(lib: MaLib) -> COpaquePtr:
+    return lib.call["ma_shim_hpf_node_alloc", COpaquePtr]()
 
 
-def hpf_node_free(lib: MaLib, n: OpaquePointer[MutUntrackedOrigin]):
+def hpf_node_free(lib: MaLib, n: COpaquePtr):
     lib.call["ma_shim_hpf_node_free", NoneType](n)
 
 
 def hpf_node_init(
     lib: MaLib,
-    n: OpaquePointer[MutUntrackedOrigin],
-    engine: OpaquePointer[MutUntrackedOrigin],
+    n: COpaquePtr,
+    engine: COpaquePtr,
     channels: UInt32,
     sample_rate: UInt32,
     cutoff: Float64,
@@ -822,7 +823,7 @@ def hpf_node_init(
 
 def hpf_node_reinit(
     lib: MaLib,
-    n: OpaquePointer[MutUntrackedOrigin],
+    n: COpaquePtr,
     format: Int,
     channels: UInt32,
     sample_rate: UInt32,
@@ -833,17 +834,17 @@ def hpf_node_reinit(
     return MaResult(lib.call["ma_shim_hpf_node_reinit", Int32](n, Int32(format), channels, sample_rate, cutoff, order))
 
 
-def hpf_node_uninit(lib: MaLib, n: OpaquePointer[MutUntrackedOrigin]) -> MaResult:
+def hpf_node_uninit(lib: MaLib, n: COpaquePtr) -> MaResult:
     return MaResult(lib.call["ma_shim_hpf_node_uninit", Int32](n))
 
 # ---- ma_bpf2 — second-order band-pass building block ----
 
 
-def bpf2_alloc(lib: MaLib) -> OpaquePointer[MutUntrackedOrigin]:
-    return lib.call["ma_shim_bpf2_alloc", OpaquePointer[MutUntrackedOrigin]]()
+def bpf2_alloc(lib: MaLib) -> COpaquePtr:
+    return lib.call["ma_shim_bpf2_alloc", COpaquePtr]()
 
 
-def bpf2_free(lib: MaLib, f: OpaquePointer[MutUntrackedOrigin]):
+def bpf2_free(lib: MaLib, f: COpaquePtr):
     lib.call["ma_shim_bpf2_free", NoneType](f)
 
 
@@ -859,7 +860,7 @@ def bpf2_get_heap_size(
     var holder = [UInt64(0)]
     var code = MaResult(
         lib.call["ma_shim_bpf2_get_heap_size", Int32](
-            Int32(format), channels, sample_rate, cutoff, q, holder.unsafe_ptr()
+            Int32(format), channels, sample_rate, cutoff, q, nullable(holder.unsafe_ptr())
         )
     )
     return MaCount(code, holder[0])
@@ -867,7 +868,7 @@ def bpf2_get_heap_size(
 
 def bpf2_init(
     lib: MaLib,
-    f: OpaquePointer[MutUntrackedOrigin],
+    f: COpaquePtr,
     format: Int,
     channels: UInt32,
     sample_rate: UInt32,
@@ -879,7 +880,7 @@ def bpf2_init(
 
 def bpf2_init_preallocated(
     lib: MaLib,
-    f: OpaquePointer[MutUntrackedOrigin],
+    f: COpaquePtr,
     format: Int,
     channels: UInt32,
     sample_rate: UInt32,
@@ -894,7 +895,7 @@ def bpf2_init_preallocated(
 
 def bpf2_reinit(
     lib: MaLib,
-    f: OpaquePointer[MutUntrackedOrigin],
+    f: COpaquePtr,
     format: Int,
     channels: UInt32,
     sample_rate: UInt32,
@@ -905,13 +906,13 @@ def bpf2_reinit(
     return MaResult(lib.call["ma_shim_bpf2_reinit", Int32](f, Int32(format), channels, sample_rate, cutoff, q))
 
 
-def bpf2_uninit(lib: MaLib, f: OpaquePointer[MutUntrackedOrigin]) -> MaResult:
+def bpf2_uninit(lib: MaLib, f: COpaquePtr) -> MaResult:
     return MaResult(lib.call["ma_shim_bpf2_uninit", Int32](f))
 
 
 def bpf2_process(
     lib: MaLib,
-    f: OpaquePointer[MutUntrackedOrigin],
+    f: COpaquePtr,
     mut dst: List[Float32],
     src: List[Float32],
     frame_count: UInt64,
@@ -919,26 +920,26 @@ def bpf2_process(
     """Filters frame_count frames out-of-place; the frame count is unchanged."""
     return MaResult(
         lib.call["ma_shim_bpf2_process", Int32](
-            f, dst.unsafe_ptr(), src.unsafe_ptr(), frame_count
+            f, nullable(dst.unsafe_ptr()), nullable(src.unsafe_ptr()), frame_count
         )
     )
 
 
-def bpf2_get_latency(lib: MaLib, f: OpaquePointer[MutUntrackedOrigin]) -> MaUInt:
+def bpf2_get_latency(lib: MaLib, f: COpaquePtr) -> MaUInt:
     var holder = [UInt32(0)]
     var code = MaResult(
-        lib.call["ma_shim_bpf2_get_latency", Int32](f, holder.unsafe_ptr())
+        lib.call["ma_shim_bpf2_get_latency", Int32](f, nullable(holder.unsafe_ptr()))
     )
     return MaUInt(code, holder[0])
 
 # ---- ma_bpf — compound band-pass, stacked to `order` ----
 
 
-def bpf_alloc(lib: MaLib) -> OpaquePointer[MutUntrackedOrigin]:
-    return lib.call["ma_shim_bpf_alloc", OpaquePointer[MutUntrackedOrigin]]()
+def bpf_alloc(lib: MaLib) -> COpaquePtr:
+    return lib.call["ma_shim_bpf_alloc", COpaquePtr]()
 
 
-def bpf_free(lib: MaLib, f: OpaquePointer[MutUntrackedOrigin]):
+def bpf_free(lib: MaLib, f: COpaquePtr):
     lib.call["ma_shim_bpf_free", NoneType](f)
 
 
@@ -954,7 +955,7 @@ def bpf_get_heap_size(
     var holder = [UInt64(0)]
     var code = MaResult(
         lib.call["ma_shim_bpf_get_heap_size", Int32](
-            Int32(format), channels, sample_rate, cutoff, order, holder.unsafe_ptr()
+            Int32(format), channels, sample_rate, cutoff, order, nullable(holder.unsafe_ptr())
         )
     )
     return MaCount(code, holder[0])
@@ -962,7 +963,7 @@ def bpf_get_heap_size(
 
 def bpf_init(
     lib: MaLib,
-    f: OpaquePointer[MutUntrackedOrigin],
+    f: COpaquePtr,
     format: Int,
     channels: UInt32,
     sample_rate: UInt32,
@@ -974,7 +975,7 @@ def bpf_init(
 
 def bpf_init_preallocated(
     lib: MaLib,
-    f: OpaquePointer[MutUntrackedOrigin],
+    f: COpaquePtr,
     format: Int,
     channels: UInt32,
     sample_rate: UInt32,
@@ -989,7 +990,7 @@ def bpf_init_preallocated(
 
 def bpf_reinit(
     lib: MaLib,
-    f: OpaquePointer[MutUntrackedOrigin],
+    f: COpaquePtr,
     format: Int,
     channels: UInt32,
     sample_rate: UInt32,
@@ -1000,13 +1001,13 @@ def bpf_reinit(
     return MaResult(lib.call["ma_shim_bpf_reinit", Int32](f, Int32(format), channels, sample_rate, cutoff, order))
 
 
-def bpf_uninit(lib: MaLib, f: OpaquePointer[MutUntrackedOrigin]) -> MaResult:
+def bpf_uninit(lib: MaLib, f: COpaquePtr) -> MaResult:
     return MaResult(lib.call["ma_shim_bpf_uninit", Int32](f))
 
 
 def bpf_process(
     lib: MaLib,
-    f: OpaquePointer[MutUntrackedOrigin],
+    f: COpaquePtr,
     mut dst: List[Float32],
     src: List[Float32],
     frame_count: UInt64,
@@ -1014,26 +1015,26 @@ def bpf_process(
     """Filters frame_count frames out-of-place; the frame count is unchanged."""
     return MaResult(
         lib.call["ma_shim_bpf_process", Int32](
-            f, dst.unsafe_ptr(), src.unsafe_ptr(), frame_count
+            f, nullable(dst.unsafe_ptr()), nullable(src.unsafe_ptr()), frame_count
         )
     )
 
 
-def bpf_get_latency(lib: MaLib, f: OpaquePointer[MutUntrackedOrigin]) -> MaUInt:
+def bpf_get_latency(lib: MaLib, f: COpaquePtr) -> MaUInt:
     var holder = [UInt32(0)]
     var code = MaResult(
-        lib.call["ma_shim_bpf_get_latency", Int32](f, holder.unsafe_ptr())
+        lib.call["ma_shim_bpf_get_latency", Int32](f, nullable(holder.unsafe_ptr()))
     )
     return MaUInt(code, holder[0])
 
 # ---- ma_notch2 — second-order notch at `frequency` ----
 
 
-def notch2_alloc(lib: MaLib) -> OpaquePointer[MutUntrackedOrigin]:
-    return lib.call["ma_shim_notch2_alloc", OpaquePointer[MutUntrackedOrigin]]()
+def notch2_alloc(lib: MaLib) -> COpaquePtr:
+    return lib.call["ma_shim_notch2_alloc", COpaquePtr]()
 
 
-def notch2_free(lib: MaLib, f: OpaquePointer[MutUntrackedOrigin]):
+def notch2_free(lib: MaLib, f: COpaquePtr):
     lib.call["ma_shim_notch2_free", NoneType](f)
 
 
@@ -1049,7 +1050,7 @@ def notch2_get_heap_size(
     var holder = [UInt64(0)]
     var code = MaResult(
         lib.call["ma_shim_notch2_get_heap_size", Int32](
-            Int32(format), channels, sample_rate, q, frequency, holder.unsafe_ptr()
+            Int32(format), channels, sample_rate, q, frequency, nullable(holder.unsafe_ptr())
         )
     )
     return MaCount(code, holder[0])
@@ -1057,7 +1058,7 @@ def notch2_get_heap_size(
 
 def notch2_init(
     lib: MaLib,
-    f: OpaquePointer[MutUntrackedOrigin],
+    f: COpaquePtr,
     format: Int,
     channels: UInt32,
     sample_rate: UInt32,
@@ -1069,7 +1070,7 @@ def notch2_init(
 
 def notch2_init_preallocated(
     lib: MaLib,
-    f: OpaquePointer[MutUntrackedOrigin],
+    f: COpaquePtr,
     format: Int,
     channels: UInt32,
     sample_rate: UInt32,
@@ -1084,7 +1085,7 @@ def notch2_init_preallocated(
 
 def notch2_reinit(
     lib: MaLib,
-    f: OpaquePointer[MutUntrackedOrigin],
+    f: COpaquePtr,
     format: Int,
     channels: UInt32,
     sample_rate: UInt32,
@@ -1095,13 +1096,13 @@ def notch2_reinit(
     return MaResult(lib.call["ma_shim_notch2_reinit", Int32](f, Int32(format), channels, sample_rate, q, frequency))
 
 
-def notch2_uninit(lib: MaLib, f: OpaquePointer[MutUntrackedOrigin]) -> MaResult:
+def notch2_uninit(lib: MaLib, f: COpaquePtr) -> MaResult:
     return MaResult(lib.call["ma_shim_notch2_uninit", Int32](f))
 
 
 def notch2_process(
     lib: MaLib,
-    f: OpaquePointer[MutUntrackedOrigin],
+    f: COpaquePtr,
     mut dst: List[Float32],
     src: List[Float32],
     frame_count: UInt64,
@@ -1109,26 +1110,26 @@ def notch2_process(
     """Filters frame_count frames out-of-place; the frame count is unchanged."""
     return MaResult(
         lib.call["ma_shim_notch2_process", Int32](
-            f, dst.unsafe_ptr(), src.unsafe_ptr(), frame_count
+            f, nullable(dst.unsafe_ptr()), nullable(src.unsafe_ptr()), frame_count
         )
     )
 
 
-def notch2_get_latency(lib: MaLib, f: OpaquePointer[MutUntrackedOrigin]) -> MaUInt:
+def notch2_get_latency(lib: MaLib, f: COpaquePtr) -> MaUInt:
     var holder = [UInt32(0)]
     var code = MaResult(
-        lib.call["ma_shim_notch2_get_latency", Int32](f, holder.unsafe_ptr())
+        lib.call["ma_shim_notch2_get_latency", Int32](f, nullable(holder.unsafe_ptr()))
     )
     return MaUInt(code, holder[0])
 
 # ---- ma_peak2 — peaking eq band: `gain_db` at `frequency` ----
 
 
-def peak2_alloc(lib: MaLib) -> OpaquePointer[MutUntrackedOrigin]:
-    return lib.call["ma_shim_peak2_alloc", OpaquePointer[MutUntrackedOrigin]]()
+def peak2_alloc(lib: MaLib) -> COpaquePtr:
+    return lib.call["ma_shim_peak2_alloc", COpaquePtr]()
 
 
-def peak2_free(lib: MaLib, f: OpaquePointer[MutUntrackedOrigin]):
+def peak2_free(lib: MaLib, f: COpaquePtr):
     lib.call["ma_shim_peak2_free", NoneType](f)
 
 
@@ -1145,7 +1146,7 @@ def peak2_get_heap_size(
     var holder = [UInt64(0)]
     var code = MaResult(
         lib.call["ma_shim_peak2_get_heap_size", Int32](
-            Int32(format), channels, sample_rate, gain_db, q, frequency, holder.unsafe_ptr()
+            Int32(format), channels, sample_rate, gain_db, q, frequency, nullable(holder.unsafe_ptr())
         )
     )
     return MaCount(code, holder[0])
@@ -1153,7 +1154,7 @@ def peak2_get_heap_size(
 
 def peak2_init(
     lib: MaLib,
-    f: OpaquePointer[MutUntrackedOrigin],
+    f: COpaquePtr,
     format: Int,
     channels: UInt32,
     sample_rate: UInt32,
@@ -1166,7 +1167,7 @@ def peak2_init(
 
 def peak2_init_preallocated(
     lib: MaLib,
-    f: OpaquePointer[MutUntrackedOrigin],
+    f: COpaquePtr,
     format: Int,
     channels: UInt32,
     sample_rate: UInt32,
@@ -1182,7 +1183,7 @@ def peak2_init_preallocated(
 
 def peak2_reinit(
     lib: MaLib,
-    f: OpaquePointer[MutUntrackedOrigin],
+    f: COpaquePtr,
     format: Int,
     channels: UInt32,
     sample_rate: UInt32,
@@ -1194,13 +1195,13 @@ def peak2_reinit(
     return MaResult(lib.call["ma_shim_peak2_reinit", Int32](f, Int32(format), channels, sample_rate, gain_db, q, frequency))
 
 
-def peak2_uninit(lib: MaLib, f: OpaquePointer[MutUntrackedOrigin]) -> MaResult:
+def peak2_uninit(lib: MaLib, f: COpaquePtr) -> MaResult:
     return MaResult(lib.call["ma_shim_peak2_uninit", Int32](f))
 
 
 def peak2_process(
     lib: MaLib,
-    f: OpaquePointer[MutUntrackedOrigin],
+    f: COpaquePtr,
     mut dst: List[Float32],
     src: List[Float32],
     frame_count: UInt64,
@@ -1208,26 +1209,26 @@ def peak2_process(
     """Filters frame_count frames out-of-place; the frame count is unchanged."""
     return MaResult(
         lib.call["ma_shim_peak2_process", Int32](
-            f, dst.unsafe_ptr(), src.unsafe_ptr(), frame_count
+            f, nullable(dst.unsafe_ptr()), nullable(src.unsafe_ptr()), frame_count
         )
     )
 
 
-def peak2_get_latency(lib: MaLib, f: OpaquePointer[MutUntrackedOrigin]) -> MaUInt:
+def peak2_get_latency(lib: MaLib, f: COpaquePtr) -> MaUInt:
     var holder = [UInt32(0)]
     var code = MaResult(
-        lib.call["ma_shim_peak2_get_latency", Int32](f, holder.unsafe_ptr())
+        lib.call["ma_shim_peak2_get_latency", Int32](f, nullable(holder.unsafe_ptr()))
     )
     return MaUInt(code, holder[0])
 
 # ---- ma_loshelf2 — low shelf: `gain_db` below `frequency` ----
 
 
-def loshelf2_alloc(lib: MaLib) -> OpaquePointer[MutUntrackedOrigin]:
-    return lib.call["ma_shim_loshelf2_alloc", OpaquePointer[MutUntrackedOrigin]]()
+def loshelf2_alloc(lib: MaLib) -> COpaquePtr:
+    return lib.call["ma_shim_loshelf2_alloc", COpaquePtr]()
 
 
-def loshelf2_free(lib: MaLib, f: OpaquePointer[MutUntrackedOrigin]):
+def loshelf2_free(lib: MaLib, f: COpaquePtr):
     lib.call["ma_shim_loshelf2_free", NoneType](f)
 
 
@@ -1244,7 +1245,7 @@ def loshelf2_get_heap_size(
     var holder = [UInt64(0)]
     var code = MaResult(
         lib.call["ma_shim_loshelf2_get_heap_size", Int32](
-            Int32(format), channels, sample_rate, gain_db, shelf_slope, frequency, holder.unsafe_ptr()
+            Int32(format), channels, sample_rate, gain_db, shelf_slope, frequency, nullable(holder.unsafe_ptr())
         )
     )
     return MaCount(code, holder[0])
@@ -1252,7 +1253,7 @@ def loshelf2_get_heap_size(
 
 def loshelf2_init(
     lib: MaLib,
-    f: OpaquePointer[MutUntrackedOrigin],
+    f: COpaquePtr,
     format: Int,
     channels: UInt32,
     sample_rate: UInt32,
@@ -1265,7 +1266,7 @@ def loshelf2_init(
 
 def loshelf2_init_preallocated(
     lib: MaLib,
-    f: OpaquePointer[MutUntrackedOrigin],
+    f: COpaquePtr,
     format: Int,
     channels: UInt32,
     sample_rate: UInt32,
@@ -1281,7 +1282,7 @@ def loshelf2_init_preallocated(
 
 def loshelf2_reinit(
     lib: MaLib,
-    f: OpaquePointer[MutUntrackedOrigin],
+    f: COpaquePtr,
     format: Int,
     channels: UInt32,
     sample_rate: UInt32,
@@ -1293,13 +1294,13 @@ def loshelf2_reinit(
     return MaResult(lib.call["ma_shim_loshelf2_reinit", Int32](f, Int32(format), channels, sample_rate, gain_db, shelf_slope, frequency))
 
 
-def loshelf2_uninit(lib: MaLib, f: OpaquePointer[MutUntrackedOrigin]) -> MaResult:
+def loshelf2_uninit(lib: MaLib, f: COpaquePtr) -> MaResult:
     return MaResult(lib.call["ma_shim_loshelf2_uninit", Int32](f))
 
 
 def loshelf2_process(
     lib: MaLib,
-    f: OpaquePointer[MutUntrackedOrigin],
+    f: COpaquePtr,
     mut dst: List[Float32],
     src: List[Float32],
     frame_count: UInt64,
@@ -1307,26 +1308,26 @@ def loshelf2_process(
     """Filters frame_count frames out-of-place; the frame count is unchanged."""
     return MaResult(
         lib.call["ma_shim_loshelf2_process", Int32](
-            f, dst.unsafe_ptr(), src.unsafe_ptr(), frame_count
+            f, nullable(dst.unsafe_ptr()), nullable(src.unsafe_ptr()), frame_count
         )
     )
 
 
-def loshelf2_get_latency(lib: MaLib, f: OpaquePointer[MutUntrackedOrigin]) -> MaUInt:
+def loshelf2_get_latency(lib: MaLib, f: COpaquePtr) -> MaUInt:
     var holder = [UInt32(0)]
     var code = MaResult(
-        lib.call["ma_shim_loshelf2_get_latency", Int32](f, holder.unsafe_ptr())
+        lib.call["ma_shim_loshelf2_get_latency", Int32](f, nullable(holder.unsafe_ptr()))
     )
     return MaUInt(code, holder[0])
 
 # ---- ma_hishelf2 — high shelf: `gain_db` above `frequency` ----
 
 
-def hishelf2_alloc(lib: MaLib) -> OpaquePointer[MutUntrackedOrigin]:
-    return lib.call["ma_shim_hishelf2_alloc", OpaquePointer[MutUntrackedOrigin]]()
+def hishelf2_alloc(lib: MaLib) -> COpaquePtr:
+    return lib.call["ma_shim_hishelf2_alloc", COpaquePtr]()
 
 
-def hishelf2_free(lib: MaLib, f: OpaquePointer[MutUntrackedOrigin]):
+def hishelf2_free(lib: MaLib, f: COpaquePtr):
     lib.call["ma_shim_hishelf2_free", NoneType](f)
 
 
@@ -1343,7 +1344,7 @@ def hishelf2_get_heap_size(
     var holder = [UInt64(0)]
     var code = MaResult(
         lib.call["ma_shim_hishelf2_get_heap_size", Int32](
-            Int32(format), channels, sample_rate, gain_db, shelf_slope, frequency, holder.unsafe_ptr()
+            Int32(format), channels, sample_rate, gain_db, shelf_slope, frequency, nullable(holder.unsafe_ptr())
         )
     )
     return MaCount(code, holder[0])
@@ -1351,7 +1352,7 @@ def hishelf2_get_heap_size(
 
 def hishelf2_init(
     lib: MaLib,
-    f: OpaquePointer[MutUntrackedOrigin],
+    f: COpaquePtr,
     format: Int,
     channels: UInt32,
     sample_rate: UInt32,
@@ -1364,7 +1365,7 @@ def hishelf2_init(
 
 def hishelf2_init_preallocated(
     lib: MaLib,
-    f: OpaquePointer[MutUntrackedOrigin],
+    f: COpaquePtr,
     format: Int,
     channels: UInt32,
     sample_rate: UInt32,
@@ -1380,7 +1381,7 @@ def hishelf2_init_preallocated(
 
 def hishelf2_reinit(
     lib: MaLib,
-    f: OpaquePointer[MutUntrackedOrigin],
+    f: COpaquePtr,
     format: Int,
     channels: UInt32,
     sample_rate: UInt32,
@@ -1392,13 +1393,13 @@ def hishelf2_reinit(
     return MaResult(lib.call["ma_shim_hishelf2_reinit", Int32](f, Int32(format), channels, sample_rate, gain_db, shelf_slope, frequency))
 
 
-def hishelf2_uninit(lib: MaLib, f: OpaquePointer[MutUntrackedOrigin]) -> MaResult:
+def hishelf2_uninit(lib: MaLib, f: COpaquePtr) -> MaResult:
     return MaResult(lib.call["ma_shim_hishelf2_uninit", Int32](f))
 
 
 def hishelf2_process(
     lib: MaLib,
-    f: OpaquePointer[MutUntrackedOrigin],
+    f: COpaquePtr,
     mut dst: List[Float32],
     src: List[Float32],
     frame_count: UInt64,
@@ -1406,33 +1407,33 @@ def hishelf2_process(
     """Filters frame_count frames out-of-place; the frame count is unchanged."""
     return MaResult(
         lib.call["ma_shim_hishelf2_process", Int32](
-            f, dst.unsafe_ptr(), src.unsafe_ptr(), frame_count
+            f, nullable(dst.unsafe_ptr()), nullable(src.unsafe_ptr()), frame_count
         )
     )
 
 
-def hishelf2_get_latency(lib: MaLib, f: OpaquePointer[MutUntrackedOrigin]) -> MaUInt:
+def hishelf2_get_latency(lib: MaLib, f: COpaquePtr) -> MaUInt:
     var holder = [UInt32(0)]
     var code = MaResult(
-        lib.call["ma_shim_hishelf2_get_latency", Int32](f, holder.unsafe_ptr())
+        lib.call["ma_shim_hishelf2_get_latency", Int32](f, nullable(holder.unsafe_ptr()))
     )
     return MaUInt(code, holder[0])
 
 # ---- ma_bpf_node — compound band-pass as a node-graph node ----
 
 
-def bpf_node_alloc(lib: MaLib) -> OpaquePointer[MutUntrackedOrigin]:
-    return lib.call["ma_shim_bpf_node_alloc", OpaquePointer[MutUntrackedOrigin]]()
+def bpf_node_alloc(lib: MaLib) -> COpaquePtr:
+    return lib.call["ma_shim_bpf_node_alloc", COpaquePtr]()
 
 
-def bpf_node_free(lib: MaLib, n: OpaquePointer[MutUntrackedOrigin]):
+def bpf_node_free(lib: MaLib, n: COpaquePtr):
     lib.call["ma_shim_bpf_node_free", NoneType](n)
 
 
 def bpf_node_init(
     lib: MaLib,
-    n: OpaquePointer[MutUntrackedOrigin],
-    engine: OpaquePointer[MutUntrackedOrigin],
+    n: COpaquePtr,
+    engine: COpaquePtr,
     channels: UInt32,
     sample_rate: UInt32,
     cutoff: Float64,
@@ -1444,7 +1445,7 @@ def bpf_node_init(
 
 def bpf_node_reinit(
     lib: MaLib,
-    n: OpaquePointer[MutUntrackedOrigin],
+    n: COpaquePtr,
     format: Int,
     channels: UInt32,
     sample_rate: UInt32,
@@ -1455,24 +1456,24 @@ def bpf_node_reinit(
     return MaResult(lib.call["ma_shim_bpf_node_reinit", Int32](n, Int32(format), channels, sample_rate, cutoff, order))
 
 
-def bpf_node_uninit(lib: MaLib, n: OpaquePointer[MutUntrackedOrigin]) -> MaResult:
+def bpf_node_uninit(lib: MaLib, n: COpaquePtr) -> MaResult:
     return MaResult(lib.call["ma_shim_bpf_node_uninit", Int32](n))
 
 # ---- ma_notch_node — notch as a node-graph node ----
 
 
-def notch_node_alloc(lib: MaLib) -> OpaquePointer[MutUntrackedOrigin]:
-    return lib.call["ma_shim_notch_node_alloc", OpaquePointer[MutUntrackedOrigin]]()
+def notch_node_alloc(lib: MaLib) -> COpaquePtr:
+    return lib.call["ma_shim_notch_node_alloc", COpaquePtr]()
 
 
-def notch_node_free(lib: MaLib, n: OpaquePointer[MutUntrackedOrigin]):
+def notch_node_free(lib: MaLib, n: COpaquePtr):
     lib.call["ma_shim_notch_node_free", NoneType](n)
 
 
 def notch_node_init(
     lib: MaLib,
-    n: OpaquePointer[MutUntrackedOrigin],
-    engine: OpaquePointer[MutUntrackedOrigin],
+    n: COpaquePtr,
+    engine: COpaquePtr,
     channels: UInt32,
     sample_rate: UInt32,
     q: Float64,
@@ -1484,7 +1485,7 @@ def notch_node_init(
 
 def notch_node_reinit(
     lib: MaLib,
-    n: OpaquePointer[MutUntrackedOrigin],
+    n: COpaquePtr,
     format: Int,
     channels: UInt32,
     sample_rate: UInt32,
@@ -1495,24 +1496,24 @@ def notch_node_reinit(
     return MaResult(lib.call["ma_shim_notch_node_reinit", Int32](n, Int32(format), channels, sample_rate, q, frequency))
 
 
-def notch_node_uninit(lib: MaLib, n: OpaquePointer[MutUntrackedOrigin]) -> MaResult:
+def notch_node_uninit(lib: MaLib, n: COpaquePtr) -> MaResult:
     return MaResult(lib.call["ma_shim_notch_node_uninit", Int32](n))
 
 # ---- ma_peak_node — peaking eq band as a node-graph node ----
 
 
-def peak_node_alloc(lib: MaLib) -> OpaquePointer[MutUntrackedOrigin]:
-    return lib.call["ma_shim_peak_node_alloc", OpaquePointer[MutUntrackedOrigin]]()
+def peak_node_alloc(lib: MaLib) -> COpaquePtr:
+    return lib.call["ma_shim_peak_node_alloc", COpaquePtr]()
 
 
-def peak_node_free(lib: MaLib, n: OpaquePointer[MutUntrackedOrigin]):
+def peak_node_free(lib: MaLib, n: COpaquePtr):
     lib.call["ma_shim_peak_node_free", NoneType](n)
 
 
 def peak_node_init(
     lib: MaLib,
-    n: OpaquePointer[MutUntrackedOrigin],
-    engine: OpaquePointer[MutUntrackedOrigin],
+    n: COpaquePtr,
+    engine: COpaquePtr,
     channels: UInt32,
     sample_rate: UInt32,
     gain_db: Float64,
@@ -1525,7 +1526,7 @@ def peak_node_init(
 
 def peak_node_reinit(
     lib: MaLib,
-    n: OpaquePointer[MutUntrackedOrigin],
+    n: COpaquePtr,
     format: Int,
     channels: UInt32,
     sample_rate: UInt32,
@@ -1537,24 +1538,24 @@ def peak_node_reinit(
     return MaResult(lib.call["ma_shim_peak_node_reinit", Int32](n, Int32(format), channels, sample_rate, gain_db, q, frequency))
 
 
-def peak_node_uninit(lib: MaLib, n: OpaquePointer[MutUntrackedOrigin]) -> MaResult:
+def peak_node_uninit(lib: MaLib, n: COpaquePtr) -> MaResult:
     return MaResult(lib.call["ma_shim_peak_node_uninit", Int32](n))
 
 # ---- ma_loshelf_node — low shelf as a node-graph node — note it is tuned by q where the standalone filter takes a shelf slope ----
 
 
-def loshelf_node_alloc(lib: MaLib) -> OpaquePointer[MutUntrackedOrigin]:
-    return lib.call["ma_shim_loshelf_node_alloc", OpaquePointer[MutUntrackedOrigin]]()
+def loshelf_node_alloc(lib: MaLib) -> COpaquePtr:
+    return lib.call["ma_shim_loshelf_node_alloc", COpaquePtr]()
 
 
-def loshelf_node_free(lib: MaLib, n: OpaquePointer[MutUntrackedOrigin]):
+def loshelf_node_free(lib: MaLib, n: COpaquePtr):
     lib.call["ma_shim_loshelf_node_free", NoneType](n)
 
 
 def loshelf_node_init(
     lib: MaLib,
-    n: OpaquePointer[MutUntrackedOrigin],
-    engine: OpaquePointer[MutUntrackedOrigin],
+    n: COpaquePtr,
+    engine: COpaquePtr,
     channels: UInt32,
     sample_rate: UInt32,
     gain_db: Float64,
@@ -1567,7 +1568,7 @@ def loshelf_node_init(
 
 def loshelf_node_reinit(
     lib: MaLib,
-    n: OpaquePointer[MutUntrackedOrigin],
+    n: COpaquePtr,
     format: Int,
     channels: UInt32,
     sample_rate: UInt32,
@@ -1579,24 +1580,24 @@ def loshelf_node_reinit(
     return MaResult(lib.call["ma_shim_loshelf_node_reinit", Int32](n, Int32(format), channels, sample_rate, gain_db, shelf_slope, frequency))
 
 
-def loshelf_node_uninit(lib: MaLib, n: OpaquePointer[MutUntrackedOrigin]) -> MaResult:
+def loshelf_node_uninit(lib: MaLib, n: COpaquePtr) -> MaResult:
     return MaResult(lib.call["ma_shim_loshelf_node_uninit", Int32](n))
 
 # ---- ma_hishelf_node — high shelf as a node-graph node — note it is tuned by q where the standalone filter takes a shelf slope ----
 
 
-def hishelf_node_alloc(lib: MaLib) -> OpaquePointer[MutUntrackedOrigin]:
-    return lib.call["ma_shim_hishelf_node_alloc", OpaquePointer[MutUntrackedOrigin]]()
+def hishelf_node_alloc(lib: MaLib) -> COpaquePtr:
+    return lib.call["ma_shim_hishelf_node_alloc", COpaquePtr]()
 
 
-def hishelf_node_free(lib: MaLib, n: OpaquePointer[MutUntrackedOrigin]):
+def hishelf_node_free(lib: MaLib, n: COpaquePtr):
     lib.call["ma_shim_hishelf_node_free", NoneType](n)
 
 
 def hishelf_node_init(
     lib: MaLib,
-    n: OpaquePointer[MutUntrackedOrigin],
-    engine: OpaquePointer[MutUntrackedOrigin],
+    n: COpaquePtr,
+    engine: COpaquePtr,
     channels: UInt32,
     sample_rate: UInt32,
     gain_db: Float64,
@@ -1609,7 +1610,7 @@ def hishelf_node_init(
 
 def hishelf_node_reinit(
     lib: MaLib,
-    n: OpaquePointer[MutUntrackedOrigin],
+    n: COpaquePtr,
     format: Int,
     channels: UInt32,
     sample_rate: UInt32,
@@ -1621,5 +1622,5 @@ def hishelf_node_reinit(
     return MaResult(lib.call["ma_shim_hishelf_node_reinit", Int32](n, Int32(format), channels, sample_rate, gain_db, shelf_slope, frequency))
 
 
-def hishelf_node_uninit(lib: MaLib, n: OpaquePointer[MutUntrackedOrigin]) -> MaResult:
+def hishelf_node_uninit(lib: MaLib, n: COpaquePtr) -> MaResult:
     return MaResult(lib.call["ma_shim_hishelf_node_uninit", Int32](n))

@@ -5,9 +5,10 @@ linked list, so no device, engine, or file is involved. All 16 MA_API paged
 audio buffer functions are exercised here (positive and negative paths).
 """
 
+from miniaudio._cptr import COpaquePtr, NULL
 from std.testing import assert_equal, assert_true, TestSuite
 
-from miniaudio._lib import MaLib, null_handle
+from miniaudio._lib import MaLib
 from miniaudio.result import MA_SUCCESS, MA_AT_END, MA_INVALID_ARGS
 import miniaudio._ffi.paged_audio_buffer_raw as raw
 
@@ -34,7 +35,7 @@ def _sink(n: Int) -> List[Float32]:
     return out^
 
 
-def _ready(lib: MaLib) raises -> OpaquePointer[MutUntrackedOrigin]:
+def _ready(lib: MaLib) raises -> COpaquePtr:
     """A handle with an initialised page list and reader."""
     var pab = raw.paged_audio_buffer_alloc(lib)
     assert_equal(raw.paged_audio_buffer_data_init(lib, pab, FMT_F32, MONO), MA_SUCCESS)
@@ -243,7 +244,7 @@ def test_data_init_rejects_an_unknown_format() raises:
     """A format/channel pair with no frame size is rejected."""
     var lib = _lib()
     var pab = raw.paged_audio_buffer_alloc(lib)
-    assert_true(pab != null_handle())
+    assert_true(Bool(pab))
     assert_equal(
         raw.paged_audio_buffer_data_init(lib, pab, FMT_UNKNOWN, MONO), MA_INVALID_ARGS
     )
@@ -305,12 +306,12 @@ def test_data_uninit_drops_the_pages_and_null_handles_are_safe() raises:
     raw.paged_audio_buffer_free(lib, pab)
 
     assert_equal(
-        raw.paged_audio_buffer_data_init(lib, null_handle(), FMT_F32, MONO),
+        raw.paged_audio_buffer_data_init(lib, NULL, FMT_F32, MONO),
         MA_INVALID_ARGS,
     )
-    assert_equal(raw.paged_audio_buffer_data_uninit(lib, null_handle()), MA_INVALID_ARGS)
-    assert_equal(raw.paged_audio_buffer_uninit(lib, null_handle()), MA_INVALID_ARGS)
-    raw.paged_audio_buffer_free(lib, null_handle())
+    assert_equal(raw.paged_audio_buffer_data_uninit(lib, NULL), MA_INVALID_ARGS)
+    assert_equal(raw.paged_audio_buffer_uninit(lib, NULL), MA_INVALID_ARGS)
+    raw.paged_audio_buffer_free(lib, NULL)
 
 
 def main() raises:

@@ -11,6 +11,7 @@ bindings already return. `ma_atomic_vec3f` (a vector behind a spinlock) is an
 opaque shim handle.
 """
 
+from miniaudio._cptr import COpaquePtr, nullable
 from miniaudio._lib import MaLib
 from miniaudio.result import MaResult
 from miniaudio._ffi.sound_raw import Vec3
@@ -23,7 +24,7 @@ def vec3f_init_3f(lib: MaLib, x: Float32, y: Float32, z: Float32) -> MaVec3:
     var oz = [Float32(0)]
     var code = MaResult(
         lib.call["ma_shim_vec3f_init_3f", Int32](
-            x, y, z, ox.unsafe_ptr(), oy.unsafe_ptr(), oz.unsafe_ptr()
+            x, y, z, nullable(ox.unsafe_ptr()), nullable(oy.unsafe_ptr()), nullable(oz.unsafe_ptr())
         )
     )
     return MaVec3(code, Vec3(ox[0], oy[0], oz[0]))
@@ -35,7 +36,7 @@ def vec3f_sub(lib: MaLib, a: Vec3, b: Vec3) -> MaVec3:
     var oz = [Float32(0)]
     var code = MaResult(
         lib.call["ma_shim_vec3f_sub", Int32](
-            a.x, a.y, a.z, b.x, b.y, b.z, ox.unsafe_ptr(), oy.unsafe_ptr(), oz.unsafe_ptr()
+            a.x, a.y, a.z, b.x, b.y, b.z, nullable(ox.unsafe_ptr()), nullable(oy.unsafe_ptr()), nullable(oz.unsafe_ptr())
         )
     )
     return MaVec3(code, Vec3(ox[0], oy[0], oz[0]))
@@ -47,7 +48,7 @@ def vec3f_neg(lib: MaLib, a: Vec3) -> MaVec3:
     var oz = [Float32(0)]
     var code = MaResult(
         lib.call["ma_shim_vec3f_neg", Int32](
-            a.x, a.y, a.z, ox.unsafe_ptr(), oy.unsafe_ptr(), oz.unsafe_ptr()
+            a.x, a.y, a.z, nullable(ox.unsafe_ptr()), nullable(oy.unsafe_ptr()), nullable(oz.unsafe_ptr())
         )
     )
     return MaVec3(code, Vec3(ox[0], oy[0], oz[0]))
@@ -57,7 +58,7 @@ def vec3f_dot(lib: MaLib, a: Vec3, b: Vec3) -> MaFloat:
     var holder = [Float32(0)]
     var code = MaResult(
         lib.call["ma_shim_vec3f_dot", Int32](
-            a.x, a.y, a.z, b.x, b.y, b.z, holder.unsafe_ptr()
+            a.x, a.y, a.z, b.x, b.y, b.z, nullable(holder.unsafe_ptr())
         )
     )
     return MaFloat(code, holder[0])
@@ -69,7 +70,7 @@ def vec3f_cross(lib: MaLib, a: Vec3, b: Vec3) -> MaVec3:
     var oz = [Float32(0)]
     var code = MaResult(
         lib.call["ma_shim_vec3f_cross", Int32](
-            a.x, a.y, a.z, b.x, b.y, b.z, ox.unsafe_ptr(), oy.unsafe_ptr(), oz.unsafe_ptr()
+            a.x, a.y, a.z, b.x, b.y, b.z, nullable(ox.unsafe_ptr()), nullable(oy.unsafe_ptr()), nullable(oz.unsafe_ptr())
         )
     )
     return MaVec3(code, Vec3(ox[0], oy[0], oz[0]))
@@ -78,7 +79,7 @@ def vec3f_cross(lib: MaLib, a: Vec3, b: Vec3) -> MaVec3:
 def vec3f_len2(lib: MaLib, v: Vec3) -> MaFloat:
     var holder = [Float32(0)]
     var code = MaResult(
-        lib.call["ma_shim_vec3f_len2", Int32](v.x, v.y, v.z, holder.unsafe_ptr())
+        lib.call["ma_shim_vec3f_len2", Int32](v.x, v.y, v.z, nullable(holder.unsafe_ptr()))
     )
     return MaFloat(code, holder[0])
 
@@ -86,7 +87,7 @@ def vec3f_len2(lib: MaLib, v: Vec3) -> MaFloat:
 def vec3f_len(lib: MaLib, v: Vec3) -> MaFloat:
     var holder = [Float32(0)]
     var code = MaResult(
-        lib.call["ma_shim_vec3f_len", Int32](v.x, v.y, v.z, holder.unsafe_ptr())
+        lib.call["ma_shim_vec3f_len", Int32](v.x, v.y, v.z, nullable(holder.unsafe_ptr()))
     )
     return MaFloat(code, holder[0])
 
@@ -95,7 +96,7 @@ def vec3f_dist(lib: MaLib, a: Vec3, b: Vec3) -> MaFloat:
     var holder = [Float32(0)]
     var code = MaResult(
         lib.call["ma_shim_vec3f_dist", Int32](
-            a.x, a.y, a.z, b.x, b.y, b.z, holder.unsafe_ptr()
+            a.x, a.y, a.z, b.x, b.y, b.z, nullable(holder.unsafe_ptr())
         )
     )
     return MaFloat(code, holder[0])
@@ -108,7 +109,7 @@ def vec3f_normalize(lib: MaLib, v: Vec3) -> MaVec3:
     var oz = [Float32(0)]
     var code = MaResult(
         lib.call["ma_shim_vec3f_normalize", Int32](
-            v.x, v.y, v.z, ox.unsafe_ptr(), oy.unsafe_ptr(), oz.unsafe_ptr()
+            v.x, v.y, v.z, nullable(ox.unsafe_ptr()), nullable(oy.unsafe_ptr()), nullable(oz.unsafe_ptr())
         )
     )
     return MaVec3(code, Vec3(ox[0], oy[0], oz[0]))
@@ -117,29 +118,29 @@ def vec3f_normalize(lib: MaLib, v: Vec3) -> MaVec3:
 # ---- ma_atomic_vec3f --------------------------------------------------------
 
 
-def atomic_vec3f_alloc(lib: MaLib) -> OpaquePointer[MutUntrackedOrigin]:
-    return lib.call["ma_shim_atomic_vec3f_alloc", OpaquePointer[MutUntrackedOrigin]]()
+def atomic_vec3f_alloc(lib: MaLib) -> COpaquePtr:
+    return lib.call["ma_shim_atomic_vec3f_alloc", COpaquePtr]()
 
 
-def atomic_vec3f_free(lib: MaLib, h: OpaquePointer[MutUntrackedOrigin]):
+def atomic_vec3f_free(lib: MaLib, h: COpaquePtr):
     lib.call["ma_shim_atomic_vec3f_free", NoneType](h)
 
 
-def atomic_vec3f_init(lib: MaLib, h: OpaquePointer[MutUntrackedOrigin], v: Vec3) -> MaResult:
+def atomic_vec3f_init(lib: MaLib, h: COpaquePtr, v: Vec3) -> MaResult:
     return MaResult(lib.call["ma_shim_atomic_vec3f_init", Int32](h, v.x, v.y, v.z))
 
 
-def atomic_vec3f_set(lib: MaLib, h: OpaquePointer[MutUntrackedOrigin], v: Vec3) -> MaResult:
+def atomic_vec3f_set(lib: MaLib, h: COpaquePtr, v: Vec3) -> MaResult:
     return MaResult(lib.call["ma_shim_atomic_vec3f_set", Int32](h, v.x, v.y, v.z))
 
 
-def atomic_vec3f_get(lib: MaLib, h: OpaquePointer[MutUntrackedOrigin]) -> MaVec3:
+def atomic_vec3f_get(lib: MaLib, h: COpaquePtr) -> MaVec3:
     var ox = [Float32(0)]
     var oy = [Float32(0)]
     var oz = [Float32(0)]
     var code = MaResult(
         lib.call["ma_shim_atomic_vec3f_get", Int32](
-            h, ox.unsafe_ptr(), oy.unsafe_ptr(), oz.unsafe_ptr()
+            h, nullable(ox.unsafe_ptr()), nullable(oy.unsafe_ptr()), nullable(oz.unsafe_ptr())
         )
     )
     return MaVec3(code, Vec3(ox[0], oy[0], oz[0]))

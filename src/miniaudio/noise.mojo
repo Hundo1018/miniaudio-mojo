@@ -6,9 +6,10 @@ Useful for synthesis, testing, and procedural audio. `__deinit__` uninits the
 noise generator automatically.
 """
 
+from miniaudio._cptr import Handle
 from std.memory import ArcPointer
 
-from miniaudio._lib import MaLib, null_handle
+from miniaudio._lib import MaLib
 from miniaudio.result import MaResult, MaError, MA_SUCCESS
 import miniaudio._ffi.noise_raw as raw
 
@@ -21,13 +22,13 @@ struct Noise(Movable):
     """PCM noise generator (RAII). Owns its shim handle; uninits on drop."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: OpaquePointer[MutUntrackedOrigin],
+        ptr: Handle,
         channels: UInt32,
     ):
         self._lib = lib^
@@ -71,8 +72,7 @@ struct Noise(Movable):
         preallocated: route init through miniaudio's get_heap_size +
         init_preallocated path with a shim-owned heap (same output either way).
         """
-        var ptr = raw.noise_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.noise_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "noise_alloc failed (out of memory)")
         var code: MaResult
         if preallocated:
@@ -107,5 +107,4 @@ struct Noise(Movable):
             raise MaError(MaResult.INVALID_OPERATION, "noise set_seed on uninitialized noise")
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.noise_free(self._lib[], self._ptr)
+        raw.noise_free(self._lib[], self._ptr)

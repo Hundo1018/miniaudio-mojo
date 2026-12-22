@@ -4,7 +4,6 @@ from std.testing import assert_equal, assert_true, assert_false, assert_raises, 
 from std.memory import ArcPointer
 
 from miniaudio import MaLib
-from miniaudio._lib import null_handle
 from miniaudio.util import DynamicLibrary
 
 
@@ -25,7 +24,7 @@ def test_has_symbol_distinguishes_present_from_missing() raises:
     var libm = DynamicLibrary.load(_lib(), "libm.so.6")
     assert_true(libm.has_symbol("cos"))
     assert_false(libm.has_symbol("no_such_symbol_xyz"))
-    assert_true(libm.symbol("cos") != null_handle())
+    _ = libm.symbol("cos")  # a missing symbol raises
 
 
 def test_missing_symbol_raises() raises:

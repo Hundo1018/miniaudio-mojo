@@ -16,9 +16,10 @@ buffer is full and a read stops when it runs empty, both reporting the count
 actually transferred rather than raising.
 """
 
+from miniaudio._cptr import Handle
 from std.memory import ArcPointer
 
-from miniaudio._lib import MaLib, null_handle
+from miniaudio._lib import MaLib
 from miniaudio.result import MaResult, MaError, MA_SUCCESS
 import miniaudio._ffi.ring_buffer_raw as raw
 
@@ -36,12 +37,12 @@ struct RingBuffer(Movable):
     """Byte-oriented ring buffer (RAII). Owns its shim handle; uninits on drop."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: OpaquePointer[MutUntrackedOrigin],
+        ptr: Handle,
     ):
         self._lib = lib^
         self._ptr = ptr
@@ -49,8 +50,7 @@ struct RingBuffer(Movable):
     @staticmethod
     def create(lib: ArcPointer[MaLib], buffer_size_in_bytes: UInt64) raises MaError -> Self:
         """Create a single-subbuffer ring buffer of `buffer_size_in_bytes` bytes."""
-        var ptr = raw.rb_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.rb_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "rb_alloc failed (out of memory)")
         var code = raw.rb_init(lib[], ptr, buffer_size_in_bytes)
         if code != MA_SUCCESS:
@@ -73,8 +73,7 @@ struct RingBuffer(Movable):
         SIMD alignment). `use_preallocated` routes init through miniaudio's
         preallocated-buffer path with a shim-owned backing store.
         """
-        var ptr = raw.rb_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.rb_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "rb_alloc failed (out of memory)")
         var code = raw.rb_init_ex(
             lib[],
@@ -172,21 +171,20 @@ struct RingBuffer(Movable):
         return rc.value
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.rb_free(self._lib[], self._ptr)
+        raw.rb_free(self._lib[], self._ptr)
 
 
 struct PcmRingBuffer(Movable):
     """Frame-oriented ring buffer (RAII). Owns its shim handle; uninits on drop."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: OpaquePointer[MutUntrackedOrigin],
+        ptr: Handle,
         channels: UInt32,
     ):
         self._lib = lib^
@@ -202,8 +200,7 @@ struct PcmRingBuffer(Movable):
         buffer_size_in_frames: UInt32,
     ) raises MaError -> Self:
         """Create a single-subbuffer PCM ring buffer. format 5 = f32."""
-        var ptr = raw.pcm_rb_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.pcm_rb_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "pcm_rb_alloc failed (out of memory)")
         var code = raw.pcm_rb_init(
             lib[], ptr, format, channels, buffer_size_in_frames
@@ -225,8 +222,7 @@ struct PcmRingBuffer(Movable):
         use_preallocated: Bool = False,
     ) raises MaError -> Self:
         """Create a multi-subbuffer PCM ring buffer (see RingBuffer.create_ex)."""
-        var ptr = raw.pcm_rb_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.pcm_rb_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "pcm_rb_alloc failed (out of memory)")
         var code = raw.pcm_rb_init_ex(
             lib[],
@@ -354,5 +350,4 @@ struct PcmRingBuffer(Movable):
             raise self._lib[].error("pcm ring buffer set_sample_rate failed", code)
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.pcm_rb_free(self._lib[], self._ptr)
+        raw.pcm_rb_free(self._lib[], self._ptr)

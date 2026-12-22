@@ -9,9 +9,10 @@ untouched, which makes the filter's behaviour assertable without depending on
 any particular filter response.
 """
 
+from miniaudio._cptr import COpaquePtr, NULL
 from std.testing import assert_equal, assert_true, assert_almost_equal, TestSuite
 
-from miniaudio._lib import MaLib, null_handle
+from miniaudio._lib import MaLib
 from miniaudio.result import MA_SUCCESS, MA_INVALID_ARGS
 import miniaudio._ffi.filter_raw as raw
 import miniaudio._ffi.engine_raw as eraw
@@ -39,7 +40,7 @@ def _sink(n: Int) -> List[Float32]:
     return out^
 
 
-def _identity(lib: MaLib) raises -> OpaquePointer[MutUntrackedOrigin]:
+def _identity(lib: MaLib) raises -> COpaquePtr:
     """A biquad that passes its input straight through."""
     var bq = raw.biquad_alloc(lib)
     assert_equal(
@@ -67,7 +68,7 @@ def test_a_gain_biquad_scales_every_frame() raises:
     """Halving b0 halves the output, frame for frame."""
     var lib = _lib()
     var bq = raw.biquad_alloc(lib)
-    assert_true(bq != null_handle())
+    assert_true(Bool(bq))
     assert_equal(
         raw.biquad_init(lib, bq, FMT_F32, MONO, 0.5, 0.0, 0.0, 1.0, 0.0, 0.0),
         MA_SUCCESS,
@@ -173,18 +174,18 @@ def test_uninit_is_idempotent_and_null_safe() raises:
     assert_equal(raw.biquad_uninit(lib, bq), MA_SUCCESS)
     raw.biquad_free(lib, bq)
 
-    assert_equal(raw.biquad_uninit(lib, null_handle()), MA_INVALID_ARGS)
+    assert_equal(raw.biquad_uninit(lib, NULL), MA_INVALID_ARGS)
     assert_equal(
-        raw.biquad_init(lib, null_handle(), FMT_F32, MONO, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0),
+        raw.biquad_init(lib, NULL, FMT_F32, MONO, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0),
         MA_INVALID_ARGS,
     )
     assert_equal(
         raw.biquad_init_preallocated(
-            lib, null_handle(), FMT_F32, MONO, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0
+            lib, NULL, FMT_F32, MONO, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0
         ),
         MA_INVALID_ARGS,
     )
-    raw.biquad_free(lib, null_handle())
+    raw.biquad_free(lib, NULL)
 
 
 # ---- the node-graph variant --------------------------------------------------
@@ -197,7 +198,7 @@ def test_biquad_node_attaches_to_an_engine_graph() raises:
     assert_equal(eraw.engine_init(lib, engine, True), MA_SUCCESS)
 
     var node = raw.biquad_node_alloc(lib)
-    assert_true(node != null_handle())
+    assert_true(Bool(node))
     assert_equal(
         raw.biquad_node_init(
             lib, node, engine, STEREO,
@@ -223,7 +224,7 @@ def test_biquad_node_rejects_a_missing_engine() raises:
 
     assert_equal(
         raw.biquad_node_init(
-            lib, node, null_handle(), STEREO,
+            lib, node, NULL, STEREO,
             Float32(1.0), Float32(0.0), Float32(0.0),
             Float32(1.0), Float32(0.0), Float32(0.0),
         ),
@@ -236,7 +237,7 @@ def test_biquad_node_rejects_a_missing_engine() raises:
     assert_equal(raw.biquad_node_uninit(lib, node), MA_SUCCESS)
 
     raw.biquad_node_free(lib, node)
-    raw.biquad_node_free(lib, null_handle())
+    raw.biquad_node_free(lib, NULL)
 
 
 def main() raises:

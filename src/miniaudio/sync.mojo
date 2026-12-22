@@ -17,9 +17,10 @@ All of them are in-memory, so none needs a device or a file.
 Signal or release first — that is how the tests here use them.
 """
 
+from miniaudio._cptr import Handle
 from std.memory import ArcPointer
 
-from miniaudio._lib import MaLib, null_handle
+from miniaudio._lib import MaLib
 from miniaudio.engine import Engine
 from miniaudio.result import MaResult, MaError, MA_SUCCESS, MA_INVALID_ARGS
 import miniaudio._ffi.sync_raw as raw
@@ -35,9 +36,9 @@ struct Mutex(Movable):
     """A mutual-exclusion lock (RAII)."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
 
-    def __init__(out self, var lib: ArcPointer[MaLib], ptr: OpaquePointer[MutUntrackedOrigin]):
+    def __init__(out self, var lib: ArcPointer[MaLib], ptr: Handle):
         self._lib = lib^
         self._ptr = ptr
 
@@ -45,8 +46,7 @@ struct Mutex(Movable):
     def create(
         lib: ArcPointer[MaLib]
     ) raises MaError -> Self:
-        var ptr = raw.mutex_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.mutex_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "mutex_alloc failed (out of memory)")
         var code = raw.mutex_init(lib[], ptr)
         if code != MA_SUCCESS:
@@ -73,17 +73,16 @@ struct Mutex(Movable):
             raise self._lib[].error("mutex uninit failed", code)
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.mutex_free(self._lib[], self._ptr)
+        raw.mutex_free(self._lib[], self._ptr)
 
 
 struct Event(Movable):
     """A one-shot signal other threads can wait on (RAII)."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
 
-    def __init__(out self, var lib: ArcPointer[MaLib], ptr: OpaquePointer[MutUntrackedOrigin]):
+    def __init__(out self, var lib: ArcPointer[MaLib], ptr: Handle):
         self._lib = lib^
         self._ptr = ptr
 
@@ -91,8 +90,7 @@ struct Event(Movable):
     def create(
         lib: ArcPointer[MaLib]
     ) raises MaError -> Self:
-        var ptr = raw.event_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.event_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "event_alloc failed (out of memory)")
         var code = raw.event_init(lib[], ptr)
         if code != MA_SUCCESS:
@@ -119,17 +117,16 @@ struct Event(Movable):
             raise self._lib[].error("event uninit failed", code)
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.event_free(self._lib[], self._ptr)
+        raw.event_free(self._lib[], self._ptr)
 
 
 struct Semaphore(Movable):
     """A counting semaphore (RAII)."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
 
-    def __init__(out self, var lib: ArcPointer[MaLib], ptr: OpaquePointer[MutUntrackedOrigin]):
+    def __init__(out self, var lib: ArcPointer[MaLib], ptr: Handle):
         self._lib = lib^
         self._ptr = ptr
 
@@ -138,8 +135,7 @@ struct Semaphore(Movable):
         lib: ArcPointer[MaLib],
         initial_value: Int = 0
     ) raises MaError -> Self:
-        var ptr = raw.semaphore_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.semaphore_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "semaphore_alloc failed (out of memory)")
         var code = raw.semaphore_init(lib[], ptr, initial_value)
         if code != MA_SUCCESS:
@@ -166,17 +162,16 @@ struct Semaphore(Movable):
             raise self._lib[].error("semaphore uninit failed", code)
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.semaphore_free(self._lib[], self._ptr)
+        raw.semaphore_free(self._lib[], self._ptr)
 
 
 struct Fence(Movable):
     """A counter other work can wait to reach zero (RAII)."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
 
-    def __init__(out self, var lib: ArcPointer[MaLib], ptr: OpaquePointer[MutUntrackedOrigin]):
+    def __init__(out self, var lib: ArcPointer[MaLib], ptr: Handle):
         self._lib = lib^
         self._ptr = ptr
 
@@ -184,8 +179,7 @@ struct Fence(Movable):
     def create(
         lib: ArcPointer[MaLib]
     ) raises MaError -> Self:
-        var ptr = raw.fence_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.fence_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "fence_alloc failed (out of memory)")
         var code = raw.fence_init(lib[], ptr)
         if code != MA_SUCCESS:
@@ -218,17 +212,16 @@ struct Fence(Movable):
             raise self._lib[].error("fence uninit failed", code)
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.fence_free(self._lib[], self._ptr)
+        raw.fence_free(self._lib[], self._ptr)
 
 
 struct AsyncEvent(Movable):
     """A notification that can be waited on (RAII)."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
 
-    def __init__(out self, var lib: ArcPointer[MaLib], ptr: OpaquePointer[MutUntrackedOrigin]):
+    def __init__(out self, var lib: ArcPointer[MaLib], ptr: Handle):
         self._lib = lib^
         self._ptr = ptr
 
@@ -236,8 +229,7 @@ struct AsyncEvent(Movable):
     def create(
         lib: ArcPointer[MaLib]
     ) raises MaError -> Self:
-        var ptr = raw.async_event_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.async_event_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "async_event_alloc failed (out of memory)")
         var code = raw.async_event_init(lib[], ptr)
         if code != MA_SUCCESS:
@@ -264,24 +256,22 @@ struct AsyncEvent(Movable):
             raise self._lib[].error("async_event uninit failed", code)
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.async_event_free(self._lib[], self._ptr)
+        raw.async_event_free(self._lib[], self._ptr)
 
 
 struct AsyncPoll(Movable):
     """A notification you check rather than wait on (RAII)."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
 
-    def __init__(out self, var lib: ArcPointer[MaLib], ptr: OpaquePointer[MutUntrackedOrigin]):
+    def __init__(out self, var lib: ArcPointer[MaLib], ptr: Handle):
         self._lib = lib^
         self._ptr = ptr
 
     @staticmethod
     def create(lib: ArcPointer[MaLib]) raises MaError -> Self:
-        var ptr = raw.async_poll_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.async_poll_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "async_poll_alloc failed (out of memory)")
         var code = raw.async_poll_init(lib[], ptr)
         if code != MA_SUCCESS:
@@ -310,8 +300,7 @@ struct AsyncPoll(Movable):
         return rc.value
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.async_poll_free(self._lib[], self._ptr)
+        raw.async_poll_free(self._lib[], self._ptr)
 
 
 struct JobQueue(Movable):
@@ -323,9 +312,9 @@ struct JobQueue(Movable):
     """
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
 
-    def __init__(out self, var lib: ArcPointer[MaLib], ptr: OpaquePointer[MutUntrackedOrigin]):
+    def __init__(out self, var lib: ArcPointer[MaLib], ptr: Handle):
         self._lib = lib^
         self._ptr = ptr
 
@@ -346,8 +335,7 @@ struct JobQueue(Movable):
         capacity: UInt32 = 16,
         preallocated: Bool = False,
     ) raises MaError -> Self:
-        var ptr = raw.job_queue_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.job_queue_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "job_queue_alloc failed (out of memory)")
 
         var code: MaResult
@@ -388,8 +376,7 @@ struct JobQueue(Movable):
             raise self._lib[].error("job queue uninit failed", code)
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.job_queue_free(self._lib[], self._ptr)
+        raw.job_queue_free(self._lib[], self._ptr)
 
 
 struct Log(Movable):
@@ -406,18 +393,17 @@ struct Log(Movable):
     """
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
     var _owner: Optional[ArcPointer[Engine]]  # set for a borrowed view of an engine's log
 
-    def __init__(out self, var lib: ArcPointer[MaLib], ptr: OpaquePointer[MutUntrackedOrigin]):
+    def __init__(out self, var lib: ArcPointer[MaLib], ptr: Handle):
         self._lib = lib^
         self._ptr = ptr
         self._owner = None
 
     @staticmethod
     def create(lib: ArcPointer[MaLib]) raises MaError -> Self:
-        var ptr = raw.log_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.log_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "log_alloc failed (out of memory)")
         var code = raw.log_init(lib[], ptr)
         if code != MA_SUCCESS:
@@ -429,8 +415,7 @@ struct Log(Movable):
     def of_engine(engine: ArcPointer[Engine]) raises MaError -> Self:
         """A non-owning view of the log the engine uses (ma_engine_get_log)."""
         var lib = engine[]._lib.copy()
-        var ptr = raw.log_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.log_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "log_alloc failed (out of memory)")
         var code = raw.log_borrow_engine(lib[], ptr, engine[]._ptr)
         if code != MA_SUCCESS:
@@ -494,8 +479,7 @@ struct Log(Movable):
             raise self._lib[].error("log uninit failed", code)
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.log_free(self._lib[], self._ptr)
+        raw.log_free(self._lib[], self._ptr)
         # Fields not named above are dropped before the body runs; release the
         # keep-alive references only after the handle is freed.
         _ = self._owner^
@@ -505,9 +489,9 @@ struct SlotAllocator(Movable):
     """The lock-free slot allocator behind the job queue (RAII)."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
 
-    def __init__(out self, var lib: ArcPointer[MaLib], ptr: OpaquePointer[MutUntrackedOrigin]):
+    def __init__(out self, var lib: ArcPointer[MaLib], ptr: Handle):
         self._lib = lib^
         self._ptr = ptr
 
@@ -522,8 +506,7 @@ struct SlotAllocator(Movable):
     def create(
         lib: ArcPointer[MaLib], *, capacity: UInt32 = 16, preallocated: Bool = False
     ) raises MaError -> Self:
-        var ptr = raw.slot_allocator_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.slot_allocator_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "slot_allocator_alloc failed (out of memory)")
 
         var code: MaResult
@@ -556,5 +539,4 @@ struct SlotAllocator(Movable):
             raise self._lib[].error("slot allocator uninit failed", code)
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.slot_allocator_free(self._lib[], self._ptr)
+        raw.slot_allocator_free(self._lib[], self._ptr)

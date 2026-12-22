@@ -137,7 +137,7 @@ def test_lookup_contains_and_find() raises:
     var m = ChannelMap.standard(lib, 6)
     assert_true(m.contains(ChannelLfe))
     assert_false(m.contains(ChannelBackCenter))
-    if case .Some(index) = m.find(ChannelLfe):
+    if case .some(index) = m.find(ChannelLfe):
         assert_equal(index, UInt32(3))
     else:
         assert_true(False, "find(ChannelLfe) returned None")

@@ -7,9 +7,10 @@ Every waiting call is bound and every waiting call is exercised — always after
 a signal, a release, or on a fence already back at zero, so nothing blocks.
 """
 
+from miniaudio._cptr import NULL
 from std.testing import assert_equal, assert_true, TestSuite
 
-from miniaudio._lib import MaLib, null_handle
+from miniaudio._lib import MaLib
 from miniaudio.result import MA_SUCCESS, MA_INVALID_ARGS
 import miniaudio._ffi.sync_raw as raw
 
@@ -22,7 +23,7 @@ def test_a_mutex_locks_and_unlocks() raises:
     """The lock round-trips, and the handle rejects use before init."""
     var lib = _lib()
     var m = raw.mutex_alloc(lib)
-    assert_true(m != null_handle())
+    assert_true(Bool(m))
 
     assert_equal(raw.mutex_lock(lib, m), MA_INVALID_ARGS)
     assert_equal(raw.mutex_init(lib, m), MA_SUCCESS)
@@ -32,8 +33,8 @@ def test_a_mutex_locks_and_unlocks() raises:
     assert_equal(raw.mutex_lock(lib, m), MA_INVALID_ARGS)
 
     raw.mutex_free(lib, m)
-    assert_equal(raw.mutex_init(lib, null_handle()), MA_INVALID_ARGS)
-    raw.mutex_free(lib, null_handle())
+    assert_equal(raw.mutex_init(lib, NULL), MA_INVALID_ARGS)
+    raw.mutex_free(lib, NULL)
 
 
 def test_an_event_can_be_signalled_then_waited_on() raises:
@@ -49,8 +50,8 @@ def test_an_event_can_be_signalled_then_waited_on() raises:
     assert_equal(raw.event_wait(lib, e), MA_INVALID_ARGS)
 
     raw.event_free(lib, e)
-    assert_equal(raw.event_init(lib, null_handle()), MA_INVALID_ARGS)
-    raw.event_free(lib, null_handle())
+    assert_equal(raw.event_init(lib, NULL), MA_INVALID_ARGS)
+    raw.event_free(lib, NULL)
 
 
 def test_a_semaphore_counts_releases() raises:
@@ -68,8 +69,8 @@ def test_a_semaphore_counts_releases() raises:
 
     assert_equal(raw.semaphore_uninit(lib, s), MA_SUCCESS)
     raw.semaphore_free(lib, s)
-    assert_equal(raw.semaphore_init(lib, null_handle(), 0), MA_INVALID_ARGS)
-    raw.semaphore_free(lib, null_handle())
+    assert_equal(raw.semaphore_init(lib, NULL, 0), MA_INVALID_ARGS)
+    raw.semaphore_free(lib, NULL)
 
 
 def test_a_fence_waits_for_its_counter_to_reach_zero() raises:
@@ -87,8 +88,8 @@ def test_a_fence_waits_for_its_counter_to_reach_zero() raises:
 
     assert_equal(raw.fence_uninit(lib, f), MA_SUCCESS)
     raw.fence_free(lib, f)
-    assert_equal(raw.fence_init(lib, null_handle()), MA_INVALID_ARGS)
-    raw.fence_free(lib, null_handle())
+    assert_equal(raw.fence_init(lib, NULL), MA_INVALID_ARGS)
+    raw.fence_free(lib, NULL)
 
 
 def test_a_poll_notification_flips_when_signalled() raises:
@@ -121,8 +122,8 @@ def test_a_poll_notification_flips_when_signalled() raises:
     assert_true(raw.async_poll_is_signalled(lib, p).value)
 
     raw.async_poll_free(lib, p)
-    assert_equal(raw.async_poll_init(lib, null_handle()), MA_INVALID_ARGS)
-    raw.async_poll_free(lib, null_handle())
+    assert_equal(raw.async_poll_init(lib, NULL), MA_INVALID_ARGS)
+    raw.async_poll_free(lib, NULL)
 
 
 def test_an_event_notification_can_be_signalled_then_waited_on() raises:
@@ -138,8 +139,8 @@ def test_an_event_notification_can_be_signalled_then_waited_on() raises:
     assert_equal(raw.async_event_wait(lib, e), MA_INVALID_ARGS)
 
     raw.async_event_free(lib, e)
-    assert_equal(raw.async_event_init(lib, null_handle()), MA_INVALID_ARGS)
-    raw.async_event_free(lib, null_handle())
+    assert_equal(raw.async_event_init(lib, NULL), MA_INVALID_ARGS)
+    raw.async_event_free(lib, NULL)
 
 
 def main() raises:

@@ -8,9 +8,10 @@ messages it is handed; the count is how Mojo observes that registering,
 posting and unregistering all took effect.
 """
 
+from miniaudio._cptr import NULL
 from std.testing import assert_equal, assert_true, TestSuite
 
-from miniaudio._lib import MaLib, null_handle
+from miniaudio._lib import MaLib
 from miniaudio.result import MA_SUCCESS, MA_INVALID_ARGS
 import miniaudio._ffi.sync_raw as raw
 
@@ -26,7 +27,7 @@ def test_a_registered_callback_sees_every_posted_message() raises:
     """All three posting shapes reach the callback and bump its count."""
     var lib = _lib()
     var lg = raw.log_alloc(lib)
-    assert_true(lg != null_handle())
+    assert_true(Bool(lg))
     assert_equal(raw.log_init(lib, lg), MA_SUCCESS)
     assert_equal(raw.log_register_callback(lib, lg), MA_SUCCESS)
 
@@ -93,8 +94,8 @@ def test_operations_before_init_are_invalid() raises:
     assert_equal(raw.log_uninit(lib, lg), MA_SUCCESS)
 
     raw.log_free(lib, lg)
-    assert_equal(raw.log_init(lib, null_handle()), MA_INVALID_ARGS)
-    raw.log_free(lib, null_handle())
+    assert_equal(raw.log_init(lib, NULL), MA_INVALID_ARGS)
+    raw.log_free(lib, NULL)
 
 
 def main() raises:

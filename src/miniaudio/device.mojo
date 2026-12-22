@@ -13,9 +13,10 @@ possible. The callback therefore lives in C and pulls from the decoder. Use
 `use_null_backend=True` for deterministic, hardware-free runs (tests).
 """
 
+from miniaudio._cptr import Handle
 from std.memory import ArcPointer
 
-from miniaudio._lib import MaLib, null_handle
+from miniaudio._lib import MaLib
 from miniaudio.result import MaResult, MaError, MA_SUCCESS
 from miniaudio.decoder import Decoder
 from miniaudio.engine import Engine
@@ -71,14 +72,14 @@ struct Device(Movable):
     """
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
     var _source: Optional[Decoder]  # kept alive for the device's lifetime; the cb pulls from it
     var _owner: Optional[ArcPointer[Engine]]  # set for a borrowed view of an engine's device
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: OpaquePointer[MutUntrackedOrigin],
+        ptr: Handle,
         var source: Optional[Decoder],
     ):
         self._lib = lib^
@@ -90,8 +91,7 @@ struct Device(Movable):
     def of_engine(engine: ArcPointer[Engine]) raises MaError -> Self:
         """A non-owning view of the engine's playback device (ma_engine_get_device)."""
         var lib = engine[]._lib.copy()
-        var ptr = raw.device_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.device_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "device_alloc failed (out of memory)")
         var code = raw.device_borrow_engine(lib[], ptr, engine[]._ptr)
         if code != MA_SUCCESS:
@@ -114,8 +114,7 @@ struct Device(Movable):
         `sample_rate` of 0 uses the decoder's native rate. `use_null_backend`
         runs on miniaudio's null backend (no hardware) for deterministic tests.
         """
-        var ptr = raw.device_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.device_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "device_alloc failed (out of memory)")
         var code = raw.device_init_playback_from_decoder(
             lib[], ptr, source._ptr, sample_rate, use_null_backend
@@ -139,8 +138,7 @@ struct Device(Movable):
         miniaudio's default order. This is the ma_device_init_ex path — the
         device owns the context it creates internally.
         """
-        var ptr = raw.device_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.device_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "device_alloc failed (out of memory)")
         var code = raw.device_init_ex_playback_from_decoder(
             lib[], ptr, source._ptr, backends, sample_rate
@@ -291,8 +289,7 @@ struct Device(Movable):
     def __deinit__(deinit self):
         # Uninit the device first (stops + joins the audio thread) so the
         # callback is no longer reading the decoder when `_source` is destroyed.
-        if self._ptr != null_handle():
-            raw.device_free(self._lib[], self._ptr)
+        raw.device_free(self._lib[], self._ptr)
         # Fields not named above are dropped before the body runs; release the
         # keep-alive references only after the handle is freed.
         _ = self._source^
@@ -329,12 +326,12 @@ struct DeviceJobThread(Movable):
     """
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: OpaquePointer[MutUntrackedOrigin],
+        ptr: Handle,
     ):
         self._lib = lib^
         self._ptr = ptr
@@ -348,8 +345,7 @@ struct DeviceJobThread(Movable):
         non_blocking: Bool = False,
     ) raises MaError -> Self:
         """Creates a job thread. `capacity` of 0 uses miniaudio's default size."""
-        var ptr = raw.device_job_thread_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.device_job_thread_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "device_job_thread_alloc failed (out of memory)")
         var flags = JOB_QUEUE_FLAG_NON_BLOCKING if non_blocking else UInt32(0)
         var code = raw.device_job_thread_init(
@@ -374,5 +370,4 @@ struct DeviceJobThread(Movable):
         return JobResult(r.result, UInt16(r.value))
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.device_job_thread_free(self._lib[], self._ptr)
+        raw.device_job_thread_free(self._lib[], self._ptr)

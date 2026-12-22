@@ -5,9 +5,10 @@ so enumeration returns miniaudio's synthetic devices. All 9 MA_API context
 functions are exercised here (positive and negative paths).
 """
 
+from miniaudio._cptr import COpaquePtr, NULL
 from std.testing import assert_equal, assert_true, TestSuite
 
-from miniaudio._lib import MaLib, null_handle
+from miniaudio._lib import MaLib
 from miniaudio.result import MA_SUCCESS, MA_INVALID_ARGS
 import miniaudio._ffi.context_raw as raw
 
@@ -19,9 +20,9 @@ def _lib() raises -> MaLib:
     return MaLib.default()
 
 
-def _context(lib: MaLib) raises -> OpaquePointer[MutUntrackedOrigin]:
+def _context(lib: MaLib) raises -> COpaquePtr:
     var c = raw.context_alloc(lib)
-    assert_true(c != null_handle())
+    assert_true(Bool(c))
     assert_equal(raw.context_init(lib, c), MA_SUCCESS)
     return c
 
@@ -92,8 +93,8 @@ def test_operations_before_init_are_invalid() raises:
     assert_equal(raw.context_uninit(lib, c), MA_SUCCESS)
 
     raw.context_free(lib, c)
-    assert_equal(raw.context_init(lib, null_handle()), MA_INVALID_ARGS)
-    raw.context_free(lib, null_handle())
+    assert_equal(raw.context_init(lib, NULL), MA_INVALID_ARGS)
+    raw.context_free(lib, NULL)
 
 
 def main() raises:

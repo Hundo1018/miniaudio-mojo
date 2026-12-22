@@ -5,9 +5,10 @@ structures, so no device, engine, or file is involved. All 25 MA_API audio
 buffer functions are exercised here (positive and negative paths).
 """
 
+from miniaudio._cptr import NULL
 from std.testing import assert_equal, assert_true, TestSuite
 
-from miniaudio._lib import MaLib, null_handle
+from miniaudio._lib import MaLib
 from miniaudio.result import MA_SUCCESS, MA_AT_END, MA_INVALID_ARGS
 import miniaudio._ffi.audio_buffer_raw as raw
 
@@ -43,7 +44,7 @@ def test_ref_init_read_roundtrip() raises:
     """Init + read returns the same frames in order and lands on the end."""
     var lib = _lib()
     var ab = raw.audio_buffer_ref_alloc(lib)
-    assert_true(ab != null_handle())
+    assert_true(Bool(ab))
     var src = _ramp(8)
     assert_equal(raw.audio_buffer_ref_init(lib, ab, FMT_F32, MONO, src, FRAMES), MA_SUCCESS)
 
@@ -212,12 +213,12 @@ def test_ref_uninit_is_idempotent_and_null_safe() raises:
     assert_equal(raw.audio_buffer_ref_get_length(lib, ab).result, MA_INVALID_ARGS)
     raw.audio_buffer_ref_free(lib, ab)
 
-    assert_equal(raw.audio_buffer_ref_uninit(lib, null_handle()), MA_INVALID_ARGS)
+    assert_equal(raw.audio_buffer_ref_uninit(lib, NULL), MA_INVALID_ARGS)
     assert_equal(
-        raw.audio_buffer_ref_init(lib, null_handle(), FMT_F32, MONO, src, FRAMES),
+        raw.audio_buffer_ref_init(lib, NULL, FMT_F32, MONO, src, FRAMES),
         MA_INVALID_ARGS,
     )
-    raw.audio_buffer_ref_free(lib, null_handle())
+    raw.audio_buffer_ref_free(lib, NULL)
 
 
 # ---- ma_audio_buffer — positive paths ---------------------------------------
@@ -227,7 +228,7 @@ def test_buffer_init_read_roundtrip() raises:
     """The non-copying init reads back the frames the shim is holding."""
     var lib = _lib()
     var ab = raw.audio_buffer_alloc(lib)
-    assert_true(ab != null_handle())
+    assert_true(Bool(ab))
     var src = _ramp(8)
     assert_equal(raw.audio_buffer_init(lib, ab, FMT_F32, MONO, src, FRAMES), MA_SUCCESS)
 
@@ -399,19 +400,19 @@ def test_buffer_null_handle_is_rejected_and_free_is_a_noop() raises:
     var src = _ramp(8)
 
     assert_equal(
-        raw.audio_buffer_init(lib, null_handle(), FMT_F32, MONO, src, FRAMES),
+        raw.audio_buffer_init(lib, NULL, FMT_F32, MONO, src, FRAMES),
         MA_INVALID_ARGS,
     )
     assert_equal(
-        raw.audio_buffer_init_copy(lib, null_handle(), FMT_F32, MONO, src, FRAMES),
+        raw.audio_buffer_init_copy(lib, NULL, FMT_F32, MONO, src, FRAMES),
         MA_INVALID_ARGS,
     )
     assert_equal(
-        raw.audio_buffer_alloc_and_init(lib, null_handle(), FMT_F32, MONO, src, FRAMES),
+        raw.audio_buffer_alloc_and_init(lib, NULL, FMT_F32, MONO, src, FRAMES),
         MA_INVALID_ARGS,
     )
-    assert_equal(raw.audio_buffer_uninit(lib, null_handle()), MA_INVALID_ARGS)
-    raw.audio_buffer_free(lib, null_handle())
+    assert_equal(raw.audio_buffer_uninit(lib, NULL), MA_INVALID_ARGS)
+    raw.audio_buffer_free(lib, NULL)
 
 
 def main() raises:

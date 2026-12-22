@@ -9,6 +9,7 @@ an `ArcPointer[Atomic[Int]]` makes the compiler crash when `TestSuite` reflects 
 the module that defines it (Mojo 1.1.0).
 """
 
+from miniaudio._cptr import COpaquePtr
 from std.atomic import Atomic
 from std.memory import ArcPointer
 
@@ -127,7 +128,7 @@ def periods_until_fired(
 
 
 def raw_read_periods(
-    lib: MaLib, eng: OpaquePointer[MutUntrackedOrigin], periods: Int
+    lib: MaLib, eng: COpaquePtr, periods: Int
 ) raises:
     """`read_periods` for a raw engine handle (stereo)."""
     var buf = List[Float32](length=PERIOD * 2, fill=Float32(0))
@@ -136,7 +137,7 @@ def raw_read_periods(
 
 
 def raw_periods_until_fired(
-    lib: MaLib, eng: OpaquePointer[MutUntrackedOrigin], fired: Count, limit: Int = 16
+    lib: MaLib, eng: COpaquePtr, fired: Count, limit: Int = 16
 ) raises -> Int:
     var buf = List[Float32](length=PERIOD * 2, fill=Float32(0))
     for n in range(1, limit + 1):

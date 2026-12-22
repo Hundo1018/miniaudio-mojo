@@ -14,7 +14,8 @@ map as "the default map for that channel count", and for `copy_or_default` a
 NULL input means "fill the default". An empty output list is invalid.
 """
 
-from miniaudio._lib import MaLib, null_handle
+from miniaudio._cptr import NULL, nullable
+from miniaudio._lib import MaLib
 from miniaudio.result import MaResult
 from miniaudio._ffi.device_raw import MaText
 from miniaudio._ffi.spatializer_raw import MaU32, MaBool
@@ -128,7 +129,7 @@ def channel_map_get_channel(
     var holder = [UInt32(0)]
     var code = MaResult(
         lib.call["ma_shim_channel_map_get_channel", Int32](
-            _addr(map), UInt32(len(map)), channel_count, channel_index, holder.unsafe_ptr()
+            _addr(map), UInt32(len(map)), channel_count, channel_index, nullable(holder.unsafe_ptr())
         )
     )
     return MaU32(code, holder[0])
@@ -138,7 +139,7 @@ def channel_map_is_valid(lib: MaLib, map: List[UInt8], channels: UInt32) -> MaBo
     var holder = [Int32(0)]
     var code = MaResult(
         lib.call["ma_shim_channel_map_is_valid", Int32](
-            _addr(map), UInt32(len(map)), channels, holder.unsafe_ptr()
+            _addr(map), UInt32(len(map)), channels, nullable(holder.unsafe_ptr())
         )
     )
     return MaBool(code, holder[0] != 0)
@@ -150,7 +151,7 @@ def channel_map_is_equal(
     var holder = [Int32(0)]
     var code = MaResult(
         lib.call["ma_shim_channel_map_is_equal", Int32](
-            _addr(a), UInt32(len(a)), _addr(b), UInt32(len(b)), channels, holder.unsafe_ptr()
+            _addr(a), UInt32(len(a)), _addr(b), UInt32(len(b)), channels, nullable(holder.unsafe_ptr())
         )
     )
     return MaBool(code, holder[0] != 0)
@@ -160,7 +161,7 @@ def channel_map_is_blank(lib: MaLib, map: List[UInt8], channels: UInt32) -> MaBo
     var holder = [Int32(0)]
     var code = MaResult(
         lib.call["ma_shim_channel_map_is_blank", Int32](
-            _addr(map), UInt32(len(map)), channels, holder.unsafe_ptr()
+            _addr(map), UInt32(len(map)), channels, nullable(holder.unsafe_ptr())
         )
     )
     return MaBool(code, holder[0] != 0)
@@ -172,7 +173,7 @@ def channel_map_contains_channel_position(
     var holder = [Int32(0)]
     var code = MaResult(
         lib.call["ma_shim_channel_map_contains_channel_position", Int32](
-            channels, _addr(map), UInt32(len(map)), position, holder.unsafe_ptr()
+            channels, _addr(map), UInt32(len(map)), position, nullable(holder.unsafe_ptr())
         )
     )
     return MaBool(code, holder[0] != 0)
@@ -189,8 +190,8 @@ def channel_map_find_channel_position(
             _addr(map),
             UInt32(len(map)),
             position,
-            found.unsafe_ptr(),
-            index.unsafe_ptr(),
+            nullable(found.unsafe_ptr()),
+            nullable(index.unsafe_ptr()),
         )
     )
     return MaFind(code, found[0] != 0, index[0])
@@ -208,9 +209,9 @@ def channel_map_to_string(
             _addr(map),
             UInt32(len(map)),
             channels,
-            buf.unsafe_ptr(),
+            nullable(buf.unsafe_ptr()),
             UInt32(capacity),
-            length.unsafe_ptr(),
+            nullable(length.unsafe_ptr()),
         )
     )
     return MaMapText(code, String(unsafe_from_utf8_ptr=buf.unsafe_ptr()), length[0])
@@ -221,7 +222,7 @@ def channel_map_length(lib: MaLib, map: List[UInt8], channels: UInt32) -> MaU32:
     var length = [UInt32(0)]
     var code = MaResult(
         lib.call["ma_shim_channel_map_to_string", Int32](
-            _addr(map), UInt32(len(map)), channels, null_handle(), UInt32(0), length.unsafe_ptr()
+            _addr(map), UInt32(len(map)), channels, NULL, UInt32(0), nullable(length.unsafe_ptr())
         )
     )
     return MaU32(code, length[0])
@@ -232,7 +233,7 @@ def channel_position_to_string(lib: MaLib, position: UInt32) -> MaText:
     buf.resize(64, UInt8(0))
     var code = MaResult(
         lib.call["ma_shim_channel_position_to_string", Int32](
-            position, buf.unsafe_ptr(), UInt32(64)
+            position, nullable(buf.unsafe_ptr()), UInt32(64)
         )
     )
     return MaText(code, String(unsafe_from_utf8_ptr=buf.unsafe_ptr()))

@@ -67,7 +67,7 @@ def test_default_encoding_format_is_wav() raises:
     var lib = _lib()
     var enc = Encoder.to_file(lib, ROUNDTRIP_PATH, channels=2, sample_rate=8000)
     assert_equal(enc.channels(), UInt32(2))
-    assert_true(ENCODING_FORMAT_WAV.code == 1)
+    assert_true(ENCODING_FORMAT_WAV.code() == 1)
 
 
 def test_to_file_bad_dir_raises() raises:

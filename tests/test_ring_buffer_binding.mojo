@@ -5,9 +5,10 @@ structures, so no device, engine, or file is involved. All 38 MA_API ring
 buffer functions are exercised here (positive and negative paths).
 """
 
+from miniaudio._cptr import NULL
 from std.testing import assert_equal, assert_true, TestSuite
 
-from miniaudio._lib import MaLib, null_handle
+from miniaudio._lib import MaLib
 from miniaudio.result import MA_SUCCESS, MA_INVALID_ARGS
 import miniaudio._ffi.ring_buffer_raw as raw
 
@@ -35,7 +36,7 @@ def test_rb_init_write_read_roundtrip() raises:
     """init + write + read returns the same bytes in order."""
     var lib = _lib()
     var rb = raw.rb_alloc(lib)
-    assert_true(rb != null_handle())
+    assert_true(Bool(rb))
     assert_equal(raw.rb_init(lib, rb, RB_BYTES), MA_SUCCESS)
 
     var src = _ramp(20)
@@ -225,7 +226,7 @@ def test_rb_uninit_then_reinit() raises:
 def test_rb_null_handle_ops_invalid_args() raises:
     """Every rb op on a null handle returns MA_INVALID_ARGS."""
     var lib = _lib()
-    var nil = null_handle()
+    var nil = NULL
     var src = _ramp(4)
     var dst = List[UInt8]()
     dst.resize(4, UInt8(0))
@@ -302,7 +303,7 @@ def test_rb_init_rejects_zero_size() raises:
 def test_rb_free_null_handle_is_noop() raises:
     """free(null) must not crash."""
     var lib = _lib()
-    raw.rb_free(lib, null_handle())
+    raw.rb_free(lib, NULL)
 
 
 # ---- ma_pcm_rb — positive paths ---------------------------------------------
@@ -319,7 +320,7 @@ def test_pcm_rb_init_write_read_roundtrip() raises:
     """init + write + read returns the same f32 samples in order."""
     var lib = _lib()
     var rb = raw.pcm_rb_alloc(lib)
-    assert_true(rb != null_handle())
+    assert_true(Bool(rb))
     assert_equal(raw.pcm_rb_init(lib, rb, FMT_F32, UInt32(2), UInt32(16)), MA_SUCCESS)
 
     var src = _ramp_f32(20)  # 10 stereo frames
@@ -467,7 +468,7 @@ def test_pcm_rb_uninit_then_reinit() raises:
 def test_pcm_rb_null_handle_ops_invalid_args() raises:
     """Every pcm_rb op on a null handle returns MA_INVALID_ARGS."""
     var lib = _lib()
-    var nil = null_handle()
+    var nil = NULL
     var src = _ramp_f32(4)
     var dst = List[Float32]()
     dst.resize(4, Float32(0))
@@ -553,7 +554,7 @@ def test_pcm_rb_init_rejects_invalid_geometry() raises:
 def test_pcm_rb_free_null_handle_is_noop() raises:
     """free(null) must not crash."""
     var lib = _lib()
-    raw.pcm_rb_free(lib, null_handle())
+    raw.pcm_rb_free(lib, NULL)
 
 
 def main() raises:

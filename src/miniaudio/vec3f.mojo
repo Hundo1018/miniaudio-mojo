@@ -11,9 +11,10 @@ Note (miniaudio 0.11.25): `normalized()` uses a fast reciprocal square root
 places. The zero vector normalises to the zero vector.
 """
 
+from miniaudio._cptr import Handle
 from std.memory import ArcPointer
 
-from miniaudio._lib import MaLib, null_handle
+from miniaudio._lib import MaLib
 from miniaudio.result import MaResult, MaError, MA_SUCCESS
 from miniaudio._ffi.sound_raw import Vec3
 import miniaudio._ffi.vec3f_raw as raw
@@ -104,20 +105,19 @@ struct AtomicVec3f(Movable):
     """A vector that can be set and read from different threads (RAII over ma_atomic_vec3f)."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: OpaquePointer[MutUntrackedOrigin],
+        ptr: Handle,
     ):
         self._lib = lib^
         self._ptr = ptr
 
     @staticmethod
     def create(lib: ArcPointer[MaLib], initial: Vec3f) raises MaError -> Self:
-        var ptr = raw.atomic_vec3f_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.atomic_vec3f_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "atomic_vec3f_alloc failed (out of memory)")
         var code = raw.atomic_vec3f_init(lib[], ptr, initial.raw_value())
         if code != MA_SUCCESS:
@@ -137,5 +137,4 @@ struct AtomicVec3f(Movable):
         return Vec3f.from_raw(self._lib, rc.value)
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.atomic_vec3f_free(self._lib[], self._ptr)
+        raw.atomic_vec3f_free(self._lib[], self._ptr)

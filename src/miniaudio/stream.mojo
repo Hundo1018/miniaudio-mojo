@@ -88,7 +88,7 @@ trait WriteSeekStream(Movable, Deinitable):
     bytes; its contents are complete only once the encoder has finished.
     """
 
-    def write(mut self, data: Span[UInt8, ImmutAnyOrigin]) raises -> Int:
+    def write(mut self, data: Span[UInt8, ImmAnyOrigin]) raises -> Int:
         """Writes `data` at the current position, returns how many bytes were
         taken (all of them, normally; the library offers the rest again after a
         short write, and gives up when you take none). Raise to report an I/O
@@ -167,7 +167,7 @@ struct MemoryWriter(WriteSeekStream):
         self._data = List[UInt8]()
         self._pos = 0
 
-    def write(mut self, data: Span[UInt8, ImmutAnyOrigin]) raises -> Int:
+    def write(mut self, data: Span[UInt8, ImmAnyOrigin]) raises -> Int:
         var end = self._pos + len(data)
         if end > len(self._data):
             self._data.resize(end, UInt8(0))

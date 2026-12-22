@@ -1,10 +1,8 @@
 from std.ffi import OwnedDLHandle
+from std.memory import OpaquePointer
 
-comptime Opaque = OpaquePointer[MutUntrackedOrigin]
+comptime Opaque = OpaquePointer[MutUnsafeUntrackedOrigin]
 comptime MA_AT_END: Int32 = -17
-
-def null() -> Opaque:
-    return Opaque(unsafe_from_address=Int(0))
 
 trait ReadSeek:
     def read(mut self, dst: Opaque, n: Int) -> Int: ...

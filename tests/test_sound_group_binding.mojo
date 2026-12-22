@@ -5,9 +5,10 @@ backend. A group is initialised against the engine handle and exercised across
 its control/query surface.
 """
 
+from miniaudio._cptr import COpaquePtr, NULL
 from std.testing import assert_equal, assert_true, TestSuite
 
-from miniaudio._lib import MaLib, null_handle
+from miniaudio._lib import MaLib
 from miniaudio.result import MA_SUCCESS, MA_INVALID_ARGS
 import miniaudio._ffi.engine_raw as eraw
 import miniaudio._ffi.sound_group_raw as raw
@@ -24,7 +25,7 @@ def test_init_control_query() raises:
     var eng = eraw.engine_alloc(lib)
     assert_equal(eraw.engine_init(lib, eng, True), MA_SUCCESS)
     var grp = raw.sound_group_alloc(lib)
-    assert_true(grp != null_handle())
+    assert_true(Bool(grp))
     assert_equal(raw.sound_group_init(lib, grp, eng, 0), MA_SUCCESS)
 
     assert_equal(raw.sound_group_start(lib, grp), MA_SUCCESS)
@@ -47,23 +48,23 @@ def test_init_control_query() raises:
 
 def test_null_handle_ops_invalid_args() raises:
     var lib = _lib()
-    assert_equal(raw.sound_group_init(lib, null_handle(), null_handle(), 0), MA_INVALID_ARGS)
-    assert_equal(raw.sound_group_uninit(lib, null_handle()), MA_INVALID_ARGS)
-    assert_equal(raw.sound_group_start(lib, null_handle()), MA_INVALID_ARGS)
-    assert_equal(raw.sound_group_stop(lib, null_handle()), MA_INVALID_ARGS)
-    assert_equal(raw.sound_group_set_volume(lib, null_handle(), 1.0), MA_INVALID_ARGS)
-    assert_equal(raw.sound_group_get_volume(lib, null_handle()), Float32(0))
-    assert_equal(raw.sound_group_set_pan(lib, null_handle(), 0.0), MA_INVALID_ARGS)
-    assert_equal(raw.sound_group_get_pan(lib, null_handle()), Float32(0))
-    assert_equal(raw.sound_group_set_pitch(lib, null_handle(), 1.0), MA_INVALID_ARGS)
-    assert_equal(raw.sound_group_get_pitch(lib, null_handle()), Float32(0))
+    assert_equal(raw.sound_group_init(lib, NULL, NULL, 0), MA_INVALID_ARGS)
+    assert_equal(raw.sound_group_uninit(lib, NULL), MA_INVALID_ARGS)
+    assert_equal(raw.sound_group_start(lib, NULL), MA_INVALID_ARGS)
+    assert_equal(raw.sound_group_stop(lib, NULL), MA_INVALID_ARGS)
+    assert_equal(raw.sound_group_set_volume(lib, NULL, 1.0), MA_INVALID_ARGS)
+    assert_equal(raw.sound_group_get_volume(lib, NULL), Float32(0))
+    assert_equal(raw.sound_group_set_pan(lib, NULL, 0.0), MA_INVALID_ARGS)
+    assert_equal(raw.sound_group_get_pan(lib, NULL), Float32(0))
+    assert_equal(raw.sound_group_set_pitch(lib, NULL, 1.0), MA_INVALID_ARGS)
+    assert_equal(raw.sound_group_get_pitch(lib, NULL), Float32(0))
     assert_equal(
-        raw.sound_group_set_spatialization_enabled(lib, null_handle(), True),
+        raw.sound_group_set_spatialization_enabled(lib, NULL, True),
         MA_INVALID_ARGS,
     )
-    assert_equal(raw.sound_group_is_spatialization_enabled(lib, null_handle()), 0)
-    assert_equal(raw.sound_group_is_playing(lib, null_handle()), 0)
-    assert_equal(raw.sound_group_get_time_in_pcm_frames(lib, null_handle()), UInt64(0))
+    assert_equal(raw.sound_group_is_spatialization_enabled(lib, NULL), 0)
+    assert_equal(raw.sound_group_is_playing(lib, NULL), 0)
+    assert_equal(raw.sound_group_get_time_in_pcm_frames(lib, NULL), UInt64(0))
 
 
 def test_init_with_uninitialized_engine_invalid() raises:
@@ -86,14 +87,14 @@ def test_ops_before_init_invalid() raises:
 def test_uninit_uninitialized_is_success() raises:
     var lib = _lib()
     var grp = raw.sound_group_alloc(lib)
-    assert_true(grp != null_handle())
+    assert_true(Bool(grp))
     assert_equal(raw.sound_group_uninit(lib, grp), MA_SUCCESS)
     raw.sound_group_free(lib, grp)
 
 
 def test_free_null_handle_is_noop() raises:
     var lib = _lib()
-    raw.sound_group_free(lib, null_handle())  # must not crash
+    raw.sound_group_free(lib, NULL)  # must not crash
 
 
 def test_reinit_and_free_initialized() raises:
@@ -194,7 +195,7 @@ def test_new_ops_null_handle_invalid() raises:
     """Every new op is null-safe: getters -> 0, void setters must not crash
     (exercises the shim guard branches)."""
     var lib = _lib()
-    var n = null_handle()
+    var n = NULL
 
     # getters return zeroed values
     assert_equal(raw.sound_group_get_attenuation_model(lib, n), UInt32(0))
@@ -251,7 +252,7 @@ comptime LEFT: Float32 = 0.25
 comptime RIGHT: Float32 = -0.5
 
 
-def _engine(lib: MaLib) raises -> OpaquePointer[MutUntrackedOrigin]:
+def _engine(lib: MaLib) raises -> COpaquePtr:
     """A null-backend engine with its device stopped, so the test is the only reader."""
     var eng = eraw.engine_alloc(lib)
     assert_equal(eraw.engine_init(lib, eng, True), MA_SUCCESS)
@@ -260,7 +261,7 @@ def _engine(lib: MaLib) raises -> OpaquePointer[MutUntrackedOrigin]:
 
 
 def _pull(
-    lib: MaLib, eng: OpaquePointer[MutUntrackedOrigin]
+    lib: MaLib, eng: COpaquePtr
 ) raises -> List[Float32]:
     """One engine period of stereo frames. The engine renders whole periods, so a
     setting changed between two pulls is heard in the second."""
@@ -285,10 +286,10 @@ def _peak(samples: List[Float32]) -> Float32:
 
 def _playing_sound(
     lib: MaLib,
-    eng: OpaquePointer[MutUntrackedOrigin],
-    ds: OpaquePointer[MutUntrackedOrigin],
-    group: OpaquePointer[MutUntrackedOrigin],
-) raises -> OpaquePointer[MutUntrackedOrigin]:
+    eng: COpaquePtr,
+    ds: COpaquePtr,
+    group: COpaquePtr,
+) raises -> COpaquePtr:
     """A started sound, playing `ds` into `group` (pitch and spatialization off)."""
     var cfg = sraw.sound_config_alloc(lib)
     assert_equal(sraw.sound_config_init(lib, cfg), MA_SUCCESS)
@@ -304,7 +305,7 @@ def _playing_sound(
     return snd
 
 
-def _source(lib: MaLib, eng: OpaquePointer[MutUntrackedOrigin]) raises -> OpaquePointer[MutUntrackedOrigin]:
+def _source(lib: MaLib, eng: COpaquePtr) raises -> COpaquePtr:
     """A long stereo buffer source: LEFT on the left channel, RIGHT on the right."""
     var samples = List[Float32]()
     for _ in range(PERIOD * 8):
@@ -332,8 +333,8 @@ def test_get_engine_is_the_engine_the_group_was_built_with() raises:
 
     # Not initialised / not there: nothing to report.
     assert_equal(raw.sound_group_uninit(lib, grp), MA_SUCCESS)
-    assert_true(raw.sound_group_get_engine(lib, grp) == null_handle())
-    assert_true(raw.sound_group_get_engine(lib, null_handle()) == null_handle())
+    assert_true(not raw.sound_group_get_engine(lib, grp))
+    assert_true(not raw.sound_group_get_engine(lib, NULL))
 
     raw.sound_group_free(lib, grp)
     eraw.engine_free(lib, other)
@@ -347,7 +348,7 @@ def test_group_config_builds_the_same_kind_of_group_as_init() raises:
     assert_equal(raw.sound_group_init(lib, plain, eng, 0), MA_SUCCESS)
 
     var cfg = raw.sound_group_config_alloc(lib)
-    assert_true(cfg != null_handle())
+    assert_true(Bool(cfg))
     assert_equal(raw.sound_group_config_init(lib, cfg), MA_SUCCESS)
     var grp = raw.sound_group_alloc(lib)
     assert_equal(raw.sound_group_init_ex(lib, grp, eng, cfg), MA_SUCCESS)
@@ -443,7 +444,7 @@ def test_group_config_parent_nests_one_group_inside_another() raises:
     assert_equal(_peak(_pull(lib, eng)), Float32(0))
 
     # Clearing the parent puts a group on the endpoint directly.
-    assert_equal(raw.sound_group_config_set_parent(lib, cfg, null_handle(), 0), MA_SUCCESS)
+    assert_equal(raw.sound_group_config_set_parent(lib, cfg, NULL, 0), MA_SUCCESS)
     var top = raw.sound_group_alloc(lib)
     assert_equal(raw.sound_group_init_ex(lib, top, eng, cfg), MA_SUCCESS)
     assert_equal(sraw.sound_stop(lib, snd), MA_SUCCESS)
@@ -540,30 +541,30 @@ def test_group_config_negative_paths() raises:
     var blank = raw.sound_group_config_alloc(lib)   # never initialised
     var grp = raw.sound_group_alloc(lib)
 
-    assert_equal(raw.sound_group_config_init(lib, null_handle()), MA_INVALID_ARGS)
+    assert_equal(raw.sound_group_config_init(lib, NULL), MA_INVALID_ARGS)
     assert_equal(
-        raw.sound_group_config_init_for_engine(lib, blank, null_handle()), MA_INVALID_ARGS
+        raw.sound_group_config_init_for_engine(lib, blank, NULL), MA_INVALID_ARGS
     )
     assert_equal(
-        raw.sound_group_config_init_for_engine(lib, null_handle(), eng), MA_INVALID_ARGS
+        raw.sound_group_config_init_for_engine(lib, NULL, eng), MA_INVALID_ARGS
     )
 
     # Unready configs reject every setter and init_ex.
     assert_equal(raw.sound_group_config_set_flags(lib, blank, 0), MA_INVALID_ARGS)
     assert_equal(
-        raw.sound_group_config_set_parent(lib, blank, null_handle(), 0), MA_INVALID_ARGS
+        raw.sound_group_config_set_parent(lib, blank, NULL, 0), MA_INVALID_ARGS
     )
     assert_equal(raw.sound_group_config_set_channels(lib, blank, 0, 0), MA_INVALID_ARGS)
     assert_equal(raw.sound_group_config_set_volume_smooth_time(lib, blank, 0), MA_INVALID_ARGS)
     assert_equal(raw.sound_group_init_ex(lib, grp, eng, blank), MA_INVALID_ARGS)
-    assert_equal(raw.sound_group_config_set_flags(lib, null_handle(), 0), MA_INVALID_ARGS)
+    assert_equal(raw.sound_group_config_set_flags(lib, NULL, 0), MA_INVALID_ARGS)
     assert_equal(
-        raw.sound_group_config_set_parent(lib, null_handle(), null_handle(), 0),
+        raw.sound_group_config_set_parent(lib, NULL, NULL, 0),
         MA_INVALID_ARGS,
     )
-    assert_equal(raw.sound_group_config_set_channels(lib, null_handle(), 0, 0), MA_INVALID_ARGS)
+    assert_equal(raw.sound_group_config_set_channels(lib, NULL, 0, 0), MA_INVALID_ARGS)
     assert_equal(
-        raw.sound_group_config_set_volume_smooth_time(lib, null_handle(), 0), MA_INVALID_ARGS
+        raw.sound_group_config_set_volume_smooth_time(lib, NULL, 0), MA_INVALID_ARGS
     )
 
     var good = raw.sound_group_config_alloc(lib)
@@ -571,15 +572,15 @@ def test_group_config_negative_paths() raises:
     # A bus wider than miniaudio supports is an error here, not an abort there.
     assert_equal(raw.sound_group_config_set_channels(lib, good, 4096, 0), MA_INVALID_ARGS)
     assert_equal(raw.sound_group_config_set_channels(lib, good, 0, 4096), MA_INVALID_ARGS)
-    assert_equal(raw.sound_group_init_ex(lib, null_handle(), eng, good), MA_INVALID_ARGS)
-    assert_equal(raw.sound_group_init_ex(lib, grp, null_handle(), good), MA_INVALID_ARGS)
+    assert_equal(raw.sound_group_init_ex(lib, NULL, eng, good), MA_INVALID_ARGS)
+    assert_equal(raw.sound_group_init_ex(lib, grp, NULL, good), MA_INVALID_ARGS)
     # A parent that was never initialised is not a parent.
     var parent = raw.sound_group_alloc(lib)
     assert_equal(raw.sound_group_config_set_parent(lib, good, parent, 0), MA_INVALID_ARGS)
     # A failed init leaves the group uninitialised.
     assert_equal(raw.sound_group_start(lib, grp), MA_INVALID_ARGS)
 
-    raw.sound_group_config_free(lib, null_handle())
+    raw.sound_group_config_free(lib, NULL)
     raw.sound_group_free(lib, parent)
     raw.sound_group_config_free(lib, good)
     raw.sound_group_free(lib, grp)

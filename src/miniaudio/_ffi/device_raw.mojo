@@ -6,7 +6,8 @@ so no Mojo callback crosses the FFI boundary. All lifecycle/error policy lives
 in the API layer (device.mojo).
 """
 
-from miniaudio._lib import MaLib, null_handle
+from miniaudio._cptr import COpaquePtr, NULL, nullable
+from miniaudio._lib import MaLib
 from miniaudio.result import MaResult
 
 
@@ -57,20 +58,20 @@ struct MaNativeDataFormat(Copyable, Movable):
     var flags: UInt32
 
 
-def device_alloc(lib: MaLib) -> OpaquePointer[MutUntrackedOrigin]:
+def device_alloc(lib: MaLib) -> COpaquePtr:
     return lib.call[
-        "ma_shim_device_alloc", OpaquePointer[MutUntrackedOrigin]
+        "ma_shim_device_alloc", COpaquePtr
     ]()
 
 
-def device_free(lib: MaLib, dev: OpaquePointer[MutUntrackedOrigin]):
+def device_free(lib: MaLib, dev: COpaquePtr):
     lib.call["ma_shim_device_free", NoneType](dev)
 
 
 def device_init_playback_from_decoder(
     lib: MaLib,
-    dev: OpaquePointer[MutUntrackedOrigin],
-    decoder: OpaquePointer[MutUntrackedOrigin],
+    dev: COpaquePtr,
+    decoder: COpaquePtr,
     sample_rate_override: UInt32,
     use_null_backend: Bool,
 ) -> MaResult:
@@ -84,40 +85,40 @@ def device_init_playback_from_decoder(
     )
 
 
-def device_start(lib: MaLib, dev: OpaquePointer[MutUntrackedOrigin]) -> MaResult:
+def device_start(lib: MaLib, dev: COpaquePtr) -> MaResult:
     return MaResult(lib.call["ma_shim_device_start", Int32](dev))
 
 
-def device_stop(lib: MaLib, dev: OpaquePointer[MutUntrackedOrigin]) -> MaResult:
+def device_stop(lib: MaLib, dev: COpaquePtr) -> MaResult:
     return MaResult(lib.call["ma_shim_device_stop", Int32](dev))
 
 
-def device_uninit(lib: MaLib, dev: OpaquePointer[MutUntrackedOrigin]) -> MaResult:
+def device_uninit(lib: MaLib, dev: COpaquePtr) -> MaResult:
     return MaResult(lib.call["ma_shim_device_uninit", Int32](dev))
 
 
 def device_get_channels(
-    lib: MaLib, dev: OpaquePointer[MutUntrackedOrigin]
+    lib: MaLib, dev: COpaquePtr
 ) -> UInt32:
     return lib.call["ma_shim_device_get_channels", UInt32](dev)
 
 
 def device_get_sample_rate(
-    lib: MaLib, dev: OpaquePointer[MutUntrackedOrigin]
+    lib: MaLib, dev: COpaquePtr
 ) -> UInt32:
     return lib.call["ma_shim_device_get_sample_rate", UInt32](dev)
 
 
 def device_get_frames_processed(
-    lib: MaLib, dev: OpaquePointer[MutUntrackedOrigin]
+    lib: MaLib, dev: COpaquePtr
 ) -> UInt64:
     return lib.call["ma_shim_device_get_frames_processed", UInt64](dev)
 
 
 def device_init_ex_playback_from_decoder(
     lib: MaLib,
-    dev: OpaquePointer[MutUntrackedOrigin],
-    decoder: OpaquePointer[MutUntrackedOrigin],
+    dev: COpaquePtr,
+    decoder: COpaquePtr,
     backends: List[Int32],
     sample_rate_override: UInt32,
 ) -> MaResult:
@@ -129,24 +130,24 @@ def device_init_ex_playback_from_decoder(
         lib.call["ma_shim_device_init_ex_playback_from_decoder", Int32](
             dev,
             decoder,
-            backends.unsafe_ptr(),
+            nullable(backends.unsafe_ptr()),
             UInt32(len(backends)),
             sample_rate_override,
         )
     )
 
 
-def device_get_state(lib: MaLib, dev: OpaquePointer[MutUntrackedOrigin]) -> Int:
+def device_get_state(lib: MaLib, dev: COpaquePtr) -> Int:
     """Returns an ma_device_state code; 0 (uninitialized) for a null handle."""
     return Int(lib.call["ma_shim_device_get_state", Int32](dev))
 
 
-def device_is_started(lib: MaLib, dev: OpaquePointer[MutUntrackedOrigin]) -> Bool:
+def device_is_started(lib: MaLib, dev: COpaquePtr) -> Bool:
     return lib.call["ma_shim_device_is_started", Int32](dev) != Int32(0)
 
 
 def device_set_master_volume(
-    lib: MaLib, dev: OpaquePointer[MutUntrackedOrigin], volume: Float32
+    lib: MaLib, dev: COpaquePtr, volume: Float32
 ) -> MaResult:
     return MaResult(
         lib.call["ma_shim_device_set_master_volume", Int32](dev, volume)
@@ -154,19 +155,19 @@ def device_set_master_volume(
 
 
 def device_get_master_volume(
-    lib: MaLib, dev: OpaquePointer[MutUntrackedOrigin]
+    lib: MaLib, dev: COpaquePtr
 ) -> MaFloat:
     var holder = [Float32(0)]
     var code = MaResult(
         lib.call["ma_shim_device_get_master_volume", Int32](
-            dev, holder.unsafe_ptr()
+            dev, nullable(holder.unsafe_ptr())
         )
     )
     return MaFloat(code, holder[0])
 
 
 def device_set_master_volume_db(
-    lib: MaLib, dev: OpaquePointer[MutUntrackedOrigin], gain_db: Float32
+    lib: MaLib, dev: COpaquePtr, gain_db: Float32
 ) -> MaResult:
     return MaResult(
         lib.call["ma_shim_device_set_master_volume_db", Int32](dev, gain_db)
@@ -174,19 +175,19 @@ def device_set_master_volume_db(
 
 
 def device_get_master_volume_db(
-    lib: MaLib, dev: OpaquePointer[MutUntrackedOrigin]
+    lib: MaLib, dev: COpaquePtr
 ) -> MaFloat:
     var holder = [Float32(0)]
     var code = MaResult(
         lib.call["ma_shim_device_get_master_volume_db", Int32](
-            dev, holder.unsafe_ptr()
+            dev, nullable(holder.unsafe_ptr())
         )
     )
     return MaFloat(code, holder[0])
 
 
 def device_get_name(
-    lib: MaLib, dev: OpaquePointer[MutUntrackedOrigin], device_type: Int
+    lib: MaLib, dev: COpaquePtr, device_type: Int
 ) -> MaText:
     var buf = List[UInt8]()
     buf.resize(NAME_CAP, UInt8(0))
@@ -195,9 +196,9 @@ def device_get_name(
         lib.call["ma_shim_device_get_name", Int32](
             dev,
             Int32(device_type),
-            buf.unsafe_ptr(),
+            nullable(buf.unsafe_ptr()),
             UInt(NAME_CAP),
-            len_holder.unsafe_ptr(),
+            nullable(len_holder.unsafe_ptr()),
         )
     )
     if code != MaResult.SUCCESS:
@@ -206,23 +207,23 @@ def device_get_name(
 
 
 def device_info_load(
-    lib: MaLib, dev: OpaquePointer[MutUntrackedOrigin], device_type: Int
+    lib: MaLib, dev: COpaquePtr, device_type: Int
 ) -> MaResult:
     return MaResult(
         lib.call["ma_shim_device_info_load", Int32](dev, Int32(device_type))
     )
 
 
-def device_info_name(lib: MaLib, dev: OpaquePointer[MutUntrackedOrigin]) -> MaText:
+def device_info_name(lib: MaLib, dev: COpaquePtr) -> MaText:
     var buf = List[UInt8]()
     buf.resize(NAME_CAP, UInt8(0))
     var len_holder = [UInt(0)]
     var code = MaResult(
         lib.call["ma_shim_device_info_name", Int32](
             dev,
-            buf.unsafe_ptr(),
+            nullable(buf.unsafe_ptr()),
             UInt(NAME_CAP),
-            len_holder.unsafe_ptr(),
+            nullable(len_holder.unsafe_ptr()),
         )
     )
     if code != MaResult.SUCCESS:
@@ -231,31 +232,31 @@ def device_info_name(lib: MaLib, dev: OpaquePointer[MutUntrackedOrigin]) -> MaTe
 
 
 def device_info_is_default(
-    lib: MaLib, dev: OpaquePointer[MutUntrackedOrigin]
+    lib: MaLib, dev: COpaquePtr
 ) -> MaBool:
     var holder = [Int32(0)]
     var code = MaResult(
         lib.call["ma_shim_device_info_is_default", Int32](
-            dev, holder.unsafe_ptr()
+            dev, nullable(holder.unsafe_ptr())
         )
     )
     return MaBool(code, holder[0] != Int32(0))
 
 
 def device_info_native_data_format_count(
-    lib: MaLib, dev: OpaquePointer[MutUntrackedOrigin]
+    lib: MaLib, dev: COpaquePtr
 ) -> MaUInt:
     var holder = [UInt32(0)]
     var code = MaResult(
         lib.call["ma_shim_device_info_native_data_format_count", Int32](
-            dev, holder.unsafe_ptr()
+            dev, nullable(holder.unsafe_ptr())
         )
     )
     return MaUInt(code, holder[0])
 
 
 def device_info_native_data_format(
-    lib: MaLib, dev: OpaquePointer[MutUntrackedOrigin], index: UInt32
+    lib: MaLib, dev: COpaquePtr, index: UInt32
 ) -> MaNativeDataFormat:
     var fmt = [Int32(0)]
     var channels = [UInt32(0)]
@@ -265,10 +266,10 @@ def device_info_native_data_format(
         lib.call["ma_shim_device_info_native_data_format", Int32](
             dev,
             index,
-            fmt.unsafe_ptr(),
-            channels.unsafe_ptr(),
-            sample_rate.unsafe_ptr(),
-            flags.unsafe_ptr(),
+            nullable(fmt.unsafe_ptr()),
+            nullable(channels.unsafe_ptr()),
+            nullable(sample_rate.unsafe_ptr()),
+            nullable(flags.unsafe_ptr()),
         )
     )
     return MaNativeDataFormat(
@@ -278,7 +279,7 @@ def device_info_native_data_format(
 
 def device_info_add_native_data_format(
     lib: MaLib,
-    dev: OpaquePointer[MutUntrackedOrigin],
+    dev: COpaquePtr,
     format: Int,
     channels: UInt32,
     sample_rate: UInt32,
@@ -293,43 +294,43 @@ def device_info_add_native_data_format(
 
 def device_id_equal(
     lib: MaLib,
-    dev_a: OpaquePointer[MutUntrackedOrigin],
-    dev_b: OpaquePointer[MutUntrackedOrigin],
+    dev_a: COpaquePtr,
+    dev_b: COpaquePtr,
     device_type: Int,
 ) -> MaBool:
     var holder = [Int32(0)]
     var code = MaResult(
         lib.call["ma_shim_device_id_equal", Int32](
-            dev_a, dev_b, Int32(device_type), holder.unsafe_ptr()
+            dev_a, dev_b, Int32(device_type), nullable(holder.unsafe_ptr())
         )
     )
     return MaBool(code, holder[0] != Int32(0))
 
 
 def device_get_context_backend(
-    lib: MaLib, dev: OpaquePointer[MutUntrackedOrigin]
+    lib: MaLib, dev: COpaquePtr
 ) -> MaUInt:
     """Returns the ma_backend code of the context the device is running on."""
     var holder = [Int32(0)]
     var code = MaResult(
         lib.call["ma_shim_device_get_context_backend", Int32](
-            dev, holder.unsafe_ptr()
+            dev, nullable(holder.unsafe_ptr())
         )
     )
     return MaUInt(code, UInt32(holder[0]))
 
 
-def device_has_log(lib: MaLib, dev: OpaquePointer[MutUntrackedOrigin]) -> MaBool:
+def device_has_log(lib: MaLib, dev: COpaquePtr) -> MaBool:
     var holder = [Int32(0)]
     var code = MaResult(
-        lib.call["ma_shim_device_has_log", Int32](dev, holder.unsafe_ptr())
+        lib.call["ma_shim_device_has_log", Int32](dev, nullable(holder.unsafe_ptr()))
     )
     return MaBool(code, holder[0] != Int32(0))
 
 
 def device_handle_backend_data_callback(
     lib: MaLib,
-    dev: OpaquePointer[MutUntrackedOrigin],
+    dev: COpaquePtr,
     mut out: List[Float32],
     frame_count: UInt32,
 ) -> MaResult:
@@ -337,8 +338,8 @@ def device_handle_backend_data_callback(
     return MaResult(
         lib.call["ma_shim_device_handle_backend_data_callback", Int32](
             dev,
-            out.unsafe_ptr(),
-            null_handle(),
+            nullable(out.unsafe_ptr()),
+            NULL,
             frame_count,
         )
     )
@@ -347,19 +348,19 @@ def device_handle_backend_data_callback(
 # ---- device job thread ----
 
 
-def device_job_thread_alloc(lib: MaLib) -> OpaquePointer[MutUntrackedOrigin]:
+def device_job_thread_alloc(lib: MaLib) -> COpaquePtr:
     return lib.call[
-        "ma_shim_device_job_thread_alloc", OpaquePointer[MutUntrackedOrigin]
+        "ma_shim_device_job_thread_alloc", COpaquePtr
     ]()
 
 
-def device_job_thread_free(lib: MaLib, jt: OpaquePointer[MutUntrackedOrigin]):
+def device_job_thread_free(lib: MaLib, jt: COpaquePtr):
     lib.call["ma_shim_device_job_thread_free", NoneType](jt)
 
 
 def device_job_thread_init(
     lib: MaLib,
-    jt: OpaquePointer[MutUntrackedOrigin],
+    jt: COpaquePtr,
     no_thread: Bool,
     job_queue_capacity: UInt32,
     job_queue_flags: UInt32,
@@ -375,13 +376,13 @@ def device_job_thread_init(
 
 
 def device_job_thread_uninit(
-    lib: MaLib, jt: OpaquePointer[MutUntrackedOrigin]
+    lib: MaLib, jt: COpaquePtr
 ) -> MaResult:
     return MaResult(lib.call["ma_shim_device_job_thread_uninit", Int32](jt))
 
 
 def device_job_thread_post(
-    lib: MaLib, jt: OpaquePointer[MutUntrackedOrigin], job_code: UInt16
+    lib: MaLib, jt: COpaquePtr, job_code: UInt16
 ) -> MaResult:
     return MaResult(
         lib.call["ma_shim_device_job_thread_post", Int32](jt, job_code)
@@ -389,14 +390,14 @@ def device_job_thread_post(
 
 
 def device_job_thread_next(
-    lib: MaLib, jt: OpaquePointer[MutUntrackedOrigin]
+    lib: MaLib, jt: COpaquePtr
 ) -> MaUInt:
     """Returns MaUInt(result, job_code). Blocks on an empty queue unless the
     queue was created with MA_JOB_QUEUE_FLAG_NON_BLOCKING."""
     var holder = [UInt16(0)]
     var code = MaResult(
         lib.call["ma_shim_device_job_thread_next", Int32](
-            jt, holder.unsafe_ptr()
+            jt, nullable(holder.unsafe_ptr())
         )
     )
     return MaUInt(code, UInt32(holder[0]))
@@ -404,8 +405,8 @@ def device_job_thread_next(
 
 def device_borrow_engine(
     lib: MaLib,
-    dev: OpaquePointer[MutUntrackedOrigin],
-    engine: OpaquePointer[MutUntrackedOrigin],
+    dev: COpaquePtr,
+    engine: COpaquePtr,
 ) -> MaResult:
     """Make `dev` a non-owning view of the engine's playback device (get_device)."""
     return MaResult(lib.call["ma_shim_device_borrow_engine", Int32](dev, engine))

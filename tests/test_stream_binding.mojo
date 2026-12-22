@@ -9,6 +9,7 @@ stream does escapes as an exception, and the heap cell that carries a stream
 across the FFI (moved in once, destroyed or taken back exactly once).
 """
 
+from miniaudio._cptr import Handle
 from std.testing import assert_equal, assert_true, assert_false, TestSuite
 
 from miniaudio.result import MaResult, MA_SUCCESS, MA_AT_END, MA_IO_ERROR, MA_BAD_SEEK
@@ -22,10 +23,8 @@ from miniaudio.stream import (
     SEEK_ORIGIN_END,
 )
 from miniaudio._ffi.stream_raw import (
-    Opaque,
     StreamPtr,
     stream_tag,
-    stream_null_ptr,
     stream_leak,
     stream_reclaim,
     stream_take,
@@ -57,8 +56,8 @@ def _bytes(n: Int) -> List[UInt8]:
     return out^
 
 
-def _op[T: AnyType](p: Pointer[T, ...]) -> Opaque:
-    return Opaque(unsafe_from_address=Int(p))
+def _op[T: AnyType](p: Pointer[T, ...]) -> Handle:
+    return Handle(unsafe_from_address=Int(p))
 
 
 # The trampolines get bare addresses, which Mojo cannot see through: the buffers
@@ -95,7 +94,7 @@ struct Liar(ReadSeekStream, WriteSeekStream):
     def read(mut self, buffer: Span[UInt8, MutAnyOrigin]) raises -> Int:
         return self.claim
 
-    def write(mut self, data: Span[UInt8, ImmutAnyOrigin]) raises -> Int:
+    def write(mut self, data: Span[UInt8, ImmAnyOrigin]) raises -> Int:
         return self.claim
 
     def seek(mut self, offset: Int64, origin: Int) raises:
@@ -159,10 +158,6 @@ def test_type_tags_tell_stream_types_apart() raises:
     assert_true(stream_tag[TallyBytes]() != stream_tag[TallySink]())
     assert_true(stream_tag[TallyBytes]() != stream_tag[MemoryReader]())
     assert_true(stream_tag[TallyBytes]() != 0)
-
-
-def test_null_stream_pointer_helper_is_null() raises:
-    assert_equal(Int(stream_null_ptr[TallyBytes]()), 0)
 
 
 # ---- read --------------------------------------------------------------------

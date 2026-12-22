@@ -16,9 +16,10 @@ which falls back to the default VFS when given none. The `*_via_default` methods
 here drive that second path.
 """
 
+from miniaudio._cptr import Handle, NULL
 from std.memory import ArcPointer
 
-from miniaudio._lib import MaLib, null_handle
+from miniaudio._lib import MaLib
 from miniaudio.result import MaResult, MaError, MA_SUCCESS
 import miniaudio._ffi.context_raw as raw
 
@@ -51,18 +52,17 @@ struct Context(Movable):
     """miniaudio's backend handle, on the null backend (RAII)."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
 
     def __init__(
-        out self, var lib: ArcPointer[MaLib], ptr: OpaquePointer[MutUntrackedOrigin]
+        out self, var lib: ArcPointer[MaLib], ptr: Handle
     ):
         self._lib = lib^
         self._ptr = ptr
 
     @staticmethod
     def create(lib: ArcPointer[MaLib]) raises MaError -> Self:
-        var ptr = raw.context_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.context_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "context_alloc failed (out of memory)")
         var code = raw.context_init(lib[], ptr)
         if code != MA_SUCCESS:
@@ -118,8 +118,7 @@ struct Context(Movable):
             raise self._lib[].error("context uninit failed", code)
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.context_free(self._lib[], self._ptr)
+        raw.context_free(self._lib[], self._ptr)
 
 
 struct Vfs(Movable):
@@ -132,18 +131,17 @@ struct Vfs(Movable):
     """
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
 
     def __init__(
-        out self, var lib: ArcPointer[MaLib], ptr: OpaquePointer[MutUntrackedOrigin]
+        out self, var lib: ArcPointer[MaLib], ptr: Handle
     ):
         self._lib = lib^
         self._ptr = ptr
 
     @staticmethod
     def create(lib: ArcPointer[MaLib]) raises MaError -> Self:
-        var ptr = raw.vfs_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.vfs_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "vfs_alloc failed (out of memory)")
         var code = raw.vfs_init(lib[], ptr)
         if code != MA_SUCCESS:
@@ -250,5 +248,4 @@ struct Vfs(Movable):
         return rc.value
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.vfs_free(self._lib[], self._ptr)
+        raw.vfs_free(self._lib[], self._ptr)

@@ -6,10 +6,11 @@ real-time timer thread with no audio hardware. The callback pulls f32 PCM from a
 decoder, so we assert observable progress (frames_processed + decoder cursor).
 """
 
+from miniaudio._cptr import COpaquePtr, NULL
 from std.testing import assert_equal, assert_true, assert_false, TestSuite
 from std.time import sleep
 
-from miniaudio._lib import MaLib, null_handle
+from miniaudio._lib import MaLib
 from miniaudio.result import (
     MA_SUCCESS,
     MA_INVALID_ARGS,
@@ -45,17 +46,17 @@ def _lib() raises -> MaLib:
     return MaLib.default()
 
 
-def _null_device(lib: MaLib, dec: OpaquePointer[MutUntrackedOrigin]) raises -> OpaquePointer[MutUntrackedOrigin]:
+def _null_device(lib: MaLib, dec: COpaquePtr) raises -> COpaquePtr:
     """Allocates + inits a null-backend playback device pulling from `dec`."""
     var dev = raw.device_alloc(lib)
-    assert_true(dev != null_handle())
+    assert_true(Bool(dev))
     assert_equal(
         raw.device_init_playback_from_decoder(lib, dev, dec, 0, True), MA_SUCCESS
     )
     return dev
 
 
-def _file_decoder(lib: MaLib) raises -> OpaquePointer[MutUntrackedOrigin]:
+def _file_decoder(lib: MaLib) raises -> COpaquePtr:
     var dec = draw.decoder_alloc(lib)
     assert_equal(
         draw.decoder_init_file(lib, dec, WAV_PATH, FMT_F32, 2, 48000), MA_SUCCESS
@@ -69,7 +70,7 @@ def test_playback_pulls_from_decoder() raises:
     assert_equal(draw.decoder_init_file(lib, dec, WAV_PATH, FMT_F32, 2, 48000), MA_SUCCESS)
 
     var dev = raw.device_alloc(lib)
-    assert_true(dev != null_handle())
+    assert_true(Bool(dev))
     assert_equal(
         raw.device_init_playback_from_decoder(lib, dev, dec, 0, True), MA_SUCCESS
     )
@@ -117,15 +118,15 @@ def test_null_device_ops_invalid_args() raises:
     var dec = draw.decoder_alloc(lib)
     assert_equal(draw.decoder_init_file(lib, dec, WAV_PATH, FMT_F32, 2, 48000), MA_SUCCESS)
     assert_equal(
-        raw.device_init_playback_from_decoder(lib, null_handle(), dec, 0, True),
+        raw.device_init_playback_from_decoder(lib, NULL, dec, 0, True),
         MA_INVALID_ARGS,
     )
-    assert_equal(raw.device_start(lib, null_handle()), MA_INVALID_ARGS)
-    assert_equal(raw.device_stop(lib, null_handle()), MA_INVALID_ARGS)
-    assert_equal(raw.device_uninit(lib, null_handle()), MA_INVALID_ARGS)
-    assert_equal(raw.device_get_channels(lib, null_handle()), UInt32(0))
-    assert_equal(raw.device_get_sample_rate(lib, null_handle()), UInt32(0))
-    assert_equal(raw.device_get_frames_processed(lib, null_handle()), UInt64(0))
+    assert_equal(raw.device_start(lib, NULL), MA_INVALID_ARGS)
+    assert_equal(raw.device_stop(lib, NULL), MA_INVALID_ARGS)
+    assert_equal(raw.device_uninit(lib, NULL), MA_INVALID_ARGS)
+    assert_equal(raw.device_get_channels(lib, NULL), UInt32(0))
+    assert_equal(raw.device_get_sample_rate(lib, NULL), UInt32(0))
+    assert_equal(raw.device_get_frames_processed(lib, NULL), UInt64(0))
     draw.decoder_free(lib, dec)
 
 
@@ -133,7 +134,7 @@ def test_init_with_null_decoder_invalid() raises:
     var lib = _lib()
     var dev = raw.device_alloc(lib)
     assert_equal(
-        raw.device_init_playback_from_decoder(lib, dev, null_handle(), 0, True),
+        raw.device_init_playback_from_decoder(lib, dev, NULL, 0, True),
         MA_INVALID_ARGS,
     )
     raw.device_free(lib, dev)
@@ -162,14 +163,14 @@ def test_start_stop_before_init_invalid() raises:
 def test_uninit_uninitialized_is_success() raises:
     var lib = _lib()
     var dev = raw.device_alloc(lib)
-    assert_true(dev != null_handle())
+    assert_true(Bool(dev))
     assert_equal(raw.device_uninit(lib, dev), MA_SUCCESS)
     raw.device_free(lib, dev)
 
 
 def test_free_null_handle_is_noop() raises:
     var lib = _lib()
-    raw.device_free(lib, null_handle())  # must not crash
+    raw.device_free(lib, NULL)  # must not crash
 
 
 def test_reinit_and_free_initialized() raises:
@@ -234,7 +235,7 @@ def test_init_ex_invalid_args() raises:
     # Null device handle.
     assert_equal(
         raw.device_init_ex_playback_from_decoder(
-            lib, null_handle(), dec, backends, 0
+            lib, NULL, dec, backends, 0
         ),
         MA_INVALID_ARGS,
     )
@@ -242,7 +243,7 @@ def test_init_ex_invalid_args() raises:
     var dev = raw.device_alloc(lib)
     assert_equal(
         raw.device_init_ex_playback_from_decoder(
-            lib, dev, null_handle(), backends, 0
+            lib, dev, NULL, backends, 0
         ),
         MA_INVALID_ARGS,
     )
@@ -272,8 +273,8 @@ def test_state_and_is_started_track_lifecycle() raises:
 
 def test_state_null_and_uninitialized_sentinels() raises:
     var lib = _lib()
-    assert_equal(raw.device_get_state(lib, null_handle()), STATE_UNINITIALIZED)
-    assert_false(raw.device_is_started(lib, null_handle()))
+    assert_equal(raw.device_get_state(lib, NULL), STATE_UNINITIALIZED)
+    assert_false(raw.device_is_started(lib, NULL))
     # Allocated but never initialised reports the same sentinel.
     var dev = raw.device_alloc(lib)
     assert_equal(raw.device_get_state(lib, dev), STATE_UNINITIALIZED)
@@ -328,16 +329,16 @@ def test_master_volume_db_round_trip() raises:
 def test_master_volume_null_handle_invalid_args() raises:
     var lib = _lib()
     assert_equal(
-        raw.device_set_master_volume(lib, null_handle(), 0.5), MA_INVALID_ARGS
+        raw.device_set_master_volume(lib, NULL, 0.5), MA_INVALID_ARGS
     )
     assert_equal(
-        raw.device_get_master_volume(lib, null_handle()).result, MA_INVALID_ARGS
+        raw.device_get_master_volume(lib, NULL).result, MA_INVALID_ARGS
     )
     assert_equal(
-        raw.device_set_master_volume_db(lib, null_handle(), -6.0), MA_INVALID_ARGS
+        raw.device_set_master_volume_db(lib, NULL, -6.0), MA_INVALID_ARGS
     )
     assert_equal(
-        raw.device_get_master_volume_db(lib, null_handle()).result, MA_INVALID_ARGS
+        raw.device_get_master_volume_db(lib, NULL).result, MA_INVALID_ARGS
     )
 
 
@@ -357,7 +358,7 @@ def test_get_name_returns_null_backend_name() raises:
 def test_get_name_null_handle_invalid_args() raises:
     var lib = _lib()
     assert_equal(
-        raw.device_get_name(lib, null_handle(), DEVICE_TYPE_PLAYBACK).result,
+        raw.device_get_name(lib, NULL, DEVICE_TYPE_PLAYBACK).result,
         MA_INVALID_ARGS,
     )
 
@@ -414,7 +415,7 @@ def test_info_accessors_before_load_invalid_args() raises:
 def test_info_load_null_handle_invalid_args() raises:
     var lib = _lib()
     assert_equal(
-        raw.device_info_load(lib, null_handle(), DEVICE_TYPE_PLAYBACK),
+        raw.device_info_load(lib, NULL, DEVICE_TYPE_PLAYBACK),
         MA_INVALID_ARGS,
     )
 
@@ -530,11 +531,11 @@ def test_id_equal_null_handle_invalid_args() raises:
     var dec = _file_decoder(lib)
     var dev = _null_device(lib, dec)
     assert_equal(
-        raw.device_id_equal(lib, dev, null_handle(), DEVICE_TYPE_PLAYBACK).result,
+        raw.device_id_equal(lib, dev, NULL, DEVICE_TYPE_PLAYBACK).result,
         MA_INVALID_ARGS,
     )
     assert_equal(
-        raw.device_id_equal(lib, null_handle(), dev, DEVICE_TYPE_PLAYBACK).result,
+        raw.device_id_equal(lib, NULL, dev, DEVICE_TYPE_PLAYBACK).result,
         MA_INVALID_ARGS,
     )
     raw.device_free(lib, dev)
@@ -543,9 +544,9 @@ def test_id_equal_null_handle_invalid_args() raises:
 
 def test_has_log_and_context_backend_null_handle_invalid_args() raises:
     var lib = _lib()
-    assert_equal(raw.device_has_log(lib, null_handle()).result, MA_INVALID_ARGS)
+    assert_equal(raw.device_has_log(lib, NULL).result, MA_INVALID_ARGS)
     assert_equal(
-        raw.device_get_context_backend(lib, null_handle()).result, MA_INVALID_ARGS
+        raw.device_get_context_backend(lib, NULL).result, MA_INVALID_ARGS
     )
 
 
@@ -599,7 +600,7 @@ def test_handle_backend_data_callback_invalid_args() raises:
     )
     # Null device handle.
     assert_equal(
-        raw.device_handle_backend_data_callback(lib, null_handle(), buf, 4),
+        raw.device_handle_backend_data_callback(lib, NULL, buf, 4),
         MA_INVALID_ARGS,
     )
 
@@ -611,7 +612,7 @@ def test_job_thread_post_and_next_round_trip() raises:
     """With no_thread=1 the queue is caller-drained, so this is deterministic."""
     var lib = _lib()
     var jt = raw.device_job_thread_alloc(lib)
-    assert_true(jt != null_handle())
+    assert_true(Bool(jt))
     assert_equal(
         raw.device_job_thread_init(lib, jt, True, 8, JOB_QUEUE_NON_BLOCKING),
         MA_SUCCESS,
@@ -672,21 +673,21 @@ def test_job_thread_uninit_is_idempotent_and_reinit_works() raises:
 def test_job_thread_null_and_uninitialized_invalid_args() raises:
     var lib = _lib()
     assert_equal(
-        raw.device_job_thread_init(lib, null_handle(), True, 8, 0), MA_INVALID_ARGS
+        raw.device_job_thread_init(lib, NULL, True, 8, 0), MA_INVALID_ARGS
     )
-    assert_equal(raw.device_job_thread_uninit(lib, null_handle()), MA_INVALID_ARGS)
+    assert_equal(raw.device_job_thread_uninit(lib, NULL), MA_INVALID_ARGS)
     assert_equal(
-        raw.device_job_thread_post(lib, null_handle(), JOB_CUSTOM), MA_INVALID_ARGS
+        raw.device_job_thread_post(lib, NULL, JOB_CUSTOM), MA_INVALID_ARGS
     )
     assert_equal(
-        raw.device_job_thread_next(lib, null_handle()).result, MA_INVALID_ARGS
+        raw.device_job_thread_next(lib, NULL).result, MA_INVALID_ARGS
     )
     # Allocated but never initialised.
     var jt = raw.device_job_thread_alloc(lib)
     assert_equal(raw.device_job_thread_post(lib, jt, JOB_CUSTOM), MA_INVALID_ARGS)
     assert_equal(raw.device_job_thread_next(lib, jt).result, MA_INVALID_ARGS)
     raw.device_job_thread_free(lib, jt)
-    raw.device_job_thread_free(lib, null_handle())  # must not crash
+    raw.device_job_thread_free(lib, NULL)  # must not crash
 
 
 def main() raises:

@@ -10,9 +10,10 @@ The sound used is the generated test WAV, so the pixi task runs gen-test-wav
 first.
 """
 
+from miniaudio._cptr import COpaquePtr, NULL
 from std.testing import assert_equal, assert_true, TestSuite
 
-from miniaudio._lib import MaLib, null_handle
+from miniaudio._lib import MaLib
 from miniaudio.result import (
     MA_SUCCESS,
     MA_INVALID_ARGS,
@@ -41,14 +42,14 @@ def _sink(n: Int) -> List[Float32]:
     return out^
 
 
-def _manager(lib: MaLib) raises -> OpaquePointer[MutUntrackedOrigin]:
+def _manager(lib: MaLib) raises -> COpaquePtr:
     var rm = raw.resource_manager_alloc(lib)
-    assert_true(rm != null_handle())
+    assert_true(Bool(rm))
     assert_equal(raw.resource_manager_init(lib, rm), MA_SUCCESS)
     return rm
 
 
-def _threaded_manager(lib: MaLib) raises -> OpaquePointer[MutUntrackedOrigin]:
+def _threaded_manager(lib: MaLib) raises -> COpaquePtr:
     """A manager with a worker thread, which streams require.
 
     Note the non-blocking flag has to come off: miniaudio only accepts it with a
@@ -61,7 +62,7 @@ def _threaded_manager(lib: MaLib) raises -> OpaquePointer[MutUntrackedOrigin]:
     which also keeps the assertions below deterministic.
     """
     var rm = raw.resource_manager_alloc(lib)
-    assert_true(rm != null_handle())
+    assert_true(Bool(rm))
     assert_equal(
         raw.resource_manager_init(
             lib, rm, job_thread_count=UInt32(1), non_blocking=False
@@ -71,7 +72,7 @@ def _threaded_manager(lib: MaLib) raises -> OpaquePointer[MutUntrackedOrigin]:
     return rm
 
 
-def _pump(lib: MaLib, rm: OpaquePointer[MutUntrackedOrigin]):
+def _pump(lib: MaLib, rm: COpaquePtr):
     """Run queued jobs until the queue is empty. Nothing else will."""
     for _ in range(64):
         var code = raw.resource_manager_process_next_job(lib, rm)
@@ -225,9 +226,9 @@ def test_manager_uninit_is_idempotent_and_null_safe() raises:
     assert_equal(raw.resource_manager_uninit(lib, rm), MA_SUCCESS)
     raw.resource_manager_free(lib, rm)
 
-    assert_equal(raw.resource_manager_uninit(lib, null_handle()), MA_INVALID_ARGS)
-    assert_equal(raw.resource_manager_init(lib, null_handle()), MA_INVALID_ARGS)
-    raw.resource_manager_free(lib, null_handle())
+    assert_equal(raw.resource_manager_uninit(lib, NULL), MA_INVALID_ARGS)
+    assert_equal(raw.resource_manager_init(lib, NULL), MA_INVALID_ARGS)
+    raw.resource_manager_free(lib, NULL)
 
 
 # ---- data buffer -------------------------------------------------------------
@@ -238,7 +239,7 @@ def test_a_data_buffer_decodes_a_whole_file() raises:
     var lib = _lib()
     var rm = _manager(lib)
     var b = raw.rm_data_buffer_alloc(lib)
-    assert_true(b != null_handle())
+    assert_true(Bool(b))
     assert_equal(
         raw.rm_data_buffer_init(lib, b, rm, WAV_PATH, FLAG_DECODE), MA_SUCCESS
     )
@@ -314,7 +315,7 @@ def test_data_buffer_operations_before_init_are_invalid() raises:
     assert_equal(raw.rm_data_buffer_uninit(lib, b), MA_SUCCESS)
 
     raw.rm_data_buffer_free(lib, b)
-    raw.rm_data_buffer_free(lib, null_handle())
+    raw.rm_data_buffer_free(lib, NULL)
 
 
 # ---- data stream -------------------------------------------------------------
@@ -325,7 +326,7 @@ def test_a_data_stream_pages_a_file_in() raises:
     var lib = _lib()
     var rm = _threaded_manager(lib)
     var s = raw.rm_data_stream_alloc(lib)
-    assert_true(s != null_handle())
+    assert_true(Bool(s))
     assert_equal(raw.rm_data_stream_init(lib, s, rm, WAV_PATH, UInt32(0)), MA_SUCCESS)
 
     var fmt = raw.rm_data_stream_get_data_format(lib, s)
@@ -385,7 +386,7 @@ def test_data_stream_operations_before_init_are_invalid() raises:
     assert_equal(raw.rm_data_stream_uninit(lib, s), MA_SUCCESS)
 
     raw.rm_data_stream_free(lib, s)
-    raw.rm_data_stream_free(lib, null_handle())
+    raw.rm_data_stream_free(lib, NULL)
 
 
 # ---- the unified data source -------------------------------------------------
@@ -396,7 +397,7 @@ def test_a_data_source_reads_and_maps() raises:
     var lib = _lib()
     var rm = _manager(lib)
     var d = raw.rm_data_source_alloc(lib)
-    assert_true(d != null_handle())
+    assert_true(Bool(d))
     assert_equal(
         raw.rm_data_source_init(lib, d, rm, WAV_PATH, FLAG_DECODE), MA_SUCCESS
     )
@@ -495,7 +496,7 @@ def test_data_source_operations_before_init_are_invalid() raises:
     assert_equal(raw.rm_data_source_uninit(lib, d), MA_SUCCESS)
 
     raw.rm_data_source_free(lib, d)
-    raw.rm_data_source_free(lib, null_handle())
+    raw.rm_data_source_free(lib, NULL)
 
 
 def main() raises:

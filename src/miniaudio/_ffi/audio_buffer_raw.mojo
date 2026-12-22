@@ -14,7 +14,8 @@ Mojo has no safe home for, so the shim owns that sequence and this layer exposes
 it as `*_map_read`, which copies the mapped frames out.
 """
 
-from miniaudio._lib import MaLib, null_handle
+from miniaudio._cptr import COpaquePtr, NULL, nullable
+from miniaudio._lib import MaLib
 from miniaudio.result import MaResult
 from miniaudio._ffi.decoder_raw import MaCount
 from miniaudio._ffi.device_raw import MaBool
@@ -23,19 +24,19 @@ from miniaudio._ffi.device_raw import MaBool
 # ---- ma_audio_buffer_ref — non-owning view ----------------------------------
 
 
-def audio_buffer_ref_alloc(lib: MaLib) -> OpaquePointer[MutUntrackedOrigin]:
+def audio_buffer_ref_alloc(lib: MaLib) -> COpaquePtr:
     return lib.call[
-        "ma_shim_audio_buffer_ref_alloc", OpaquePointer[MutUntrackedOrigin]
+        "ma_shim_audio_buffer_ref_alloc", COpaquePtr
     ]()
 
 
-def audio_buffer_ref_free(lib: MaLib, ab: OpaquePointer[MutUntrackedOrigin]):
+def audio_buffer_ref_free(lib: MaLib, ab: COpaquePtr):
     lib.call["ma_shim_audio_buffer_ref_free", NoneType](ab)
 
 
 def audio_buffer_ref_init(
     lib: MaLib,
-    ab: OpaquePointer[MutUntrackedOrigin],
+    ab: COpaquePtr,
     format: Int,
     channels: UInt32,
     src: List[Float32],
@@ -44,14 +45,14 @@ def audio_buffer_ref_init(
     """Points the ref at a shim-owned copy of frame_count frames from `src`."""
     return MaResult(
         lib.call["ma_shim_audio_buffer_ref_init", Int32](
-            ab, Int32(format), channels, src.unsafe_ptr(), frame_count
+            ab, Int32(format), channels, nullable(src.unsafe_ptr()), frame_count
         )
     )
 
 
 def audio_buffer_ref_init_null_data(
     lib: MaLib,
-    ab: OpaquePointer[MutUntrackedOrigin],
+    ab: COpaquePtr,
     format: Int,
     channels: UInt32,
     frame_count: UInt64,
@@ -59,34 +60,34 @@ def audio_buffer_ref_init_null_data(
     """init with a NULL source pointer — the shim rejects it (negative path)."""
     return MaResult(
         lib.call["ma_shim_audio_buffer_ref_init", Int32](
-            ab, Int32(format), channels, null_handle(), frame_count
+            ab, Int32(format), channels, NULL, frame_count
         )
     )
 
 
 def audio_buffer_ref_uninit(
-    lib: MaLib, ab: OpaquePointer[MutUntrackedOrigin]
+    lib: MaLib, ab: COpaquePtr
 ) -> MaResult:
     return MaResult(lib.call["ma_shim_audio_buffer_ref_uninit", Int32](ab))
 
 
 def audio_buffer_ref_set_data(
     lib: MaLib,
-    ab: OpaquePointer[MutUntrackedOrigin],
+    ab: COpaquePtr,
     src: List[Float32],
     frame_count: UInt64,
 ) -> MaResult:
     """Replace the shim-owned frames and rewind the cursor to 0."""
     return MaResult(
         lib.call["ma_shim_audio_buffer_ref_set_data", Int32](
-            ab, src.unsafe_ptr(), frame_count
+            ab, nullable(src.unsafe_ptr()), frame_count
         )
     )
 
 
 def audio_buffer_ref_read(
     lib: MaLib,
-    ab: OpaquePointer[MutUntrackedOrigin],
+    ab: COpaquePtr,
     mut dst: List[Float32],
     frame_count: UInt64,
     loop: Bool = False,
@@ -99,17 +100,17 @@ def audio_buffer_ref_read(
     var code = MaResult(
         lib.call["ma_shim_audio_buffer_ref_read", Int32](
             ab,
-            dst.unsafe_ptr(),
+            nullable(dst.unsafe_ptr()),
             frame_count,
             Int32(1) if loop else Int32(0),
-            holder.unsafe_ptr(),
+            nullable(holder.unsafe_ptr()),
         )
     )
     return MaCount(code, holder[0])
 
 
 def audio_buffer_ref_seek(
-    lib: MaLib, ab: OpaquePointer[MutUntrackedOrigin], frame_index: UInt64
+    lib: MaLib, ab: COpaquePtr, frame_index: UInt64
 ) -> MaResult:
     return MaResult(
         lib.call["ma_shim_audio_buffer_ref_seek", Int32](ab, frame_index)
@@ -118,7 +119,7 @@ def audio_buffer_ref_seek(
 
 def audio_buffer_ref_map_read(
     lib: MaLib,
-    ab: OpaquePointer[MutUntrackedOrigin],
+    ab: COpaquePtr,
     mut dst: List[Float32],
     frame_count: UInt64,
 ) -> MaCount:
@@ -126,55 +127,55 @@ def audio_buffer_ref_map_read(
     var holder = [UInt64(0)]
     var code = MaResult(
         lib.call["ma_shim_audio_buffer_ref_map_read", Int32](
-            ab, dst.unsafe_ptr(), frame_count, holder.unsafe_ptr()
+            ab, nullable(dst.unsafe_ptr()), frame_count, nullable(holder.unsafe_ptr())
         )
     )
     return MaCount(code, holder[0])
 
 
 def audio_buffer_ref_at_end(
-    lib: MaLib, ab: OpaquePointer[MutUntrackedOrigin]
+    lib: MaLib, ab: COpaquePtr
 ) -> MaBool:
     var holder = [Int32(0)]
     var code = MaResult(
         lib.call["ma_shim_audio_buffer_ref_at_end", Int32](
-            ab, holder.unsafe_ptr()
+            ab, nullable(holder.unsafe_ptr())
         )
     )
     return MaBool(code, holder[0] != Int32(0))
 
 
 def audio_buffer_ref_get_cursor(
-    lib: MaLib, ab: OpaquePointer[MutUntrackedOrigin]
+    lib: MaLib, ab: COpaquePtr
 ) -> MaCount:
     var holder = [UInt64(0)]
     var code = MaResult(
         lib.call["ma_shim_audio_buffer_ref_get_cursor", Int32](
-            ab, holder.unsafe_ptr()
+            ab, nullable(holder.unsafe_ptr())
         )
     )
     return MaCount(code, holder[0])
 
 
 def audio_buffer_ref_get_length(
-    lib: MaLib, ab: OpaquePointer[MutUntrackedOrigin]
+    lib: MaLib, ab: COpaquePtr
 ) -> MaCount:
     var holder = [UInt64(0)]
     var code = MaResult(
         lib.call["ma_shim_audio_buffer_ref_get_length", Int32](
-            ab, holder.unsafe_ptr()
+            ab, nullable(holder.unsafe_ptr())
         )
     )
     return MaCount(code, holder[0])
 
 
 def audio_buffer_ref_get_available(
-    lib: MaLib, ab: OpaquePointer[MutUntrackedOrigin]
+    lib: MaLib, ab: COpaquePtr
 ) -> MaCount:
     var holder = [UInt64(0)]
     var code = MaResult(
         lib.call["ma_shim_audio_buffer_ref_get_available", Int32](
-            ab, holder.unsafe_ptr()
+            ab, nullable(holder.unsafe_ptr())
         )
     )
     return MaCount(code, holder[0])
@@ -183,19 +184,19 @@ def audio_buffer_ref_get_available(
 # ---- ma_audio_buffer — owning buffer ----------------------------------------
 
 
-def audio_buffer_alloc(lib: MaLib) -> OpaquePointer[MutUntrackedOrigin]:
+def audio_buffer_alloc(lib: MaLib) -> COpaquePtr:
     return lib.call[
-        "ma_shim_audio_buffer_alloc", OpaquePointer[MutUntrackedOrigin]
+        "ma_shim_audio_buffer_alloc", COpaquePtr
     ]()
 
 
-def audio_buffer_free(lib: MaLib, ab: OpaquePointer[MutUntrackedOrigin]):
+def audio_buffer_free(lib: MaLib, ab: COpaquePtr):
     lib.call["ma_shim_audio_buffer_free", NoneType](ab)
 
 
 def audio_buffer_init(
     lib: MaLib,
-    ab: OpaquePointer[MutUntrackedOrigin],
+    ab: COpaquePtr,
     format: Int,
     channels: UInt32,
     src: List[Float32],
@@ -204,14 +205,14 @@ def audio_buffer_init(
     """Non-copying init: the shim keeps the frames alive for miniaudio."""
     return MaResult(
         lib.call["ma_shim_audio_buffer_init", Int32](
-            ab, Int32(format), channels, src.unsafe_ptr(), frame_count
+            ab, Int32(format), channels, nullable(src.unsafe_ptr()), frame_count
         )
     )
 
 
 def audio_buffer_init_copy(
     lib: MaLib,
-    ab: OpaquePointer[MutUntrackedOrigin],
+    ab: COpaquePtr,
     format: Int,
     channels: UInt32,
     src: List[Float32],
@@ -220,14 +221,14 @@ def audio_buffer_init_copy(
     """Copying init: miniaudio allocates and copies the frames itself."""
     return MaResult(
         lib.call["ma_shim_audio_buffer_init_copy", Int32](
-            ab, Int32(format), channels, src.unsafe_ptr(), frame_count
+            ab, Int32(format), channels, nullable(src.unsafe_ptr()), frame_count
         )
     )
 
 
 def audio_buffer_init_copy_silent(
     lib: MaLib,
-    ab: OpaquePointer[MutUntrackedOrigin],
+    ab: COpaquePtr,
     format: Int,
     channels: UInt32,
     frame_count: UInt64,
@@ -235,14 +236,14 @@ def audio_buffer_init_copy_silent(
     """init_copy with a NULL source — miniaudio fills the buffer with silence."""
     return MaResult(
         lib.call["ma_shim_audio_buffer_init_copy", Int32](
-            ab, Int32(format), channels, null_handle(), frame_count
+            ab, Int32(format), channels, NULL, frame_count
         )
     )
 
 
 def audio_buffer_alloc_and_init(
     lib: MaLib,
-    ab: OpaquePointer[MutUntrackedOrigin],
+    ab: COpaquePtr,
     format: Int,
     channels: UInt32,
     src: List[Float32],
@@ -255,18 +256,18 @@ def audio_buffer_alloc_and_init(
     """
     return MaResult(
         lib.call["ma_shim_audio_buffer_alloc_and_init", Int32](
-            ab, Int32(format), channels, src.unsafe_ptr(), frame_count
+            ab, Int32(format), channels, nullable(src.unsafe_ptr()), frame_count
         )
     )
 
 
-def audio_buffer_uninit(lib: MaLib, ab: OpaquePointer[MutUntrackedOrigin]) -> MaResult:
+def audio_buffer_uninit(lib: MaLib, ab: COpaquePtr) -> MaResult:
     return MaResult(lib.call["ma_shim_audio_buffer_uninit", Int32](ab))
 
 
 def audio_buffer_read(
     lib: MaLib,
-    ab: OpaquePointer[MutUntrackedOrigin],
+    ab: COpaquePtr,
     mut dst: List[Float32],
     frame_count: UInt64,
     loop: Bool = False,
@@ -275,17 +276,17 @@ def audio_buffer_read(
     var code = MaResult(
         lib.call["ma_shim_audio_buffer_read", Int32](
             ab,
-            dst.unsafe_ptr(),
+            nullable(dst.unsafe_ptr()),
             frame_count,
             Int32(1) if loop else Int32(0),
-            holder.unsafe_ptr(),
+            nullable(holder.unsafe_ptr()),
         )
     )
     return MaCount(code, holder[0])
 
 
 def audio_buffer_seek(
-    lib: MaLib, ab: OpaquePointer[MutUntrackedOrigin], frame_index: UInt64
+    lib: MaLib, ab: COpaquePtr, frame_index: UInt64
 ) -> MaResult:
     return MaResult(
         lib.call["ma_shim_audio_buffer_seek", Int32](ab, frame_index)
@@ -294,7 +295,7 @@ def audio_buffer_seek(
 
 def audio_buffer_map_read(
     lib: MaLib,
-    ab: OpaquePointer[MutUntrackedOrigin],
+    ab: COpaquePtr,
     mut dst: List[Float32],
     frame_count: UInt64,
 ) -> MaCount:
@@ -302,55 +303,55 @@ def audio_buffer_map_read(
     var holder = [UInt64(0)]
     var code = MaResult(
         lib.call["ma_shim_audio_buffer_map_read", Int32](
-            ab, dst.unsafe_ptr(), frame_count, holder.unsafe_ptr()
+            ab, nullable(dst.unsafe_ptr()), frame_count, nullable(holder.unsafe_ptr())
         )
     )
     return MaCount(code, holder[0])
 
 
 def audio_buffer_at_end(
-    lib: MaLib, ab: OpaquePointer[MutUntrackedOrigin]
+    lib: MaLib, ab: COpaquePtr
 ) -> MaBool:
     var holder = [Int32(0)]
     var code = MaResult(
         lib.call["ma_shim_audio_buffer_at_end", Int32](
-            ab, holder.unsafe_ptr()
+            ab, nullable(holder.unsafe_ptr())
         )
     )
     return MaBool(code, holder[0] != Int32(0))
 
 
 def audio_buffer_get_cursor(
-    lib: MaLib, ab: OpaquePointer[MutUntrackedOrigin]
+    lib: MaLib, ab: COpaquePtr
 ) -> MaCount:
     var holder = [UInt64(0)]
     var code = MaResult(
         lib.call["ma_shim_audio_buffer_get_cursor", Int32](
-            ab, holder.unsafe_ptr()
+            ab, nullable(holder.unsafe_ptr())
         )
     )
     return MaCount(code, holder[0])
 
 
 def audio_buffer_get_length(
-    lib: MaLib, ab: OpaquePointer[MutUntrackedOrigin]
+    lib: MaLib, ab: COpaquePtr
 ) -> MaCount:
     var holder = [UInt64(0)]
     var code = MaResult(
         lib.call["ma_shim_audio_buffer_get_length", Int32](
-            ab, holder.unsafe_ptr()
+            ab, nullable(holder.unsafe_ptr())
         )
     )
     return MaCount(code, holder[0])
 
 
 def audio_buffer_get_available(
-    lib: MaLib, ab: OpaquePointer[MutUntrackedOrigin]
+    lib: MaLib, ab: COpaquePtr
 ) -> MaCount:
     var holder = [UInt64(0)]
     var code = MaResult(
         lib.call["ma_shim_audio_buffer_get_available", Int32](
-            ab, holder.unsafe_ptr()
+            ab, nullable(holder.unsafe_ptr())
         )
     )
     return MaCount(code, holder[0])

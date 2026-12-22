@@ -8,9 +8,10 @@ two are compared directly below — at the same rates they must agree frame for
 frame.
 """
 
+from miniaudio._cptr import COpaquePtr, NULL
 from std.testing import assert_equal, assert_true, TestSuite
 
-from miniaudio._lib import MaLib, null_handle
+from miniaudio._lib import MaLib
 from miniaudio.result import MA_SUCCESS, MA_INVALID_ARGS
 import miniaudio._ffi.converter_raw as raw
 
@@ -39,9 +40,9 @@ def _sink(n: Int) -> List[Float32]:
     return out^
 
 
-def _ready(lib: MaLib) raises -> OpaquePointer[MutUntrackedOrigin]:
+def _ready(lib: MaLib) raises -> COpaquePtr:
     var rs = raw.linear_resampler_alloc(lib)
-    assert_true(rs != null_handle())
+    assert_true(Bool(rs))
     assert_equal(
         raw.linear_resampler_init(lib, rs, FMT_F32, MONO, RATE_IN, RATE_OUT),
         MA_SUCCESS,
@@ -208,18 +209,18 @@ def test_operations_on_an_uninitialised_handle_are_invalid() raises:
     assert_equal(raw.linear_resampler_uninit(lib, rs), MA_SUCCESS)
 
     raw.linear_resampler_free(lib, rs)
-    assert_equal(raw.linear_resampler_uninit(lib, null_handle()), MA_INVALID_ARGS)
+    assert_equal(raw.linear_resampler_uninit(lib, NULL), MA_INVALID_ARGS)
     assert_equal(
-        raw.linear_resampler_init(lib, null_handle(), FMT_F32, MONO, RATE_IN, RATE_OUT),
+        raw.linear_resampler_init(lib, NULL, FMT_F32, MONO, RATE_IN, RATE_OUT),
         MA_INVALID_ARGS,
     )
     assert_equal(
         raw.linear_resampler_init_preallocated(
-            lib, null_handle(), FMT_F32, MONO, RATE_IN, RATE_OUT
+            lib, NULL, FMT_F32, MONO, RATE_IN, RATE_OUT
         ),
         MA_INVALID_ARGS,
     )
-    raw.linear_resampler_free(lib, null_handle())
+    raw.linear_resampler_free(lib, NULL)
 
 
 def main() raises:

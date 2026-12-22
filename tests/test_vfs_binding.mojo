@@ -9,9 +9,10 @@ shim's own default VFS, and the `ma_vfs_or_default_*` calls with a NULL VFS,
 which is the fallback those functions exist for.
 """
 
+from miniaudio._cptr import COpaquePtr, NULL
 from std.testing import assert_equal, assert_true, TestSuite
 
-from miniaudio._lib import MaLib, null_handle
+from miniaudio._lib import MaLib
 from miniaudio.result import MA_SUCCESS, MA_INVALID_ARGS
 import miniaudio._ffi.context_raw as raw
 
@@ -25,9 +26,9 @@ def _lib() raises -> MaLib:
     return MaLib.default()
 
 
-def _vfs(lib: MaLib) raises -> OpaquePointer[MutUntrackedOrigin]:
+def _vfs(lib: MaLib) raises -> COpaquePtr:
     var v = raw.vfs_alloc(lib)
-    assert_true(v != null_handle())
+    assert_true(Bool(v))
     assert_equal(raw.vfs_init(lib, v), MA_SUCCESS)
     return v
 
@@ -39,7 +40,7 @@ def _payload() -> List[UInt8]:
     return out^
 
 
-def _write_fixture(lib: MaLib, v: OpaquePointer[MutUntrackedOrigin]) raises:
+def _write_fixture(lib: MaLib, v: COpaquePtr) raises:
     assert_equal(raw.vfs_open(lib, v, PATH, MODE_WRITE), MA_SUCCESS)
     var written = raw.vfs_write(lib, v, _payload())
     assert_equal(written.result, MA_SUCCESS)
@@ -170,8 +171,8 @@ def test_a_missing_file_and_null_handles_are_rejected() raises:
     assert_equal(raw.vfs_open(lib, fresh, PATH, MODE_READ), MA_INVALID_ARGS)
     raw.vfs_free(lib, fresh)
 
-    assert_equal(raw.vfs_init(lib, null_handle()), MA_INVALID_ARGS)
-    raw.vfs_free(lib, null_handle())
+    assert_equal(raw.vfs_init(lib, NULL), MA_INVALID_ARGS)
+    raw.vfs_free(lib, NULL)
 
 
 def main() raises:

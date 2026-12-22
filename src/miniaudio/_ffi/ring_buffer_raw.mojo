@@ -11,6 +11,7 @@ the shim owns that loop and this layer exposes copy-in / copy-out `write` /
 `read` instead.
 """
 
+from miniaudio._cptr import COpaquePtr, nullable
 from miniaudio._lib import MaLib
 from miniaudio.result import MaResult
 from miniaudio._ffi.decoder_raw import MaCount
@@ -28,16 +29,16 @@ struct MaDistance(Copyable, Movable):
 # ---- ma_rb — byte-oriented ring buffer --------------------------------------
 
 
-def rb_alloc(lib: MaLib) -> OpaquePointer[MutUntrackedOrigin]:
-    return lib.call["ma_shim_rb_alloc", OpaquePointer[MutUntrackedOrigin]]()
+def rb_alloc(lib: MaLib) -> COpaquePtr:
+    return lib.call["ma_shim_rb_alloc", COpaquePtr]()
 
 
-def rb_free(lib: MaLib, rb: OpaquePointer[MutUntrackedOrigin]):
+def rb_free(lib: MaLib, rb: COpaquePtr):
     lib.call["ma_shim_rb_free", NoneType](rb)
 
 
 def rb_init(
-    lib: MaLib, rb: OpaquePointer[MutUntrackedOrigin], buffer_size_in_bytes: UInt64
+    lib: MaLib, rb: COpaquePtr, buffer_size_in_bytes: UInt64
 ) -> MaResult:
     return MaResult(
         lib.call["ma_shim_rb_init", Int32](rb, buffer_size_in_bytes)
@@ -46,7 +47,7 @@ def rb_init(
 
 def rb_init_ex(
     lib: MaLib,
-    rb: OpaquePointer[MutUntrackedOrigin],
+    rb: COpaquePtr,
     subbuffer_size_in_bytes: UInt64,
     subbuffer_count: UInt64,
     subbuffer_stride_in_bytes: UInt64,
@@ -67,17 +68,17 @@ def rb_init_ex(
     )
 
 
-def rb_uninit(lib: MaLib, rb: OpaquePointer[MutUntrackedOrigin]) -> MaResult:
+def rb_uninit(lib: MaLib, rb: COpaquePtr) -> MaResult:
     return MaResult(lib.call["ma_shim_rb_uninit", Int32](rb))
 
 
-def rb_reset(lib: MaLib, rb: OpaquePointer[MutUntrackedOrigin]) -> MaResult:
+def rb_reset(lib: MaLib, rb: COpaquePtr) -> MaResult:
     return MaResult(lib.call["ma_shim_rb_reset", Int32](rb))
 
 
 def rb_write(
     lib: MaLib,
-    rb: OpaquePointer[MutUntrackedOrigin],
+    rb: COpaquePtr,
     src: List[UInt8],
     size_in_bytes: UInt64,
 ) -> MaCount:
@@ -88,7 +89,7 @@ def rb_write(
     var holder = [UInt64(0)]
     var code = MaResult(
         lib.call["ma_shim_rb_write", Int32](
-            rb, src.unsafe_ptr(), size_in_bytes, holder.unsafe_ptr()
+            rb, nullable(src.unsafe_ptr()), size_in_bytes, nullable(holder.unsafe_ptr())
         )
     )
     return MaCount(code, holder[0])
@@ -96,7 +97,7 @@ def rb_write(
 
 def rb_read(
     lib: MaLib,
-    rb: OpaquePointer[MutUntrackedOrigin],
+    rb: COpaquePtr,
     mut dst: List[UInt8],
     size_in_bytes: UInt64,
 ) -> MaCount:
@@ -107,14 +108,14 @@ def rb_read(
     var holder = [UInt64(0)]
     var code = MaResult(
         lib.call["ma_shim_rb_read", Int32](
-            rb, dst.unsafe_ptr(), size_in_bytes, holder.unsafe_ptr()
+            rb, nullable(dst.unsafe_ptr()), size_in_bytes, nullable(holder.unsafe_ptr())
         )
     )
     return MaCount(code, holder[0])
 
 
 def rb_seek_read(
-    lib: MaLib, rb: OpaquePointer[MutUntrackedOrigin], offset_in_bytes: UInt64
+    lib: MaLib, rb: COpaquePtr, offset_in_bytes: UInt64
 ) -> MaResult:
     return MaResult(
         lib.call["ma_shim_rb_seek_read", Int32](rb, offset_in_bytes)
@@ -122,7 +123,7 @@ def rb_seek_read(
 
 
 def rb_seek_write(
-    lib: MaLib, rb: OpaquePointer[MutUntrackedOrigin], offset_in_bytes: UInt64
+    lib: MaLib, rb: COpaquePtr, offset_in_bytes: UInt64
 ) -> MaResult:
     return MaResult(
         lib.call["ma_shim_rb_seek_write", Int32](rb, offset_in_bytes)
@@ -130,77 +131,77 @@ def rb_seek_write(
 
 
 def rb_pointer_distance(
-    lib: MaLib, rb: OpaquePointer[MutUntrackedOrigin]
+    lib: MaLib, rb: COpaquePtr
 ) -> MaDistance:
     var holder = [Int32(0)]
     var code = MaResult(
         lib.call["ma_shim_rb_pointer_distance", Int32](
-            rb, holder.unsafe_ptr()
+            rb, nullable(holder.unsafe_ptr())
         )
     )
     return MaDistance(code, Int(holder[0]))
 
 
-def rb_available_read(lib: MaLib, rb: OpaquePointer[MutUntrackedOrigin]) -> MaUInt:
+def rb_available_read(lib: MaLib, rb: COpaquePtr) -> MaUInt:
     var holder = [UInt32(0)]
     var code = MaResult(
-        lib.call["ma_shim_rb_available_read", Int32](rb, holder.unsafe_ptr())
+        lib.call["ma_shim_rb_available_read", Int32](rb, nullable(holder.unsafe_ptr()))
     )
     return MaUInt(code, holder[0])
 
 
-def rb_available_write(lib: MaLib, rb: OpaquePointer[MutUntrackedOrigin]) -> MaUInt:
+def rb_available_write(lib: MaLib, rb: COpaquePtr) -> MaUInt:
     var holder = [UInt32(0)]
     var code = MaResult(
-        lib.call["ma_shim_rb_available_write", Int32](rb, holder.unsafe_ptr())
+        lib.call["ma_shim_rb_available_write", Int32](rb, nullable(holder.unsafe_ptr()))
     )
     return MaUInt(code, holder[0])
 
 
 def rb_get_subbuffer_size(
-    lib: MaLib, rb: OpaquePointer[MutUntrackedOrigin]
+    lib: MaLib, rb: COpaquePtr
 ) -> MaCount:
     var holder = [UInt64(0)]
     var code = MaResult(
         lib.call["ma_shim_rb_get_subbuffer_size", Int32](
-            rb, holder.unsafe_ptr()
+            rb, nullable(holder.unsafe_ptr())
         )
     )
     return MaCount(code, holder[0])
 
 
 def rb_get_subbuffer_stride(
-    lib: MaLib, rb: OpaquePointer[MutUntrackedOrigin]
+    lib: MaLib, rb: COpaquePtr
 ) -> MaCount:
     var holder = [UInt64(0)]
     var code = MaResult(
         lib.call["ma_shim_rb_get_subbuffer_stride", Int32](
-            rb, holder.unsafe_ptr()
+            rb, nullable(holder.unsafe_ptr())
         )
     )
     return MaCount(code, holder[0])
 
 
 def rb_get_subbuffer_offset(
-    lib: MaLib, rb: OpaquePointer[MutUntrackedOrigin], subbuffer_index: UInt64
+    lib: MaLib, rb: COpaquePtr, subbuffer_index: UInt64
 ) -> MaCount:
     var holder = [UInt64(0)]
     var code = MaResult(
         lib.call["ma_shim_rb_get_subbuffer_offset", Int32](
-            rb, subbuffer_index, holder.unsafe_ptr()
+            rb, subbuffer_index, nullable(holder.unsafe_ptr())
         )
     )
     return MaCount(code, holder[0])
 
 
 def rb_get_subbuffer_ptr_offset(
-    lib: MaLib, rb: OpaquePointer[MutUntrackedOrigin], subbuffer_index: UInt64
+    lib: MaLib, rb: COpaquePtr, subbuffer_index: UInt64
 ) -> MaCount:
     """Byte offset of subbuffer N's pointer from the ring buffer's backing store."""
     var holder = [UInt64(0)]
     var code = MaResult(
         lib.call["ma_shim_rb_get_subbuffer_ptr_offset", Int32](
-            rb, subbuffer_index, holder.unsafe_ptr()
+            rb, subbuffer_index, nullable(holder.unsafe_ptr())
         )
     )
     return MaCount(code, holder[0])
@@ -209,17 +210,17 @@ def rb_get_subbuffer_ptr_offset(
 # ---- ma_pcm_rb — frame-oriented ring buffer ---------------------------------
 
 
-def pcm_rb_alloc(lib: MaLib) -> OpaquePointer[MutUntrackedOrigin]:
-    return lib.call["ma_shim_pcm_rb_alloc", OpaquePointer[MutUntrackedOrigin]]()
+def pcm_rb_alloc(lib: MaLib) -> COpaquePtr:
+    return lib.call["ma_shim_pcm_rb_alloc", COpaquePtr]()
 
 
-def pcm_rb_free(lib: MaLib, rb: OpaquePointer[MutUntrackedOrigin]):
+def pcm_rb_free(lib: MaLib, rb: COpaquePtr):
     lib.call["ma_shim_pcm_rb_free", NoneType](rb)
 
 
 def pcm_rb_init(
     lib: MaLib,
-    rb: OpaquePointer[MutUntrackedOrigin],
+    rb: COpaquePtr,
     format: Int,
     channels: UInt32,
     buffer_size_in_frames: UInt32,
@@ -233,7 +234,7 @@ def pcm_rb_init(
 
 def pcm_rb_init_ex(
     lib: MaLib,
-    rb: OpaquePointer[MutUntrackedOrigin],
+    rb: COpaquePtr,
     format: Int,
     channels: UInt32,
     subbuffer_size_in_frames: UInt32,
@@ -254,17 +255,17 @@ def pcm_rb_init_ex(
     )
 
 
-def pcm_rb_uninit(lib: MaLib, rb: OpaquePointer[MutUntrackedOrigin]) -> MaResult:
+def pcm_rb_uninit(lib: MaLib, rb: COpaquePtr) -> MaResult:
     return MaResult(lib.call["ma_shim_pcm_rb_uninit", Int32](rb))
 
 
-def pcm_rb_reset(lib: MaLib, rb: OpaquePointer[MutUntrackedOrigin]) -> MaResult:
+def pcm_rb_reset(lib: MaLib, rb: COpaquePtr) -> MaResult:
     return MaResult(lib.call["ma_shim_pcm_rb_reset", Int32](rb))
 
 
 def pcm_rb_write(
     lib: MaLib,
-    rb: OpaquePointer[MutUntrackedOrigin],
+    rb: COpaquePtr,
     src: List[Float32],
     frame_count: UInt32,
 ) -> MaUInt:
@@ -272,7 +273,7 @@ def pcm_rb_write(
     var holder = [UInt32(0)]
     var code = MaResult(
         lib.call["ma_shim_pcm_rb_write", Int32](
-            rb, src.unsafe_ptr(), frame_count, holder.unsafe_ptr()
+            rb, nullable(src.unsafe_ptr()), frame_count, nullable(holder.unsafe_ptr())
         )
     )
     return MaUInt(code, holder[0])
@@ -280,7 +281,7 @@ def pcm_rb_write(
 
 def pcm_rb_read(
     lib: MaLib,
-    rb: OpaquePointer[MutUntrackedOrigin],
+    rb: COpaquePtr,
     mut dst: List[Float32],
     frame_count: UInt32,
 ) -> MaUInt:
@@ -288,14 +289,14 @@ def pcm_rb_read(
     var holder = [UInt32(0)]
     var code = MaResult(
         lib.call["ma_shim_pcm_rb_read", Int32](
-            rb, dst.unsafe_ptr(), frame_count, holder.unsafe_ptr()
+            rb, nullable(dst.unsafe_ptr()), frame_count, nullable(holder.unsafe_ptr())
         )
     )
     return MaUInt(code, holder[0])
 
 
 def pcm_rb_seek_read(
-    lib: MaLib, rb: OpaquePointer[MutUntrackedOrigin], offset_in_frames: UInt32
+    lib: MaLib, rb: COpaquePtr, offset_in_frames: UInt32
 ) -> MaResult:
     return MaResult(
         lib.call["ma_shim_pcm_rb_seek_read", Int32](rb, offset_in_frames)
@@ -303,7 +304,7 @@ def pcm_rb_seek_read(
 
 
 def pcm_rb_seek_write(
-    lib: MaLib, rb: OpaquePointer[MutUntrackedOrigin], offset_in_frames: UInt32
+    lib: MaLib, rb: COpaquePtr, offset_in_frames: UInt32
 ) -> MaResult:
     return MaResult(
         lib.call["ma_shim_pcm_rb_seek_write", Int32](rb, offset_in_frames)
@@ -311,86 +312,86 @@ def pcm_rb_seek_write(
 
 
 def pcm_rb_pointer_distance(
-    lib: MaLib, rb: OpaquePointer[MutUntrackedOrigin]
+    lib: MaLib, rb: COpaquePtr
 ) -> MaDistance:
     var holder = [Int32(0)]
     var code = MaResult(
         lib.call["ma_shim_pcm_rb_pointer_distance", Int32](
-            rb, holder.unsafe_ptr()
+            rb, nullable(holder.unsafe_ptr())
         )
     )
     return MaDistance(code, Int(holder[0]))
 
 
 def pcm_rb_available_read(
-    lib: MaLib, rb: OpaquePointer[MutUntrackedOrigin]
+    lib: MaLib, rb: COpaquePtr
 ) -> MaUInt:
     var holder = [UInt32(0)]
     var code = MaResult(
         lib.call["ma_shim_pcm_rb_available_read", Int32](
-            rb, holder.unsafe_ptr()
+            rb, nullable(holder.unsafe_ptr())
         )
     )
     return MaUInt(code, holder[0])
 
 
 def pcm_rb_available_write(
-    lib: MaLib, rb: OpaquePointer[MutUntrackedOrigin]
+    lib: MaLib, rb: COpaquePtr
 ) -> MaUInt:
     var holder = [UInt32(0)]
     var code = MaResult(
         lib.call["ma_shim_pcm_rb_available_write", Int32](
-            rb, holder.unsafe_ptr()
+            rb, nullable(holder.unsafe_ptr())
         )
     )
     return MaUInt(code, holder[0])
 
 
 def pcm_rb_get_subbuffer_size(
-    lib: MaLib, rb: OpaquePointer[MutUntrackedOrigin]
+    lib: MaLib, rb: COpaquePtr
 ) -> MaUInt:
     var holder = [UInt32(0)]
     var code = MaResult(
         lib.call["ma_shim_pcm_rb_get_subbuffer_size", Int32](
-            rb, holder.unsafe_ptr()
+            rb, nullable(holder.unsafe_ptr())
         )
     )
     return MaUInt(code, holder[0])
 
 
 def pcm_rb_get_subbuffer_stride(
-    lib: MaLib, rb: OpaquePointer[MutUntrackedOrigin]
+    lib: MaLib, rb: COpaquePtr
 ) -> MaUInt:
     var holder = [UInt32(0)]
     var code = MaResult(
         lib.call["ma_shim_pcm_rb_get_subbuffer_stride", Int32](
-            rb, holder.unsafe_ptr()
+            rb, nullable(holder.unsafe_ptr())
         )
     )
     return MaUInt(code, holder[0])
 
 
 def pcm_rb_get_subbuffer_offset(
-    lib: MaLib, rb: OpaquePointer[MutUntrackedOrigin], subbuffer_index: UInt32
+    lib: MaLib, rb: COpaquePtr, subbuffer_index: UInt32
 ) -> MaUInt:
     """Frame offset of subbuffer N (frames, unlike the byte-valued ptr offset)."""
     var holder = [UInt32(0)]
     var code = MaResult(
         lib.call["ma_shim_pcm_rb_get_subbuffer_offset", Int32](
-            rb, subbuffer_index, holder.unsafe_ptr()
+            rb, subbuffer_index, nullable(holder.unsafe_ptr())
         )
     )
     return MaUInt(code, holder[0])
 
 
 def pcm_rb_get_subbuffer_ptr_offset(
-    lib: MaLib, rb: OpaquePointer[MutUntrackedOrigin], subbuffer_index: UInt32
+    lib: MaLib, rb: COpaquePtr, subbuffer_index: UInt32
 ) -> MaCount:
     """Byte offset of subbuffer N's pointer from the ring buffer's backing store."""
     var holder = [UInt64(0)]
     var code = MaResult(
         lib.call["ma_shim_pcm_rb_get_subbuffer_ptr_offset", Int32](
-            rb, subbuffer_index, holder.unsafe_ptr()
+            rb, subbuffer_index, nullable(holder.unsafe_ptr())
         )
     )
     return MaCount(code, holder[0])
@@ -407,7 +408,7 @@ struct MaPcmRbFormat(Copyable, Movable):
 
 
 def pcm_rb_get_data_format(
-    lib: MaLib, rb: OpaquePointer[MutUntrackedOrigin]
+    lib: MaLib, rb: COpaquePtr
 ) -> MaPcmRbFormat:
     var fmt = [Int32(0)]
     var channels = [UInt32(0)]
@@ -415,16 +416,16 @@ def pcm_rb_get_data_format(
     var code = MaResult(
         lib.call["ma_shim_pcm_rb_get_data_format", Int32](
             rb,
-            fmt.unsafe_ptr(),
-            channels.unsafe_ptr(),
-            sample_rate.unsafe_ptr(),
+            nullable(fmt.unsafe_ptr()),
+            nullable(channels.unsafe_ptr()),
+            nullable(sample_rate.unsafe_ptr()),
         )
     )
     return MaPcmRbFormat(code, Int(fmt[0]), channels[0], sample_rate[0])
 
 
 def pcm_rb_set_sample_rate(
-    lib: MaLib, rb: OpaquePointer[MutUntrackedOrigin], sample_rate: UInt32
+    lib: MaLib, rb: COpaquePtr, sample_rate: UInt32
 ) -> MaResult:
     return MaResult(
         lib.call["ma_shim_pcm_rb_set_sample_rate", Int32](rb, sample_rate)

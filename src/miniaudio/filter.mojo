@@ -21,9 +21,10 @@ graph belonging to an `Engine`, and keep that engine alive for as long as the
 node exists.
 """
 
+from miniaudio._cptr import Handle
 from std.memory import ArcPointer
 
-from miniaudio._lib import MaLib, null_handle
+from miniaudio._lib import MaLib
 from miniaudio.decoder import SampleFormat, SAMPLE_FORMAT_F32
 from miniaudio.engine import Engine
 from miniaudio.result import MaResult, MaError, MA_SUCCESS
@@ -34,13 +35,13 @@ struct Biquad(Movable):
     """A raw biquad, configured directly by its six coefficients."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: OpaquePointer[MutUntrackedOrigin],
+        ptr: Handle,
         channels: UInt32,
     ):
         self._lib = lib^
@@ -61,7 +62,7 @@ struct Biquad(Movable):
         format: SampleFormat = SAMPLE_FORMAT_F32,
     ) raises MaError -> UInt64:
         """Working-heap size for this tuning, without building the filter."""
-        var rc = raw.biquad_get_heap_size(lib[], format.code, channels, b0, b1, b2, a0, a1, a2)
+        var rc = raw.biquad_get_heap_size(lib[], format.code(), channels, b0, b1, b2, a0, a1, a2)
         if rc.result != MA_SUCCESS:
             raise lib[].error("biquad heap size failed", rc.result)
         return rc.value
@@ -81,15 +82,14 @@ struct Biquad(Movable):
         preallocated: Bool = False,
     ) raises MaError -> Self:
         """`preallocated` routes init through miniaudio's preallocated-heap path."""
-        var ptr = raw.biquad_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.biquad_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "biquad_alloc failed (out of memory)")
 
         var code: MaResult
         if preallocated:
-            code = raw.biquad_init_preallocated(lib[], ptr, format.code, channels, b0, b1, b2, a0, a1, a2)
+            code = raw.biquad_init_preallocated(lib[], ptr, format.code(), channels, b0, b1, b2, a0, a1, a2)
         else:
-            code = raw.biquad_init(lib[], ptr, format.code, channels, b0, b1, b2, a0, a1, a2)
+            code = raw.biquad_init(lib[], ptr, format.code(), channels, b0, b1, b2, a0, a1, a2)
         if code != MA_SUCCESS:
             raw.biquad_free(lib[], ptr)
             raise lib[].error("biquad init failed", code)
@@ -108,7 +108,7 @@ struct Biquad(Movable):
     ) raises MaError:
         """Re-tune in place, keeping the filter's running state."""
         var code = raw.biquad_reinit(
-            self._lib[], self._ptr, format.code, self._channels,
+            self._lib[], self._ptr, format.code(), self._channels,
             b0, b1, b2, a0, a1, a2,
         )
         if code != MA_SUCCESS:
@@ -147,21 +147,20 @@ struct Biquad(Movable):
             raise self._lib[].error("biquad uninit failed", code)
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.biquad_free(self._lib[], self._ptr)
+        raw.biquad_free(self._lib[], self._ptr)
 
 
 struct Lpf1(Movable):
     """A first-order low-pass filter."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: OpaquePointer[MutUntrackedOrigin],
+        ptr: Handle,
         channels: UInt32,
     ):
         self._lib = lib^
@@ -178,7 +177,7 @@ struct Lpf1(Movable):
         format: SampleFormat = SAMPLE_FORMAT_F32,
     ) raises MaError -> UInt64:
         """Working-heap size for this tuning, without building the filter."""
-        var rc = raw.lpf1_get_heap_size(lib[], format.code, channels, sample_rate, cutoff)
+        var rc = raw.lpf1_get_heap_size(lib[], format.code(), channels, sample_rate, cutoff)
         if rc.result != MA_SUCCESS:
             raise lib[].error("lpf1 heap size failed", rc.result)
         return rc.value
@@ -194,15 +193,14 @@ struct Lpf1(Movable):
         preallocated: Bool = False,
     ) raises MaError -> Self:
         """`preallocated` routes init through miniaudio's preallocated-heap path."""
-        var ptr = raw.lpf1_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.lpf1_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "lpf1_alloc failed (out of memory)")
 
         var code: MaResult
         if preallocated:
-            code = raw.lpf1_init_preallocated(lib[], ptr, format.code, channels, sample_rate, cutoff)
+            code = raw.lpf1_init_preallocated(lib[], ptr, format.code(), channels, sample_rate, cutoff)
         else:
-            code = raw.lpf1_init(lib[], ptr, format.code, channels, sample_rate, cutoff)
+            code = raw.lpf1_init(lib[], ptr, format.code(), channels, sample_rate, cutoff)
         if code != MA_SUCCESS:
             raw.lpf1_free(lib[], ptr)
             raise lib[].error("lpf1 init failed", code)
@@ -217,7 +215,7 @@ struct Lpf1(Movable):
     ) raises MaError:
         """Re-tune in place, keeping the filter's running state."""
         var code = raw.lpf1_reinit(
-            self._lib[], self._ptr, format.code, self._channels,
+            self._lib[], self._ptr, format.code(), self._channels,
             sample_rate, cutoff,
         )
         if code != MA_SUCCESS:
@@ -256,21 +254,20 @@ struct Lpf1(Movable):
             raise self._lib[].error("lpf1 uninit failed", code)
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.lpf1_free(self._lib[], self._ptr)
+        raw.lpf1_free(self._lib[], self._ptr)
 
 
 struct Hpf1(Movable):
     """A first-order high-pass filter."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: OpaquePointer[MutUntrackedOrigin],
+        ptr: Handle,
         channels: UInt32,
     ):
         self._lib = lib^
@@ -287,7 +284,7 @@ struct Hpf1(Movable):
         format: SampleFormat = SAMPLE_FORMAT_F32,
     ) raises MaError -> UInt64:
         """Working-heap size for this tuning, without building the filter."""
-        var rc = raw.hpf1_get_heap_size(lib[], format.code, channels, sample_rate, cutoff)
+        var rc = raw.hpf1_get_heap_size(lib[], format.code(), channels, sample_rate, cutoff)
         if rc.result != MA_SUCCESS:
             raise lib[].error("hpf1 heap size failed", rc.result)
         return rc.value
@@ -303,15 +300,14 @@ struct Hpf1(Movable):
         preallocated: Bool = False,
     ) raises MaError -> Self:
         """`preallocated` routes init through miniaudio's preallocated-heap path."""
-        var ptr = raw.hpf1_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.hpf1_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "hpf1_alloc failed (out of memory)")
 
         var code: MaResult
         if preallocated:
-            code = raw.hpf1_init_preallocated(lib[], ptr, format.code, channels, sample_rate, cutoff)
+            code = raw.hpf1_init_preallocated(lib[], ptr, format.code(), channels, sample_rate, cutoff)
         else:
-            code = raw.hpf1_init(lib[], ptr, format.code, channels, sample_rate, cutoff)
+            code = raw.hpf1_init(lib[], ptr, format.code(), channels, sample_rate, cutoff)
         if code != MA_SUCCESS:
             raw.hpf1_free(lib[], ptr)
             raise lib[].error("hpf1 init failed", code)
@@ -326,7 +322,7 @@ struct Hpf1(Movable):
     ) raises MaError:
         """Re-tune in place, keeping the filter's running state."""
         var code = raw.hpf1_reinit(
-            self._lib[], self._ptr, format.code, self._channels,
+            self._lib[], self._ptr, format.code(), self._channels,
             sample_rate, cutoff,
         )
         if code != MA_SUCCESS:
@@ -359,21 +355,20 @@ struct Hpf1(Movable):
             raise self._lib[].error("hpf1 uninit failed", code)
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.hpf1_free(self._lib[], self._ptr)
+        raw.hpf1_free(self._lib[], self._ptr)
 
 
 struct Lpf2(Movable):
     """A second-order low-pass filter."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: OpaquePointer[MutUntrackedOrigin],
+        ptr: Handle,
         channels: UInt32,
     ):
         self._lib = lib^
@@ -391,7 +386,7 @@ struct Lpf2(Movable):
         format: SampleFormat = SAMPLE_FORMAT_F32,
     ) raises MaError -> UInt64:
         """Working-heap size for this tuning, without building the filter."""
-        var rc = raw.lpf2_get_heap_size(lib[], format.code, channels, sample_rate, cutoff, q)
+        var rc = raw.lpf2_get_heap_size(lib[], format.code(), channels, sample_rate, cutoff, q)
         if rc.result != MA_SUCCESS:
             raise lib[].error("lpf2 heap size failed", rc.result)
         return rc.value
@@ -408,15 +403,14 @@ struct Lpf2(Movable):
         preallocated: Bool = False,
     ) raises MaError -> Self:
         """`preallocated` routes init through miniaudio's preallocated-heap path."""
-        var ptr = raw.lpf2_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.lpf2_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "lpf2_alloc failed (out of memory)")
 
         var code: MaResult
         if preallocated:
-            code = raw.lpf2_init_preallocated(lib[], ptr, format.code, channels, sample_rate, cutoff, q)
+            code = raw.lpf2_init_preallocated(lib[], ptr, format.code(), channels, sample_rate, cutoff, q)
         else:
-            code = raw.lpf2_init(lib[], ptr, format.code, channels, sample_rate, cutoff, q)
+            code = raw.lpf2_init(lib[], ptr, format.code(), channels, sample_rate, cutoff, q)
         if code != MA_SUCCESS:
             raw.lpf2_free(lib[], ptr)
             raise lib[].error("lpf2 init failed", code)
@@ -432,7 +426,7 @@ struct Lpf2(Movable):
     ) raises MaError:
         """Re-tune in place, keeping the filter's running state."""
         var code = raw.lpf2_reinit(
-            self._lib[], self._ptr, format.code, self._channels,
+            self._lib[], self._ptr, format.code(), self._channels,
             sample_rate, cutoff, q,
         )
         if code != MA_SUCCESS:
@@ -471,21 +465,20 @@ struct Lpf2(Movable):
             raise self._lib[].error("lpf2 uninit failed", code)
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.lpf2_free(self._lib[], self._ptr)
+        raw.lpf2_free(self._lib[], self._ptr)
 
 
 struct Hpf2(Movable):
     """A second-order high-pass filter."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: OpaquePointer[MutUntrackedOrigin],
+        ptr: Handle,
         channels: UInt32,
     ):
         self._lib = lib^
@@ -503,7 +496,7 @@ struct Hpf2(Movable):
         format: SampleFormat = SAMPLE_FORMAT_F32,
     ) raises MaError -> UInt64:
         """Working-heap size for this tuning, without building the filter."""
-        var rc = raw.hpf2_get_heap_size(lib[], format.code, channels, sample_rate, cutoff, q)
+        var rc = raw.hpf2_get_heap_size(lib[], format.code(), channels, sample_rate, cutoff, q)
         if rc.result != MA_SUCCESS:
             raise lib[].error("hpf2 heap size failed", rc.result)
         return rc.value
@@ -520,15 +513,14 @@ struct Hpf2(Movable):
         preallocated: Bool = False,
     ) raises MaError -> Self:
         """`preallocated` routes init through miniaudio's preallocated-heap path."""
-        var ptr = raw.hpf2_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.hpf2_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "hpf2_alloc failed (out of memory)")
 
         var code: MaResult
         if preallocated:
-            code = raw.hpf2_init_preallocated(lib[], ptr, format.code, channels, sample_rate, cutoff, q)
+            code = raw.hpf2_init_preallocated(lib[], ptr, format.code(), channels, sample_rate, cutoff, q)
         else:
-            code = raw.hpf2_init(lib[], ptr, format.code, channels, sample_rate, cutoff, q)
+            code = raw.hpf2_init(lib[], ptr, format.code(), channels, sample_rate, cutoff, q)
         if code != MA_SUCCESS:
             raw.hpf2_free(lib[], ptr)
             raise lib[].error("hpf2 init failed", code)
@@ -544,7 +536,7 @@ struct Hpf2(Movable):
     ) raises MaError:
         """Re-tune in place, keeping the filter's running state."""
         var code = raw.hpf2_reinit(
-            self._lib[], self._ptr, format.code, self._channels,
+            self._lib[], self._ptr, format.code(), self._channels,
             sample_rate, cutoff, q,
         )
         if code != MA_SUCCESS:
@@ -577,21 +569,20 @@ struct Hpf2(Movable):
             raise self._lib[].error("hpf2 uninit failed", code)
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.hpf2_free(self._lib[], self._ptr)
+        raw.hpf2_free(self._lib[], self._ptr)
 
 
 struct Lpf(Movable):
     """A low-pass filter of arbitrary order, stacked from first- and second-order blocks."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: OpaquePointer[MutUntrackedOrigin],
+        ptr: Handle,
         channels: UInt32,
     ):
         self._lib = lib^
@@ -609,7 +600,7 @@ struct Lpf(Movable):
         format: SampleFormat = SAMPLE_FORMAT_F32,
     ) raises MaError -> UInt64:
         """Working-heap size for this tuning, without building the filter."""
-        var rc = raw.lpf_get_heap_size(lib[], format.code, channels, sample_rate, cutoff, order)
+        var rc = raw.lpf_get_heap_size(lib[], format.code(), channels, sample_rate, cutoff, order)
         if rc.result != MA_SUCCESS:
             raise lib[].error("lpf heap size failed", rc.result)
         return rc.value
@@ -626,15 +617,14 @@ struct Lpf(Movable):
         preallocated: Bool = False,
     ) raises MaError -> Self:
         """`preallocated` routes init through miniaudio's preallocated-heap path."""
-        var ptr = raw.lpf_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.lpf_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "lpf_alloc failed (out of memory)")
 
         var code: MaResult
         if preallocated:
-            code = raw.lpf_init_preallocated(lib[], ptr, format.code, channels, sample_rate, cutoff, order)
+            code = raw.lpf_init_preallocated(lib[], ptr, format.code(), channels, sample_rate, cutoff, order)
         else:
-            code = raw.lpf_init(lib[], ptr, format.code, channels, sample_rate, cutoff, order)
+            code = raw.lpf_init(lib[], ptr, format.code(), channels, sample_rate, cutoff, order)
         if code != MA_SUCCESS:
             raw.lpf_free(lib[], ptr)
             raise lib[].error("lpf init failed", code)
@@ -650,7 +640,7 @@ struct Lpf(Movable):
     ) raises MaError:
         """Re-tune in place, keeping the filter's running state."""
         var code = raw.lpf_reinit(
-            self._lib[], self._ptr, format.code, self._channels,
+            self._lib[], self._ptr, format.code(), self._channels,
             sample_rate, cutoff, order,
         )
         if code != MA_SUCCESS:
@@ -689,21 +679,20 @@ struct Lpf(Movable):
             raise self._lib[].error("lpf uninit failed", code)
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.lpf_free(self._lib[], self._ptr)
+        raw.lpf_free(self._lib[], self._ptr)
 
 
 struct Hpf(Movable):
     """A high-pass filter of arbitrary order, stacked from first- and second-order blocks."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: OpaquePointer[MutUntrackedOrigin],
+        ptr: Handle,
         channels: UInt32,
     ):
         self._lib = lib^
@@ -721,7 +710,7 @@ struct Hpf(Movable):
         format: SampleFormat = SAMPLE_FORMAT_F32,
     ) raises MaError -> UInt64:
         """Working-heap size for this tuning, without building the filter."""
-        var rc = raw.hpf_get_heap_size(lib[], format.code, channels, sample_rate, cutoff, order)
+        var rc = raw.hpf_get_heap_size(lib[], format.code(), channels, sample_rate, cutoff, order)
         if rc.result != MA_SUCCESS:
             raise lib[].error("hpf heap size failed", rc.result)
         return rc.value
@@ -738,15 +727,14 @@ struct Hpf(Movable):
         preallocated: Bool = False,
     ) raises MaError -> Self:
         """`preallocated` routes init through miniaudio's preallocated-heap path."""
-        var ptr = raw.hpf_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.hpf_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "hpf_alloc failed (out of memory)")
 
         var code: MaResult
         if preallocated:
-            code = raw.hpf_init_preallocated(lib[], ptr, format.code, channels, sample_rate, cutoff, order)
+            code = raw.hpf_init_preallocated(lib[], ptr, format.code(), channels, sample_rate, cutoff, order)
         else:
-            code = raw.hpf_init(lib[], ptr, format.code, channels, sample_rate, cutoff, order)
+            code = raw.hpf_init(lib[], ptr, format.code(), channels, sample_rate, cutoff, order)
         if code != MA_SUCCESS:
             raw.hpf_free(lib[], ptr)
             raise lib[].error("hpf init failed", code)
@@ -762,7 +750,7 @@ struct Hpf(Movable):
     ) raises MaError:
         """Re-tune in place, keeping the filter's running state."""
         var code = raw.hpf_reinit(
-            self._lib[], self._ptr, format.code, self._channels,
+            self._lib[], self._ptr, format.code(), self._channels,
             sample_rate, cutoff, order,
         )
         if code != MA_SUCCESS:
@@ -795,8 +783,7 @@ struct Hpf(Movable):
             raise self._lib[].error("hpf uninit failed", code)
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.hpf_free(self._lib[], self._ptr)
+        raw.hpf_free(self._lib[], self._ptr)
 
 
 struct BiquadNode(Movable):
@@ -804,14 +791,14 @@ struct BiquadNode(Movable):
 
     var _lib: ArcPointer[MaLib]
     var _engine: ArcPointer[Engine]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
         var engine: ArcPointer[Engine],
-        ptr: OpaquePointer[MutUntrackedOrigin],
+        ptr: Handle,
         channels: UInt32,
     ):
         self._lib = lib^
@@ -833,8 +820,7 @@ struct BiquadNode(Movable):
     ) raises MaError -> Self:
         """Attach a new node to the graph belonging to `engine`."""
         var lib = engine[]._lib.copy()
-        var ptr = raw.biquad_node_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.biquad_node_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "biquad_node_alloc failed (out of memory)")
 
         var code = raw.biquad_node_init(lib[], ptr, engine[]._ptr, channels, b0, b1, b2, a0, a1, a2)
@@ -856,7 +842,7 @@ struct BiquadNode(Movable):
     ) raises MaError:
         """Re-tune the node's filter in place, keeping it attached."""
         var code = raw.biquad_node_reinit(
-            self._lib[], self._ptr, format.code, self._channels, b0, b1, b2, a0, a1, a2,
+            self._lib[], self._ptr, format.code(), self._channels, b0, b1, b2, a0, a1, a2,
         )
         if code != MA_SUCCESS:
             raise self._lib[].error("biquad_node retune failed", code)
@@ -868,8 +854,7 @@ struct BiquadNode(Movable):
             raise self._lib[].error("biquad_node uninit failed", code)
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.biquad_node_free(self._lib[], self._ptr)
+        raw.biquad_node_free(self._lib[], self._ptr)
         # Fields not named above are dropped before the body runs; release the
         # keep-alive references only after the handle is freed.
         _ = self._engine^
@@ -880,14 +865,14 @@ struct LpfNode(Movable):
 
     var _lib: ArcPointer[MaLib]
     var _engine: ArcPointer[Engine]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
         var engine: ArcPointer[Engine],
-        ptr: OpaquePointer[MutUntrackedOrigin],
+        ptr: Handle,
         channels: UInt32,
     ):
         self._lib = lib^
@@ -906,8 +891,7 @@ struct LpfNode(Movable):
     ) raises MaError -> Self:
         """Attach a new node to the graph belonging to `engine`."""
         var lib = engine[]._lib.copy()
-        var ptr = raw.lpf_node_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.lpf_node_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "lpf_node_alloc failed (out of memory)")
 
         var code = raw.lpf_node_init(lib[], ptr, engine[]._ptr, channels, sample_rate, cutoff, order)
@@ -926,7 +910,7 @@ struct LpfNode(Movable):
     ) raises MaError:
         """Re-tune the node's filter in place, keeping it attached."""
         var code = raw.lpf_node_reinit(
-            self._lib[], self._ptr, format.code, self._channels, sample_rate, cutoff, order,
+            self._lib[], self._ptr, format.code(), self._channels, sample_rate, cutoff, order,
         )
         if code != MA_SUCCESS:
             raise self._lib[].error("lpf_node retune failed", code)
@@ -938,8 +922,7 @@ struct LpfNode(Movable):
             raise self._lib[].error("lpf_node uninit failed", code)
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.lpf_node_free(self._lib[], self._ptr)
+        raw.lpf_node_free(self._lib[], self._ptr)
         # Fields not named above are dropped before the body runs; release the
         # keep-alive references only after the handle is freed.
         _ = self._engine^
@@ -950,14 +933,14 @@ struct HpfNode(Movable):
 
     var _lib: ArcPointer[MaLib]
     var _engine: ArcPointer[Engine]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
         var engine: ArcPointer[Engine],
-        ptr: OpaquePointer[MutUntrackedOrigin],
+        ptr: Handle,
         channels: UInt32,
     ):
         self._lib = lib^
@@ -976,8 +959,7 @@ struct HpfNode(Movable):
     ) raises MaError -> Self:
         """Attach a new node to the graph belonging to `engine`."""
         var lib = engine[]._lib.copy()
-        var ptr = raw.hpf_node_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.hpf_node_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "hpf_node_alloc failed (out of memory)")
 
         var code = raw.hpf_node_init(lib[], ptr, engine[]._ptr, channels, sample_rate, cutoff, order)
@@ -996,7 +978,7 @@ struct HpfNode(Movable):
     ) raises MaError:
         """Re-tune the node's filter in place, keeping it attached."""
         var code = raw.hpf_node_reinit(
-            self._lib[], self._ptr, format.code, self._channels, sample_rate, cutoff, order,
+            self._lib[], self._ptr, format.code(), self._channels, sample_rate, cutoff, order,
         )
         if code != MA_SUCCESS:
             raise self._lib[].error("hpf_node retune failed", code)
@@ -1008,8 +990,7 @@ struct HpfNode(Movable):
             raise self._lib[].error("hpf_node uninit failed", code)
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.hpf_node_free(self._lib[], self._ptr)
+        raw.hpf_node_free(self._lib[], self._ptr)
         # Fields not named above are dropped before the body runs; release the
         # keep-alive references only after the handle is freed.
         _ = self._engine^
@@ -1019,13 +1000,13 @@ struct Bpf2(Movable):
     """A second-order band-pass filter."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: OpaquePointer[MutUntrackedOrigin],
+        ptr: Handle,
         channels: UInt32,
     ):
         self._lib = lib^
@@ -1043,7 +1024,7 @@ struct Bpf2(Movable):
         format: SampleFormat = SAMPLE_FORMAT_F32,
     ) raises MaError -> UInt64:
         """Working-heap size for this tuning, without building the filter."""
-        var rc = raw.bpf2_get_heap_size(lib[], format.code, channels, sample_rate, cutoff, q)
+        var rc = raw.bpf2_get_heap_size(lib[], format.code(), channels, sample_rate, cutoff, q)
         if rc.result != MA_SUCCESS:
             raise lib[].error("bpf2 heap size failed", rc.result)
         return rc.value
@@ -1060,15 +1041,14 @@ struct Bpf2(Movable):
         preallocated: Bool = False,
     ) raises MaError -> Self:
         """`preallocated` routes init through miniaudio's preallocated-heap path."""
-        var ptr = raw.bpf2_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.bpf2_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "bpf2_alloc failed (out of memory)")
 
         var code: MaResult
         if preallocated:
-            code = raw.bpf2_init_preallocated(lib[], ptr, format.code, channels, sample_rate, cutoff, q)
+            code = raw.bpf2_init_preallocated(lib[], ptr, format.code(), channels, sample_rate, cutoff, q)
         else:
-            code = raw.bpf2_init(lib[], ptr, format.code, channels, sample_rate, cutoff, q)
+            code = raw.bpf2_init(lib[], ptr, format.code(), channels, sample_rate, cutoff, q)
         if code != MA_SUCCESS:
             raw.bpf2_free(lib[], ptr)
             raise lib[].error("bpf2 init failed", code)
@@ -1083,7 +1063,7 @@ struct Bpf2(Movable):
         format: SampleFormat = SAMPLE_FORMAT_F32,
     ) raises MaError:
         """Re-tune in place, keeping the filter's running state."""
-        var code = raw.bpf2_reinit(self._lib[], self._ptr, format.code, self._channels, sample_rate, cutoff, q)
+        var code = raw.bpf2_reinit(self._lib[], self._ptr, format.code(), self._channels, sample_rate, cutoff, q)
         if code != MA_SUCCESS:
             raise self._lib[].error("bpf2 retune failed", code)
 
@@ -1114,21 +1094,20 @@ struct Bpf2(Movable):
             raise self._lib[].error("bpf2 uninit failed", code)
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.bpf2_free(self._lib[], self._ptr)
+        raw.bpf2_free(self._lib[], self._ptr)
 
 
 struct Bpf(Movable):
     """A band-pass filter of arbitrary order."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: OpaquePointer[MutUntrackedOrigin],
+        ptr: Handle,
         channels: UInt32,
     ):
         self._lib = lib^
@@ -1146,7 +1125,7 @@ struct Bpf(Movable):
         format: SampleFormat = SAMPLE_FORMAT_F32,
     ) raises MaError -> UInt64:
         """Working-heap size for this tuning, without building the filter."""
-        var rc = raw.bpf_get_heap_size(lib[], format.code, channels, sample_rate, cutoff, order)
+        var rc = raw.bpf_get_heap_size(lib[], format.code(), channels, sample_rate, cutoff, order)
         if rc.result != MA_SUCCESS:
             raise lib[].error("bpf heap size failed", rc.result)
         return rc.value
@@ -1163,15 +1142,14 @@ struct Bpf(Movable):
         preallocated: Bool = False,
     ) raises MaError -> Self:
         """`preallocated` routes init through miniaudio's preallocated-heap path."""
-        var ptr = raw.bpf_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.bpf_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "bpf_alloc failed (out of memory)")
 
         var code: MaResult
         if preallocated:
-            code = raw.bpf_init_preallocated(lib[], ptr, format.code, channels, sample_rate, cutoff, order)
+            code = raw.bpf_init_preallocated(lib[], ptr, format.code(), channels, sample_rate, cutoff, order)
         else:
-            code = raw.bpf_init(lib[], ptr, format.code, channels, sample_rate, cutoff, order)
+            code = raw.bpf_init(lib[], ptr, format.code(), channels, sample_rate, cutoff, order)
         if code != MA_SUCCESS:
             raw.bpf_free(lib[], ptr)
             raise lib[].error("bpf init failed", code)
@@ -1186,7 +1164,7 @@ struct Bpf(Movable):
         format: SampleFormat = SAMPLE_FORMAT_F32,
     ) raises MaError:
         """Re-tune in place, keeping the filter's running state."""
-        var code = raw.bpf_reinit(self._lib[], self._ptr, format.code, self._channels, sample_rate, cutoff, order)
+        var code = raw.bpf_reinit(self._lib[], self._ptr, format.code(), self._channels, sample_rate, cutoff, order)
         if code != MA_SUCCESS:
             raise self._lib[].error("bpf retune failed", code)
 
@@ -1217,21 +1195,20 @@ struct Bpf(Movable):
             raise self._lib[].error("bpf uninit failed", code)
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.bpf_free(self._lib[], self._ptr)
+        raw.bpf_free(self._lib[], self._ptr)
 
 
 struct Notch2(Movable):
     """A second-order notch: `frequency` is removed, `q` sets how narrowly."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: OpaquePointer[MutUntrackedOrigin],
+        ptr: Handle,
         channels: UInt32,
     ):
         self._lib = lib^
@@ -1249,7 +1226,7 @@ struct Notch2(Movable):
         format: SampleFormat = SAMPLE_FORMAT_F32,
     ) raises MaError -> UInt64:
         """Working-heap size for this tuning, without building the filter."""
-        var rc = raw.notch2_get_heap_size(lib[], format.code, channels, sample_rate, q, frequency)
+        var rc = raw.notch2_get_heap_size(lib[], format.code(), channels, sample_rate, q, frequency)
         if rc.result != MA_SUCCESS:
             raise lib[].error("notch2 heap size failed", rc.result)
         return rc.value
@@ -1266,15 +1243,14 @@ struct Notch2(Movable):
         preallocated: Bool = False,
     ) raises MaError -> Self:
         """`preallocated` routes init through miniaudio's preallocated-heap path."""
-        var ptr = raw.notch2_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.notch2_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "notch2_alloc failed (out of memory)")
 
         var code: MaResult
         if preallocated:
-            code = raw.notch2_init_preallocated(lib[], ptr, format.code, channels, sample_rate, q, frequency)
+            code = raw.notch2_init_preallocated(lib[], ptr, format.code(), channels, sample_rate, q, frequency)
         else:
-            code = raw.notch2_init(lib[], ptr, format.code, channels, sample_rate, q, frequency)
+            code = raw.notch2_init(lib[], ptr, format.code(), channels, sample_rate, q, frequency)
         if code != MA_SUCCESS:
             raw.notch2_free(lib[], ptr)
             raise lib[].error("notch2 init failed", code)
@@ -1289,7 +1265,7 @@ struct Notch2(Movable):
         format: SampleFormat = SAMPLE_FORMAT_F32,
     ) raises MaError:
         """Re-tune in place, keeping the filter's running state."""
-        var code = raw.notch2_reinit(self._lib[], self._ptr, format.code, self._channels, sample_rate, q, frequency)
+        var code = raw.notch2_reinit(self._lib[], self._ptr, format.code(), self._channels, sample_rate, q, frequency)
         if code != MA_SUCCESS:
             raise self._lib[].error("notch2 retune failed", code)
 
@@ -1320,21 +1296,20 @@ struct Notch2(Movable):
             raise self._lib[].error("notch2 uninit failed", code)
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.notch2_free(self._lib[], self._ptr)
+        raw.notch2_free(self._lib[], self._ptr)
 
 
 struct Peak2(Movable):
     """A peaking EQ band: `gain_db` applied around `frequency`."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: OpaquePointer[MutUntrackedOrigin],
+        ptr: Handle,
         channels: UInt32,
     ):
         self._lib = lib^
@@ -1353,7 +1328,7 @@ struct Peak2(Movable):
         format: SampleFormat = SAMPLE_FORMAT_F32,
     ) raises MaError -> UInt64:
         """Working-heap size for this tuning, without building the filter."""
-        var rc = raw.peak2_get_heap_size(lib[], format.code, channels, sample_rate, gain_db, q, frequency)
+        var rc = raw.peak2_get_heap_size(lib[], format.code(), channels, sample_rate, gain_db, q, frequency)
         if rc.result != MA_SUCCESS:
             raise lib[].error("peak2 heap size failed", rc.result)
         return rc.value
@@ -1371,15 +1346,14 @@ struct Peak2(Movable):
         preallocated: Bool = False,
     ) raises MaError -> Self:
         """`preallocated` routes init through miniaudio's preallocated-heap path."""
-        var ptr = raw.peak2_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.peak2_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "peak2_alloc failed (out of memory)")
 
         var code: MaResult
         if preallocated:
-            code = raw.peak2_init_preallocated(lib[], ptr, format.code, channels, sample_rate, gain_db, q, frequency)
+            code = raw.peak2_init_preallocated(lib[], ptr, format.code(), channels, sample_rate, gain_db, q, frequency)
         else:
-            code = raw.peak2_init(lib[], ptr, format.code, channels, sample_rate, gain_db, q, frequency)
+            code = raw.peak2_init(lib[], ptr, format.code(), channels, sample_rate, gain_db, q, frequency)
         if code != MA_SUCCESS:
             raw.peak2_free(lib[], ptr)
             raise lib[].error("peak2 init failed", code)
@@ -1395,7 +1369,7 @@ struct Peak2(Movable):
         format: SampleFormat = SAMPLE_FORMAT_F32,
     ) raises MaError:
         """Re-tune in place, keeping the filter's running state."""
-        var code = raw.peak2_reinit(self._lib[], self._ptr, format.code, self._channels, sample_rate, gain_db, q, frequency)
+        var code = raw.peak2_reinit(self._lib[], self._ptr, format.code(), self._channels, sample_rate, gain_db, q, frequency)
         if code != MA_SUCCESS:
             raise self._lib[].error("peak2 retune failed", code)
 
@@ -1426,21 +1400,20 @@ struct Peak2(Movable):
             raise self._lib[].error("peak2 uninit failed", code)
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.peak2_free(self._lib[], self._ptr)
+        raw.peak2_free(self._lib[], self._ptr)
 
 
 struct Loshelf2(Movable):
     """A low shelf: `gain_db` applied below `frequency`."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: OpaquePointer[MutUntrackedOrigin],
+        ptr: Handle,
         channels: UInt32,
     ):
         self._lib = lib^
@@ -1459,7 +1432,7 @@ struct Loshelf2(Movable):
         format: SampleFormat = SAMPLE_FORMAT_F32,
     ) raises MaError -> UInt64:
         """Working-heap size for this tuning, without building the filter."""
-        var rc = raw.loshelf2_get_heap_size(lib[], format.code, channels, sample_rate, gain_db, shelf_slope, frequency)
+        var rc = raw.loshelf2_get_heap_size(lib[], format.code(), channels, sample_rate, gain_db, shelf_slope, frequency)
         if rc.result != MA_SUCCESS:
             raise lib[].error("loshelf2 heap size failed", rc.result)
         return rc.value
@@ -1477,15 +1450,14 @@ struct Loshelf2(Movable):
         preallocated: Bool = False,
     ) raises MaError -> Self:
         """`preallocated` routes init through miniaudio's preallocated-heap path."""
-        var ptr = raw.loshelf2_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.loshelf2_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "loshelf2_alloc failed (out of memory)")
 
         var code: MaResult
         if preallocated:
-            code = raw.loshelf2_init_preallocated(lib[], ptr, format.code, channels, sample_rate, gain_db, shelf_slope, frequency)
+            code = raw.loshelf2_init_preallocated(lib[], ptr, format.code(), channels, sample_rate, gain_db, shelf_slope, frequency)
         else:
-            code = raw.loshelf2_init(lib[], ptr, format.code, channels, sample_rate, gain_db, shelf_slope, frequency)
+            code = raw.loshelf2_init(lib[], ptr, format.code(), channels, sample_rate, gain_db, shelf_slope, frequency)
         if code != MA_SUCCESS:
             raw.loshelf2_free(lib[], ptr)
             raise lib[].error("loshelf2 init failed", code)
@@ -1501,7 +1473,7 @@ struct Loshelf2(Movable):
         format: SampleFormat = SAMPLE_FORMAT_F32,
     ) raises MaError:
         """Re-tune in place, keeping the filter's running state."""
-        var code = raw.loshelf2_reinit(self._lib[], self._ptr, format.code, self._channels, sample_rate, gain_db, shelf_slope, frequency)
+        var code = raw.loshelf2_reinit(self._lib[], self._ptr, format.code(), self._channels, sample_rate, gain_db, shelf_slope, frequency)
         if code != MA_SUCCESS:
             raise self._lib[].error("loshelf2 retune failed", code)
 
@@ -1532,21 +1504,20 @@ struct Loshelf2(Movable):
             raise self._lib[].error("loshelf2 uninit failed", code)
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.loshelf2_free(self._lib[], self._ptr)
+        raw.loshelf2_free(self._lib[], self._ptr)
 
 
 struct Hishelf2(Movable):
     """A high shelf: `gain_db` applied above `frequency`."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: OpaquePointer[MutUntrackedOrigin],
+        ptr: Handle,
         channels: UInt32,
     ):
         self._lib = lib^
@@ -1565,7 +1536,7 @@ struct Hishelf2(Movable):
         format: SampleFormat = SAMPLE_FORMAT_F32,
     ) raises MaError -> UInt64:
         """Working-heap size for this tuning, without building the filter."""
-        var rc = raw.hishelf2_get_heap_size(lib[], format.code, channels, sample_rate, gain_db, shelf_slope, frequency)
+        var rc = raw.hishelf2_get_heap_size(lib[], format.code(), channels, sample_rate, gain_db, shelf_slope, frequency)
         if rc.result != MA_SUCCESS:
             raise lib[].error("hishelf2 heap size failed", rc.result)
         return rc.value
@@ -1583,15 +1554,14 @@ struct Hishelf2(Movable):
         preallocated: Bool = False,
     ) raises MaError -> Self:
         """`preallocated` routes init through miniaudio's preallocated-heap path."""
-        var ptr = raw.hishelf2_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.hishelf2_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "hishelf2_alloc failed (out of memory)")
 
         var code: MaResult
         if preallocated:
-            code = raw.hishelf2_init_preallocated(lib[], ptr, format.code, channels, sample_rate, gain_db, shelf_slope, frequency)
+            code = raw.hishelf2_init_preallocated(lib[], ptr, format.code(), channels, sample_rate, gain_db, shelf_slope, frequency)
         else:
-            code = raw.hishelf2_init(lib[], ptr, format.code, channels, sample_rate, gain_db, shelf_slope, frequency)
+            code = raw.hishelf2_init(lib[], ptr, format.code(), channels, sample_rate, gain_db, shelf_slope, frequency)
         if code != MA_SUCCESS:
             raw.hishelf2_free(lib[], ptr)
             raise lib[].error("hishelf2 init failed", code)
@@ -1607,7 +1577,7 @@ struct Hishelf2(Movable):
         format: SampleFormat = SAMPLE_FORMAT_F32,
     ) raises MaError:
         """Re-tune in place, keeping the filter's running state."""
-        var code = raw.hishelf2_reinit(self._lib[], self._ptr, format.code, self._channels, sample_rate, gain_db, shelf_slope, frequency)
+        var code = raw.hishelf2_reinit(self._lib[], self._ptr, format.code(), self._channels, sample_rate, gain_db, shelf_slope, frequency)
         if code != MA_SUCCESS:
             raise self._lib[].error("hishelf2 retune failed", code)
 
@@ -1638,8 +1608,7 @@ struct Hishelf2(Movable):
             raise self._lib[].error("hishelf2 uninit failed", code)
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.hishelf2_free(self._lib[], self._ptr)
+        raw.hishelf2_free(self._lib[], self._ptr)
 
 
 struct BpfNode(Movable):
@@ -1647,14 +1616,14 @@ struct BpfNode(Movable):
 
     var _lib: ArcPointer[MaLib]
     var _engine: ArcPointer[Engine]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
         var engine: ArcPointer[Engine],
-        ptr: OpaquePointer[MutUntrackedOrigin],
+        ptr: Handle,
         channels: UInt32,
     ):
         self._lib = lib^
@@ -1673,8 +1642,7 @@ struct BpfNode(Movable):
     ) raises MaError -> Self:
         """Attach a new node to the graph belonging to `engine`."""
         var lib = engine[]._lib.copy()
-        var ptr = raw.bpf_node_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.bpf_node_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "bpf_node_alloc failed (out of memory)")
 
         var code = raw.bpf_node_init(lib[], ptr, engine[]._ptr, channels, sample_rate, cutoff, order)
@@ -1692,7 +1660,7 @@ struct BpfNode(Movable):
         format: SampleFormat = SAMPLE_FORMAT_F32,
     ) raises MaError:
         """Re-tune the node's filter in place, keeping it attached."""
-        var code = raw.bpf_node_reinit(self._lib[], self._ptr, format.code, self._channels, sample_rate, cutoff, order)
+        var code = raw.bpf_node_reinit(self._lib[], self._ptr, format.code(), self._channels, sample_rate, cutoff, order)
         if code != MA_SUCCESS:
             raise self._lib[].error("bpf_node retune failed", code)
 
@@ -1703,8 +1671,7 @@ struct BpfNode(Movable):
             raise self._lib[].error("bpf_node uninit failed", code)
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.bpf_node_free(self._lib[], self._ptr)
+        raw.bpf_node_free(self._lib[], self._ptr)
         # Fields not named above are dropped before the body runs; release the
         # keep-alive references only after the handle is freed.
         _ = self._engine^
@@ -1715,14 +1682,14 @@ struct NotchNode(Movable):
 
     var _lib: ArcPointer[MaLib]
     var _engine: ArcPointer[Engine]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
         var engine: ArcPointer[Engine],
-        ptr: OpaquePointer[MutUntrackedOrigin],
+        ptr: Handle,
         channels: UInt32,
     ):
         self._lib = lib^
@@ -1741,8 +1708,7 @@ struct NotchNode(Movable):
     ) raises MaError -> Self:
         """Attach a new node to the graph belonging to `engine`."""
         var lib = engine[]._lib.copy()
-        var ptr = raw.notch_node_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.notch_node_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "notch_node_alloc failed (out of memory)")
 
         var code = raw.notch_node_init(lib[], ptr, engine[]._ptr, channels, sample_rate, q, frequency)
@@ -1760,7 +1726,7 @@ struct NotchNode(Movable):
         format: SampleFormat = SAMPLE_FORMAT_F32,
     ) raises MaError:
         """Re-tune the node's filter in place, keeping it attached."""
-        var code = raw.notch_node_reinit(self._lib[], self._ptr, format.code, self._channels, sample_rate, q, frequency)
+        var code = raw.notch_node_reinit(self._lib[], self._ptr, format.code(), self._channels, sample_rate, q, frequency)
         if code != MA_SUCCESS:
             raise self._lib[].error("notch_node retune failed", code)
 
@@ -1771,8 +1737,7 @@ struct NotchNode(Movable):
             raise self._lib[].error("notch_node uninit failed", code)
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.notch_node_free(self._lib[], self._ptr)
+        raw.notch_node_free(self._lib[], self._ptr)
         # Fields not named above are dropped before the body runs; release the
         # keep-alive references only after the handle is freed.
         _ = self._engine^
@@ -1783,14 +1748,14 @@ struct PeakNode(Movable):
 
     var _lib: ArcPointer[MaLib]
     var _engine: ArcPointer[Engine]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
         var engine: ArcPointer[Engine],
-        ptr: OpaquePointer[MutUntrackedOrigin],
+        ptr: Handle,
         channels: UInt32,
     ):
         self._lib = lib^
@@ -1810,8 +1775,7 @@ struct PeakNode(Movable):
     ) raises MaError -> Self:
         """Attach a new node to the graph belonging to `engine`."""
         var lib = engine[]._lib.copy()
-        var ptr = raw.peak_node_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.peak_node_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "peak_node_alloc failed (out of memory)")
 
         var code = raw.peak_node_init(lib[], ptr, engine[]._ptr, channels, sample_rate, gain_db, q, frequency)
@@ -1830,7 +1794,7 @@ struct PeakNode(Movable):
         format: SampleFormat = SAMPLE_FORMAT_F32,
     ) raises MaError:
         """Re-tune the node's filter in place, keeping it attached."""
-        var code = raw.peak_node_reinit(self._lib[], self._ptr, format.code, self._channels, sample_rate, gain_db, q, frequency)
+        var code = raw.peak_node_reinit(self._lib[], self._ptr, format.code(), self._channels, sample_rate, gain_db, q, frequency)
         if code != MA_SUCCESS:
             raise self._lib[].error("peak_node retune failed", code)
 
@@ -1841,8 +1805,7 @@ struct PeakNode(Movable):
             raise self._lib[].error("peak_node uninit failed", code)
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.peak_node_free(self._lib[], self._ptr)
+        raw.peak_node_free(self._lib[], self._ptr)
         # Fields not named above are dropped before the body runs; release the
         # keep-alive references only after the handle is freed.
         _ = self._engine^
@@ -1856,14 +1819,14 @@ struct LoshelfNode(Movable):
 
     var _lib: ArcPointer[MaLib]
     var _engine: ArcPointer[Engine]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
         var engine: ArcPointer[Engine],
-        ptr: OpaquePointer[MutUntrackedOrigin],
+        ptr: Handle,
         channels: UInt32,
     ):
         self._lib = lib^
@@ -1883,8 +1846,7 @@ struct LoshelfNode(Movable):
     ) raises MaError -> Self:
         """Attach a new node to the graph belonging to `engine`."""
         var lib = engine[]._lib.copy()
-        var ptr = raw.loshelf_node_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.loshelf_node_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "loshelf_node_alloc failed (out of memory)")
 
         var code = raw.loshelf_node_init(lib[], ptr, engine[]._ptr, channels, sample_rate, gain_db, q, frequency)
@@ -1903,7 +1865,7 @@ struct LoshelfNode(Movable):
         format: SampleFormat = SAMPLE_FORMAT_F32,
     ) raises MaError:
         """Re-tune the node's filter in place, keeping it attached."""
-        var code = raw.loshelf_node_reinit(self._lib[], self._ptr, format.code, self._channels, sample_rate, gain_db, shelf_slope, frequency)
+        var code = raw.loshelf_node_reinit(self._lib[], self._ptr, format.code(), self._channels, sample_rate, gain_db, shelf_slope, frequency)
         if code != MA_SUCCESS:
             raise self._lib[].error("loshelf_node retune failed", code)
 
@@ -1914,8 +1876,7 @@ struct LoshelfNode(Movable):
             raise self._lib[].error("loshelf_node uninit failed", code)
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.loshelf_node_free(self._lib[], self._ptr)
+        raw.loshelf_node_free(self._lib[], self._ptr)
         # Fields not named above are dropped before the body runs; release the
         # keep-alive references only after the handle is freed.
         _ = self._engine^
@@ -1929,14 +1890,14 @@ struct HishelfNode(Movable):
 
     var _lib: ArcPointer[MaLib]
     var _engine: ArcPointer[Engine]
-    var _ptr: OpaquePointer[MutUntrackedOrigin]
+    var _ptr: Handle
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
         var engine: ArcPointer[Engine],
-        ptr: OpaquePointer[MutUntrackedOrigin],
+        ptr: Handle,
         channels: UInt32,
     ):
         self._lib = lib^
@@ -1956,8 +1917,7 @@ struct HishelfNode(Movable):
     ) raises MaError -> Self:
         """Attach a new node to the graph belonging to `engine`."""
         var lib = engine[]._lib.copy()
-        var ptr = raw.hishelf_node_alloc(lib[])
-        if ptr == null_handle():
+        guard case .some(ptr) = raw.hishelf_node_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "hishelf_node_alloc failed (out of memory)")
 
         var code = raw.hishelf_node_init(lib[], ptr, engine[]._ptr, channels, sample_rate, gain_db, q, frequency)
@@ -1976,7 +1936,7 @@ struct HishelfNode(Movable):
         format: SampleFormat = SAMPLE_FORMAT_F32,
     ) raises MaError:
         """Re-tune the node's filter in place, keeping it attached."""
-        var code = raw.hishelf_node_reinit(self._lib[], self._ptr, format.code, self._channels, sample_rate, gain_db, shelf_slope, frequency)
+        var code = raw.hishelf_node_reinit(self._lib[], self._ptr, format.code(), self._channels, sample_rate, gain_db, shelf_slope, frequency)
         if code != MA_SUCCESS:
             raise self._lib[].error("hishelf_node retune failed", code)
 
@@ -1987,8 +1947,7 @@ struct HishelfNode(Movable):
             raise self._lib[].error("hishelf_node uninit failed", code)
 
     def __deinit__(deinit self):
-        if self._ptr != null_handle():
-            raw.hishelf_node_free(self._lib[], self._ptr)
+        raw.hishelf_node_free(self._lib[], self._ptr)
         # Fields not named above are dropped before the body runs; release the
         # keep-alive references only after the handle is freed.
         _ = self._engine^
