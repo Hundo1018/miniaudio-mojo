@@ -313,35 +313,36 @@ def test_null_pointer_arguments_rejected() raises:
     """Pointer arguments the typed raw wrappers cannot express as NULL."""
     var lib = _lib()
     var h = _open(lib)
+    var c = h.value().raw  # the bare pointer: these calls skip the raw layer
     var n = NULL
     assert_equal(
-        MaResult(lib.call["ma_shim_mp3_init_file", Int32](h, n, Int32(FMT_F32), UInt32(0))),
+        MaResult(lib.call["ma_shim_mp3_init_file", Int32](c, n, Int32(FMT_F32), UInt32(0))),
         MA_INVALID_ARGS,
     )
     var frames = [UInt64(0)]
     assert_equal(
         MaResult(lib.call["ma_shim_mp3_read_pcm_frames", Int32](
-            h, n, UInt64(64), UInt64(4), nullable(frames.unsafe_ptr()))),
+            c, n, UInt64(64), UInt64(4), nullable(frames.unsafe_ptr()))),
         MA_INVALID_ARGS,
     )
     assert_equal(
-        MaResult(lib.call["ma_shim_mp3_get_cursor_in_pcm_frames", Int32](h, n)),
+        MaResult(lib.call["ma_shim_mp3_get_cursor_in_pcm_frames", Int32](c, n)),
         MA_INVALID_ARGS,
     )
     assert_equal(
-        MaResult(lib.call["ma_shim_mp3_get_length_in_pcm_frames", Int32](h, n)),
+        MaResult(lib.call["ma_shim_mp3_get_length_in_pcm_frames", Int32](c, n)),
         MA_INVALID_ARGS,
     )
     # Every output pointer of get_data_format is optional.
     assert_equal(
-        MaResult(lib.call["ma_shim_mp3_get_data_format", Int32](h, n, n, n, n, UInt32(0))),
+        MaResult(lib.call["ma_shim_mp3_get_data_format", Int32](c, n, n, n, n, UInt32(0))),
         MA_SUCCESS,
     )
     # read without a frames_read out-pointer still works.
     var buf = _zeros(8)
     assert_equal(
         MaResult(lib.call["ma_shim_mp3_read_pcm_frames", Int32](
-            h, nullable(buf.unsafe_ptr()), UInt64(32), UInt64(4), n)),
+            c, nullable(buf.unsafe_ptr()), UInt64(32), UInt64(4), n)),
         MA_SUCCESS,
     )
     raw.mp3_free(lib, h)
