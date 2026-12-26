@@ -83,41 +83,34 @@ struct Delay(Movable):
         var code = raw.delay_process(
             self._lib[], self._ptr, buf, input, UInt32(_frames_of(input, self._channels))
         )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("delay process failed", code)
+        self._lib[].check("delay process failed", code)
         return buf^
 
     def set_wet(mut self, value: Float32) raises MaError:
         var code = raw.delay_set_wet(self._lib[], self._ptr, value)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("delay set_wet failed", code)
+        self._lib[].check("delay set_wet failed", code)
 
     def wet(self) raises MaError -> Float32:
         var rc = raw.delay_get_wet(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("delay wet failed", rc.result)
+        self._lib[].check("delay wet failed", rc.result)
         return rc.value
 
     def set_dry(mut self, value: Float32) raises MaError:
         var code = raw.delay_set_dry(self._lib[], self._ptr, value)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("delay set_dry failed", code)
+        self._lib[].check("delay set_dry failed", code)
 
     def dry(self) raises MaError -> Float32:
         var rc = raw.delay_get_dry(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("delay dry failed", rc.result)
+        self._lib[].check("delay dry failed", rc.result)
         return rc.value
 
     def set_decay(mut self, value: Float32) raises MaError:
         var code = raw.delay_set_decay(self._lib[], self._ptr, value)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("delay set_decay failed", code)
+        self._lib[].check("delay set_decay failed", code)
 
     def decay(self) raises MaError -> Float32:
         var rc = raw.delay_get_decay(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("delay decay failed", rc.result)
+        self._lib[].check("delay decay failed", rc.result)
         return rc.value
 
     def __deinit__(deinit self):
@@ -168,8 +161,7 @@ struct Gainer(Movable):
     ) raises MaError -> UInt64:
         """Bytes ma_gainer needs for this configuration."""
         var rc = raw.gainer_get_heap_size(lib[], channels, smooth_time_in_frames)
-        if rc.result != MA_SUCCESS:
-            raise lib[].error("gainer heap_size failed", rc.result)
+        lib[].check("gainer heap_size failed", rc.result)
         return rc.value
 
     def process(mut self, input: List[Float32]) raises MaError -> List[Float32]:
@@ -177,31 +169,26 @@ struct Gainer(Movable):
         var code = raw.gainer_process(
             self._lib[], self._ptr, buf, input, _frames_of(input, self._channels)
         )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("gainer process failed", code)
+        self._lib[].check("gainer process failed", code)
         return buf^
 
     def set_gain(mut self, gain: Float32) raises MaError:
         """Set the same target gain on every channel."""
         var code = raw.gainer_set_gain(self._lib[], self._ptr, gain)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("gainer set_gain failed", code)
+        self._lib[].check("gainer set_gain failed", code)
 
     def set_gains(mut self, gains: List[Float32]) raises MaError:
         """Set one target gain per channel; len(gains) must equal channels."""
         var code = raw.gainer_set_gains(self._lib[], self._ptr, gains)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("gainer set_gains failed", code)
+        self._lib[].check("gainer set_gains failed", code)
 
     def set_master_volume(mut self, volume: Float32) raises MaError:
         var code = raw.gainer_set_master_volume(self._lib[], self._ptr, volume)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("gainer set_master_volume failed", code)
+        self._lib[].check("gainer set_master_volume failed", code)
 
     def master_volume(self) raises MaError -> Float32:
         var rc = raw.gainer_get_master_volume(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("gainer master_volume failed", rc.result)
+        self._lib[].check("gainer master_volume failed", rc.result)
         return rc.value
 
     def __deinit__(deinit self):
@@ -251,30 +238,25 @@ struct Panner(Movable):
         var code = raw.panner_process(
             self._lib[], self._ptr, buf, input, _frames_of(input, self._channels)
         )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("panner process failed", code)
+        self._lib[].check("panner process failed", code)
         return buf^
 
     def set_mode(mut self, mode: Int) raises MaError:
         var code = raw.panner_set_mode(self._lib[], self._ptr, mode)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("panner set_mode failed", code)
+        self._lib[].check("panner set_mode failed", code)
 
     def mode(self) raises MaError -> Int:
         var rc = raw.panner_get_mode(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("panner mode failed", rc.result)
+        self._lib[].check("panner mode failed", rc.result)
         return Int(rc.value)
 
     def set_pan(mut self, pan: Float32) raises MaError:
         var code = raw.panner_set_pan(self._lib[], self._ptr, pan)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("panner set_pan failed", code)
+        self._lib[].check("panner set_pan failed", code)
 
     def pan(self) raises MaError -> Float32:
         var rc = raw.panner_get_pan(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("panner pan failed", rc.result)
+        self._lib[].check("panner pan failed", rc.result)
         return rc.value
 
     def __deinit__(deinit self):
@@ -315,8 +297,7 @@ struct Fader(Movable):
         var code = raw.fader_process(
             self._lib[], self._ptr, buf, input, _frames_of(input, self._channels)
         )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("fader process failed", code)
+        self._lib[].check("fader process failed", code)
         return buf^
 
     def set_fade(
@@ -345,25 +326,21 @@ struct Fader(Movable):
                 length_in_frames,
                 start_offset_in_frames,
             )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("fader set_fade failed", code)
+        self._lib[].check("fader set_fade failed", code)
 
     def current_volume(self) raises MaError -> Float32:
         var rc = raw.fader_get_current_volume(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("fader current_volume failed", rc.result)
+        self._lib[].check("fader current_volume failed", rc.result)
         return rc.value
 
     def channels(self) raises MaError -> UInt32:
         var rc = raw.fader_get_data_format(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("fader data_format failed", rc.result)
+        self._lib[].check("fader data_format failed", rc.result)
         return rc.channels
 
     def sample_rate(self) raises MaError -> UInt32:
         var rc = raw.fader_get_data_format(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("fader data_format failed", rc.result)
+        self._lib[].check("fader data_format failed", rc.result)
         return rc.sample_rate
 
     def __deinit__(deinit self):

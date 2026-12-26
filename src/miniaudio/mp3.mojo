@@ -118,8 +118,7 @@ struct Mp3Decoder(Movable):
 
     def data_format(self) raises MaError -> DataFormat:
         var f = raw.mp3_get_data_format(self._lib[], self._ptr)
-        if f.result != MA_SUCCESS:
-            raise self._lib[].error("mp3 data format query failed", f.result)
+        self._lib[].check("mp3 data format query failed", f.result)
         return DataFormat(SampleFormat.from_code(f.format), f.channels, f.sample_rate)
 
     def format(self) raises MaError -> SampleFormat:
@@ -135,26 +134,22 @@ struct Mp3Decoder(Movable):
         """The miniaudio channel map (one ma_channel code per channel)."""
         var n = self.data_format().channels
         var m = raw.mp3_get_channel_map(self._lib[], self._ptr, n)
-        if m.result != MA_SUCCESS:
-            raise self._lib[].error("mp3 channel map query failed", m.result)
+        self._lib[].check("mp3 channel map query failed", m.result)
         return m.value.copy()
 
     def length_in_frames(self) raises MaError -> UInt64:
         var c = raw.mp3_get_length_in_pcm_frames(self._lib[], self._ptr)
-        if c.result != MA_SUCCESS:
-            raise self._lib[].error("mp3 length query failed", c.result)
+        self._lib[].check("mp3 length query failed", c.result)
         return c.value
 
     def cursor(self) raises MaError -> UInt64:
         var c = raw.mp3_get_cursor_in_pcm_frames(self._lib[], self._ptr)
-        if c.result != MA_SUCCESS:
-            raise self._lib[].error("mp3 cursor query failed", c.result)
+        self._lib[].check("mp3 cursor query failed", c.result)
         return c.value
 
     def seek(mut self, frame_index: UInt64) raises MaError:
         var code = raw.mp3_seek_to_pcm_frame(self._lib[], self._ptr, frame_index)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("mp3 seek failed", code)
+        self._lib[].check("mp3 seek failed", code)
 
     def read(mut self, mut out: List[Float32], frame_count: UInt64) raises MaError -> UInt64:
         """Reads up to frame_count f32 frames into `out`, sizing it to the result.
@@ -192,8 +187,7 @@ struct Mp3Decoder(Movable):
     def uninit(mut self) raises MaError:
         """Release the decoder early; the handle stays valid but unusable."""
         var code = raw.mp3_uninit(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("mp3 uninit failed", code)
+        self._lib[].check("mp3 uninit failed", code)
 
     def __deinit__(deinit self):
         raw.mp3_free(self._lib[], self._ptr)

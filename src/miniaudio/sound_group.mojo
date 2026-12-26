@@ -76,13 +76,11 @@ struct SoundGroup(Movable):
 
     def start(mut self) raises MaError:
         var code = raw.sound_group_start(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("sound group start failed", code)
+        self._lib[].check("sound group start failed", code)
 
     def stop(mut self) raises MaError:
         var code = raw.sound_group_stop(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("sound group stop failed", code)
+        self._lib[].check("sound group stop failed", code)
 
     def set_volume(mut self, volume: Float32) raises MaError:
         if raw.sound_group_set_volume(self._lib[], self._ptr, volume) != MA_SUCCESS:
@@ -320,8 +318,7 @@ struct SoundGroupConfig(Movable):
     def set_flags(mut self, flags: UInt32) raises MaError:
         """`SOUND_FLAG_*` values OR-ed together."""
         var code = raw.sound_group_config_set_flags(self._lib[], self._ptr, flags)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("sound group config set_flags failed", code)
+        self._lib[].check("sound group config set_flags failed", code)
 
     def set_parent(
         mut self, parent: ArcPointer[SoundGroup], *, input_bus: UInt32 = 0
@@ -330,16 +327,14 @@ struct SoundGroupConfig(Movable):
         var code = raw.sound_group_config_set_parent(
             self._lib[], self._ptr, parent[]._ptr, input_bus
         )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("sound group config set_parent failed", code)
+        self._lib[].check("sound group config set_parent failed", code)
         self._parent = parent.copy()
 
     def clear_parent(mut self) raises MaError:
         var code = raw.sound_group_config_set_parent(
             self._lib[], self._ptr, NULL, UInt32(0)
         )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("sound group config clear_parent failed", code)
+        self._lib[].check("sound group config clear_parent failed", code)
         self._parent = None
 
     def set_channels(
@@ -349,16 +344,14 @@ struct SoundGroupConfig(Movable):
         var code = raw.sound_group_config_set_channels(
             self._lib[], self._ptr, channels_in, channels_out
         )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("sound group config set_channels failed", code)
+        self._lib[].check("sound group config set_channels failed", code)
 
     def set_volume_smooth_time(mut self, frames: UInt32) raises MaError:
         """Frames over which volume changes are smoothed (0 for none)."""
         var code = raw.sound_group_config_set_volume_smooth_time(
             self._lib[], self._ptr, frames
         )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("sound group config set_volume_smooth_time failed", code)
+        self._lib[].check("sound group config set_volume_smooth_time failed", code)
 
     def __deinit__(deinit self):
         raw.sound_group_config_free(self._lib[], self._ptr)

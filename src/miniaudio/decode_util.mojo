@@ -19,7 +19,7 @@ from miniaudio._cptr import COpaquePtr, NULL
 from std.memory import ArcPointer
 
 from miniaudio._lib import MaLib
-from miniaudio.result import MaResult, MaError, MA_SUCCESS
+from miniaudio.result import MaResult, MaError
 from miniaudio.decoder import SampleFormat, SAMPLE_FORMAT_F32, SAMPLE_FORMAT_S16
 from miniaudio.context import Vfs
 import miniaudio._ffi.decode_util_raw as raw
@@ -41,8 +41,7 @@ def decoding_backend_config(
     var c = raw.decoding_backend_config_init(
         lib[], preferred_format.code(), seek_point_count
     )
-    if c.result != MA_SUCCESS:
-        raise lib[].error("decoding backend config init failed", c.result)
+    lib[].check("decoding backend config init failed", c.result)
     return DecodingBackendConfig(SampleFormat.from_code(c.preferred_format), c.seek_point_count)
 
 
@@ -107,8 +106,7 @@ struct DecodedAudio(Movable):
 def _wrap(
     lib: ArcPointer[MaLib], d: raw.MaDecoded, what: String
 ) raises MaError -> DecodedAudio:
-    if d.result != MA_SUCCESS:
-        raise lib[].error(what, d.result)
+    lib[].check(what, d.result)
     return DecodedAudio(
         lib.copy(), d.frames, d.frame_count, SampleFormat.from_code(d.format), d.channels, d.sample_rate
     )

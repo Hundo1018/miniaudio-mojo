@@ -120,48 +120,41 @@ struct NodeGraph(Movable):
         buf.resize(samples, Float32(0))
 
         var rc = raw.node_graph_read(self._lib[], self._ptr, buf, frame_count)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("node graph read failed", rc.result)
+        self._lib[].check("node graph read failed", rc.result)
         buf.resize(Int(rc.value) * Int(self._channels), Float32(0))
         return buf^
 
     def channels(self) raises MaError -> UInt32:
         var rc = raw.node_graph_get_channels(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("node graph channels failed", rc.result)
+        self._lib[].check("node graph channels failed", rc.result)
         return rc.value
 
     def time(self) raises MaError -> UInt64:
         """The graph's global time, in frames."""
         var rc = raw.node_graph_get_time(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("node graph time failed", rc.result)
+        self._lib[].check("node graph time failed", rc.result)
         return rc.value
 
     def set_time(mut self, global_time: UInt64) raises MaError:
         var code = raw.node_graph_set_time(self._lib[], self._ptr, global_time)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("node graph set_time failed", code)
+        self._lib[].check("node graph set_time failed", code)
 
     def processing_size(self) raises MaError -> UInt32:
         """Frames the graph processes per internal pass."""
         var rc = raw.node_graph_get_processing_size(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("node graph processing size failed", rc.result)
+        self._lib[].check("node graph processing size failed", rc.result)
         return rc.value
 
     def endpoint_input_bus_count(self) raises MaError -> UInt32:
         """How many input buses the endpoint offers for nodes to attach to."""
         var rc = raw.node_graph_endpoint_input_bus_count(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("node graph endpoint failed", rc.result)
+        self._lib[].check("node graph endpoint failed", rc.result)
         return rc.value
 
     def uninit(mut self) raises MaError:
         """Release the graph early; the handle stays valid but empty."""
         var code = raw.node_graph_uninit(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("node graph uninit failed", code)
+        self._lib[].check("node graph uninit failed", code)
 
     def __deinit__(deinit self):
         raw.node_graph_free(self._lib[], self._ptr)
@@ -197,8 +190,7 @@ struct OffsetNode(Movable):
         """Working-heap size for a node in this graph, without building one."""
         var lib = graph[]._lib.copy()
         var rc = raw.node_get_heap_size(lib[], graph[]._ptr, channels)
-        if rc.result != MA_SUCCESS:
-            raise lib[].error("node heap size failed", rc.result)
+        lib[].check("node heap size failed", rc.result)
         return rc.value
 
     @staticmethod
@@ -296,8 +288,7 @@ struct OffsetNode(Movable):
         var code = raw.node_attach_output_bus(
             self._lib[], self._ptr, output_bus, other, other_input_bus
         )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("node attach failed", code)
+        self._lib[].check("node attach failed", code)
 
     def attach_to_endpoint(
         mut self, *, output_bus: UInt32 = 0, endpoint_input_bus: UInt32 = 0
@@ -306,66 +297,55 @@ struct OffsetNode(Movable):
         var code = raw.node_attach_to_endpoint(
             self._lib[], self._ptr, output_bus, self._graph[]._ptr, endpoint_input_bus
         )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("node attach to endpoint failed", code)
+        self._lib[].check("node attach to endpoint failed", code)
 
     def detach(mut self, *, output_bus: UInt32 = 0) raises MaError:
         var code = raw.node_detach_output_bus(self._lib[], self._ptr, output_bus)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("node detach failed", code)
+        self._lib[].check("node detach failed", code)
 
     def detach_all(mut self) raises MaError:
         var code = raw.node_detach_all_output_buses(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("node detach all failed", code)
+        self._lib[].check("node detach all failed", code)
 
     def set_volume(mut self, volume: Float32, *, output_bus: UInt32 = 0) raises MaError:
         var code = raw.node_set_output_bus_volume(
             self._lib[], self._ptr, output_bus, volume
         )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("node set volume failed", code)
+        self._lib[].check("node set volume failed", code)
 
     def volume(self, *, output_bus: UInt32 = 0) raises MaError -> Float32:
         var rc = raw.node_get_output_bus_volume(self._lib[], self._ptr, output_bus)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("node volume failed", rc.result)
+        self._lib[].check("node volume failed", rc.result)
         return rc.value
 
     def input_bus_count(self) raises MaError -> UInt32:
         var rc = raw.node_get_input_bus_count(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("node input bus count failed", rc.result)
+        self._lib[].check("node input bus count failed", rc.result)
         return rc.value
 
     def output_bus_count(self) raises MaError -> UInt32:
         var rc = raw.node_get_output_bus_count(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("node output bus count failed", rc.result)
+        self._lib[].check("node output bus count failed", rc.result)
         return rc.value
 
     def input_channels(self, *, bus: UInt32 = 0) raises MaError -> UInt32:
         var rc = raw.node_get_input_channels(self._lib[], self._ptr, bus)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("node input channels failed", rc.result)
+        self._lib[].check("node input channels failed", rc.result)
         return rc.value
 
     def output_channels(self, *, bus: UInt32 = 0) raises MaError -> UInt32:
         var rc = raw.node_get_output_channels(self._lib[], self._ptr, bus)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("node output channels failed", rc.result)
+        self._lib[].check("node output channels failed", rc.result)
         return rc.value
 
     def set_state(mut self, state: Int) raises MaError:
         """NODE_STATE_STARTED or NODE_STATE_STOPPED."""
         var code = raw.node_set_state(self._lib[], self._ptr, state)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("node set state failed", code)
+        self._lib[].check("node set state failed", code)
 
     def state(self) raises MaError -> Int:
         var rc = raw.node_get_state(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("node state failed", rc.result)
+        self._lib[].check("node state failed", rc.result)
         return rc.value
 
     def set_state_time(mut self, state: Int, global_time: UInt64) raises MaError:
@@ -373,20 +353,17 @@ struct OffsetNode(Movable):
         var code = raw.node_set_state_time(
             self._lib[], self._ptr, state, global_time
         )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("node set state time failed", code)
+        self._lib[].check("node set state time failed", code)
 
     def state_time(self, state: Int) raises MaError -> UInt64:
         var rc = raw.node_get_state_time(self._lib[], self._ptr, state)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("node state time failed", rc.result)
+        self._lib[].check("node state time failed", rc.result)
         return rc.value
 
     def state_at(self, global_time: UInt64) raises MaError -> Int:
         """What the node's state will be at a given global time."""
         var rc = raw.node_get_state_by_time(self._lib[], self._ptr, global_time)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("node state at failed", rc.result)
+        self._lib[].check("node state at failed", rc.result)
         return rc.value
 
     def state_in_range(self, begin: UInt64, end: UInt64) raises MaError -> Int:
@@ -394,34 +371,29 @@ struct OffsetNode(Movable):
         var rc = raw.node_get_state_by_time_range(
             self._lib[], self._ptr, begin, end
         )
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("node state in range failed", rc.result)
+        self._lib[].check("node state in range failed", rc.result)
         return rc.value
 
     def time(self) raises MaError -> UInt64:
         """The node's local time, in frames."""
         var rc = raw.node_get_time(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("node time failed", rc.result)
+        self._lib[].check("node time failed", rc.result)
         return rc.value
 
     def set_time(mut self, local_time: UInt64) raises MaError:
         var code = raw.node_set_time(self._lib[], self._ptr, local_time)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("node set time failed", code)
+        self._lib[].check("node set time failed", code)
 
     def belongs_to(self, graph: ArcPointer[NodeGraph]) raises MaError -> Bool:
         """Whether this node lives in that graph."""
         var rc = raw.node_belongs_to_graph(self._lib[], self._ptr, graph[]._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("node graph identity failed", rc.result)
+        self._lib[].check("node graph identity failed", rc.result)
         return rc.value
 
     def uninit(mut self) raises MaError:
         """Detach and release the node early; the handle stays valid but empty."""
         var code = raw.node_uninit(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("node uninit failed", code)
+        self._lib[].check("node uninit failed", code)
 
     def __deinit__(deinit self):
         raw.node_free(self._lib[], self._ptr)
@@ -496,8 +468,7 @@ struct UserNode[P: NodeProcessor](Movable):
         var code = raw.node_attach_output_bus(
             self._lib[], self._ptr, output_bus, other, other_input_bus
         )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("node attach failed", code)
+        self._lib[].check("node attach failed", code)
 
     def attach_to(mut self, other: OffsetNode, *, output_bus: UInt32 = 0, other_input_bus: UInt32 = 0) raises MaError:
         self._attach(other._ptr, output_bus, other_input_bus)
@@ -523,54 +494,45 @@ struct UserNode[P: NodeProcessor](Movable):
         var code = raw.node_attach_to_endpoint(
             self._lib[], self._ptr, output_bus, self._graph[]._ptr, endpoint_input_bus
         )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("node attach to endpoint failed", code)
+        self._lib[].check("node attach to endpoint failed", code)
 
     def detach(mut self, *, output_bus: UInt32 = 0) raises MaError:
         var code = raw.node_detach_output_bus(self._lib[], self._ptr, output_bus)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("node detach failed", code)
+        self._lib[].check("node detach failed", code)
 
     def set_volume(mut self, volume: Float32, *, output_bus: UInt32 = 0) raises MaError:
         var code = raw.node_set_output_bus_volume(self._lib[], self._ptr, output_bus, volume)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("node set volume failed", code)
+        self._lib[].check("node set volume failed", code)
 
     def volume(self, *, output_bus: UInt32 = 0) raises MaError -> Float32:
         var rc = raw.node_get_output_bus_volume(self._lib[], self._ptr, output_bus)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("node volume failed", rc.result)
+        self._lib[].check("node volume failed", rc.result)
         return rc.value
 
     def input_bus_count(self) raises MaError -> UInt32:
         var rc = raw.node_get_input_bus_count(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("node input bus count failed", rc.result)
+        self._lib[].check("node input bus count failed", rc.result)
         return rc.value
 
     def output_channels(self, *, bus: UInt32 = 0) raises MaError -> UInt32:
         var rc = raw.node_get_output_channels(self._lib[], self._ptr, bus)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("node output channels failed", rc.result)
+        self._lib[].check("node output channels failed", rc.result)
         return rc.value
 
     def set_state(mut self, state: Int) raises MaError:
         """NODE_STATE_STARTED or NODE_STATE_STOPPED."""
         var code = raw.node_set_state(self._lib[], self._ptr, state)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("node set state failed", code)
+        self._lib[].check("node set state failed", code)
 
     def state(self) raises MaError -> Int:
         var rc = raw.node_get_state(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("node state failed", rc.result)
+        self._lib[].check("node state failed", rc.result)
         return rc.value
 
     def uninit(mut self) raises MaError:
         """Detach and release the node early, destroying the processor."""
         var code = raw.node_uninit(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("node uninit failed", code)
+        self._lib[].check("node uninit failed", code)
 
     def __deinit__(deinit self):
         raw.node_free(self._lib[], self._ptr)
@@ -619,8 +581,7 @@ struct DelayNode(Movable):
         var code = raw.delay_node_attach_to_endpoint(
             self._lib[], self._ptr, self._graph[]._ptr
         )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("delay node attach failed", code)
+        self._lib[].check("delay node attach failed", code)
 
     def set_wet(mut self, value: Float32) raises MaError:
         """Output gain of the whole node — *not* a wet/dry blend.
@@ -631,13 +592,11 @@ struct DelayNode(Movable):
         scaled by `dry * wet`.
         """
         var code = raw.delay_node_set_wet(self._lib[], self._ptr, value)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("delay node set wet failed", code)
+        self._lib[].check("delay node set wet failed", code)
 
     def wet(self) raises MaError -> Float32:
         var rc = raw.delay_node_get_wet(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("delay node wet failed", rc.result)
+        self._lib[].check("delay node wet failed", rc.result)
         return rc.value
 
     def set_dry(mut self, value: Float32) raises MaError:
@@ -646,32 +605,27 @@ struct DelayNode(Movable):
         See `set_wet` — despite the name this is not an un-delayed path.
         """
         var code = raw.delay_node_set_dry(self._lib[], self._ptr, value)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("delay node set dry failed", code)
+        self._lib[].check("delay node set dry failed", code)
 
     def dry(self) raises MaError -> Float32:
         var rc = raw.delay_node_get_dry(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("delay node dry failed", rc.result)
+        self._lib[].check("delay node dry failed", rc.result)
         return rc.value
 
     def set_decay(mut self, value: Float32) raises MaError:
         """Feedback: how much each echo carries into the next."""
         var code = raw.delay_node_set_decay(self._lib[], self._ptr, value)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("delay node set decay failed", code)
+        self._lib[].check("delay node set decay failed", code)
 
     def decay(self) raises MaError -> Float32:
         var rc = raw.delay_node_get_decay(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("delay node decay failed", rc.result)
+        self._lib[].check("delay node decay failed", rc.result)
         return rc.value
 
     def uninit(mut self) raises MaError:
         """Detach and release the node early; the handle stays valid but empty."""
         var code = raw.delay_node_uninit(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("delay node uninit failed", code)
+        self._lib[].check("delay node uninit failed", code)
 
     def __deinit__(deinit self):
         raw.delay_node_free(self._lib[], self._ptr)
@@ -713,14 +667,12 @@ struct SplitterNode(Movable):
         var code = raw.splitter_node_attach_to_endpoint(
             self._lib[], self._ptr, output_bus, self._graph[]._ptr
         )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("splitter node attach failed", code)
+        self._lib[].check("splitter node attach failed", code)
 
     def uninit(mut self) raises MaError:
         """Detach and release the node early; the handle stays valid but empty."""
         var code = raw.splitter_node_uninit(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("splitter node uninit failed", code)
+        self._lib[].check("splitter node uninit failed", code)
 
     def __deinit__(deinit self):
         raw.splitter_node_free(self._lib[], self._ptr)
@@ -770,72 +722,61 @@ struct EndpointNode(Movable):
     def is_endpoint_of(self, graph: ArcPointer[NodeGraph]) raises MaError -> Bool:
         """Whether this is that graph's endpoint (identity, not just membership)."""
         var rc = raw.node_is_graph_endpoint(self._lib[], self._ptr, graph[]._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("endpoint identity failed", rc.result)
+        self._lib[].check("endpoint identity failed", rc.result)
         return rc.value
 
     def belongs_to(self, graph: ArcPointer[NodeGraph]) raises MaError -> Bool:
         """Whether this node lives in that graph."""
         var rc = raw.node_belongs_to_graph(self._lib[], self._ptr, graph[]._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("node graph identity failed", rc.result)
+        self._lib[].check("node graph identity failed", rc.result)
         return rc.value
 
     def set_volume(mut self, volume: Float32, *, output_bus: UInt32 = 0) raises MaError:
         var code = raw.node_set_output_bus_volume(
             self._lib[], self._ptr, output_bus, volume
         )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("endpoint set volume failed", code)
+        self._lib[].check("endpoint set volume failed", code)
 
     def volume(self, *, output_bus: UInt32 = 0) raises MaError -> Float32:
         var rc = raw.node_get_output_bus_volume(self._lib[], self._ptr, output_bus)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("endpoint volume failed", rc.result)
+        self._lib[].check("endpoint volume failed", rc.result)
         return rc.value
 
     def input_bus_count(self) raises MaError -> UInt32:
         var rc = raw.node_get_input_bus_count(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("endpoint input bus count failed", rc.result)
+        self._lib[].check("endpoint input bus count failed", rc.result)
         return rc.value
 
     def output_bus_count(self) raises MaError -> UInt32:
         var rc = raw.node_get_output_bus_count(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("endpoint output bus count failed", rc.result)
+        self._lib[].check("endpoint output bus count failed", rc.result)
         return rc.value
 
     def input_channels(self, *, bus: UInt32 = 0) raises MaError -> UInt32:
         var rc = raw.node_get_input_channels(self._lib[], self._ptr, bus)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("endpoint input channels failed", rc.result)
+        self._lib[].check("endpoint input channels failed", rc.result)
         return rc.value
 
     def output_channels(self, *, bus: UInt32 = 0) raises MaError -> UInt32:
         var rc = raw.node_get_output_channels(self._lib[], self._ptr, bus)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("endpoint output channels failed", rc.result)
+        self._lib[].check("endpoint output channels failed", rc.result)
         return rc.value
 
     def state(self) raises MaError -> Int:
         var rc = raw.node_get_state(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("endpoint state failed", rc.result)
+        self._lib[].check("endpoint state failed", rc.result)
         return rc.value
 
     def time(self) raises MaError -> UInt64:
         """The endpoint's local time, in frames."""
         var rc = raw.node_get_time(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("endpoint time failed", rc.result)
+        self._lib[].check("endpoint time failed", rc.result)
         return rc.value
 
     def uninit(mut self) raises MaError:
         """Hand the view back early; the endpoint itself is untouched."""
         var code = raw.node_uninit(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("endpoint view uninit failed", code)
+        self._lib[].check("endpoint view uninit failed", code)
 
     def __deinit__(deinit self):
         raw.node_free(self._lib[], self._ptr)
@@ -889,8 +830,7 @@ struct EngineNode(Movable):
         var rc = raw.engine_node_get_heap_size(
             lib[], engine[]._ptr, flags, channels_in, channels_out, volume_smooth_time
         )
-        if rc.result != MA_SUCCESS:
-            raise lib[].error("engine node heap size failed", rc.result)
+        lib[].check("engine node heap size failed", rc.result)
         return rc.value
 
     @staticmethod
@@ -939,8 +879,7 @@ struct EngineNode(Movable):
         var code = raw.node_attach_to_endpoint(
             self._lib[], self._ptr, output_bus, self._graph[]._ptr, endpoint_input_bus
         )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("engine node attach to endpoint failed", code)
+        self._lib[].check("engine node attach to endpoint failed", code)
 
     def attach_to(
         mut self,
@@ -953,8 +892,7 @@ struct EngineNode(Movable):
         var code = raw.node_attach_output_bus(
             self._lib[], self._ptr, output_bus, other._ptr, other_input_bus
         )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("engine node attach failed", code)
+        self._lib[].check("engine node attach failed", code)
 
     def attach_to(
         mut self,
@@ -967,80 +905,67 @@ struct EngineNode(Movable):
         var code = raw.node_attach_output_bus(
             self._lib[], self._ptr, output_bus, other._ptr, other_input_bus
         )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("engine node attach failed", code)
+        self._lib[].check("engine node attach failed", code)
 
     def detach(mut self, *, output_bus: UInt32 = 0) raises MaError:
         var code = raw.node_detach_output_bus(self._lib[], self._ptr, output_bus)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("engine node detach failed", code)
+        self._lib[].check("engine node detach failed", code)
 
     def detach_all(mut self) raises MaError:
         var code = raw.node_detach_all_output_buses(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("engine node detach all failed", code)
+        self._lib[].check("engine node detach all failed", code)
 
     def set_volume(mut self, volume: Float32, *, output_bus: UInt32 = 0) raises MaError:
         var code = raw.node_set_output_bus_volume(
             self._lib[], self._ptr, output_bus, volume
         )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("engine node set volume failed", code)
+        self._lib[].check("engine node set volume failed", code)
 
     def volume(self, *, output_bus: UInt32 = 0) raises MaError -> Float32:
         var rc = raw.node_get_output_bus_volume(self._lib[], self._ptr, output_bus)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("engine node volume failed", rc.result)
+        self._lib[].check("engine node volume failed", rc.result)
         return rc.value
 
     def input_bus_count(self) raises MaError -> UInt32:
         var rc = raw.node_get_input_bus_count(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("engine node input bus count failed", rc.result)
+        self._lib[].check("engine node input bus count failed", rc.result)
         return rc.value
 
     def output_bus_count(self) raises MaError -> UInt32:
         var rc = raw.node_get_output_bus_count(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("engine node output bus count failed", rc.result)
+        self._lib[].check("engine node output bus count failed", rc.result)
         return rc.value
 
     def input_channels(self, *, bus: UInt32 = 0) raises MaError -> UInt32:
         var rc = raw.node_get_input_channels(self._lib[], self._ptr, bus)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("engine node input channels failed", rc.result)
+        self._lib[].check("engine node input channels failed", rc.result)
         return rc.value
 
     def output_channels(self, *, bus: UInt32 = 0) raises MaError -> UInt32:
         var rc = raw.node_get_output_channels(self._lib[], self._ptr, bus)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("engine node output channels failed", rc.result)
+        self._lib[].check("engine node output channels failed", rc.result)
         return rc.value
 
     def set_state(mut self, state: Int) raises MaError:
         """NODE_STATE_STARTED or NODE_STATE_STOPPED."""
         var code = raw.node_set_state(self._lib[], self._ptr, state)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("engine node set state failed", code)
+        self._lib[].check("engine node set state failed", code)
 
     def state(self) raises MaError -> Int:
         var rc = raw.node_get_state(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("engine node state failed", rc.result)
+        self._lib[].check("engine node state failed", rc.result)
         return rc.value
 
     def belongs_to(self, graph: ArcPointer[NodeGraph]) raises MaError -> Bool:
         """Whether this node lives in that graph."""
         var rc = raw.node_belongs_to_graph(self._lib[], self._ptr, graph[]._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("node graph identity failed", rc.result)
+        self._lib[].check("node graph identity failed", rc.result)
         return rc.value
 
     def uninit(mut self) raises MaError:
         """Detach and release the node early; the handle stays valid but empty."""
         var code = raw.engine_node_uninit(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("engine node uninit failed", code)
+        self._lib[].check("engine node uninit failed", code)
 
     def __deinit__(deinit self):
         raw.engine_node_free(self._lib[], self._ptr)

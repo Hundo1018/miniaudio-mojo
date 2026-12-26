@@ -49,8 +49,7 @@ struct Noise(Movable):
         brownian noise scale with the channel count.
         """
         var rc = raw.noise_get_heap_size(lib[], format, channels, noise_type)
-        if rc.result != MA_SUCCESS:
-            raise lib[].error("noise heap_size failed", rc.result)
+        lib[].check("noise heap_size failed", rc.result)
         return rc.value
 
     @staticmethod
@@ -94,8 +93,7 @@ struct Noise(Movable):
         var buf = List[Float32](capacity=n)
         buf.resize(n, Float32(0))
         var rc = raw.noise_read_pcm_frames(self._lib[], self._ptr, buf, frame_count)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("noise read_frames failed", rc.result)
+        self._lib[].check("noise read_frames failed", rc.result)
         return buf^
 
     def set_amplitude(mut self, amplitude: Float64) raises MaError:

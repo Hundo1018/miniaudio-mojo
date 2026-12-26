@@ -12,7 +12,8 @@ bytes; `f32_to_bytes` and friends convert at the edges.
 
 Every function sizes its output from its input, so a call can never write past
 a list: a list whose length is not a whole number of samples or frames for the
-format and channel count is rejected rather than silently truncated.
+format and channel count is rejected rather than silently truncated. The output
+is not zeroed first, since miniaudio writes every sample it was asked for.
 
 Deinterleaving and interleaving move between one interleaved buffer and a flat
 buffer holding one plane per channel, laid out end to end. miniaudio wants an
@@ -34,10 +35,12 @@ Upstream behaviour worth knowing, pinned by tests/test_pcm_convert_api.mojo:
 """
 
 from std.memory import ArcPointer
+from std.memory.memory import unsafe_memcpy
+from std.sys import size_of
 
 from miniaudio._lib import MaLib
 from miniaudio.decoder import SampleFormat
-from miniaudio.result import MaResult, MaError, MA_SUCCESS
+from miniaudio.result import MaResult, MaError
 import miniaudio._ffi.pcm_convert_raw as raw
 
 
@@ -80,12 +83,6 @@ def clip_source_bytes_per_sample(format: SampleFormat) raises MaError -> Int:
             raise MaError(MaResult.INVALID_ARGS, "unknown sample format " + String(format.code()))
 
 
-def _zeroed(count: Int) -> List[UInt8]:
-    var out = List[UInt8](capacity=count)
-    out.resize(count, UInt8(0))
-    return out^
-
-
 def _require_channels(channels: UInt32) raises MaError:
     if channels == 0:
         raise MaError(MaResult.INVALID_ARGS, "channels must be at least 1")
@@ -102,73 +99,61 @@ def _whole(length: Int, unit: Int, what: String) raises MaError -> Int:
     return length // unit
 
 
+def _to_bytes[T: DType](values: List[Scalar[T]]) -> List[UInt8]:
+    """The native-endian bytes of each value."""
+    var out = List[UInt8](unsafe_uninit_length=len(values) * size_of[T]())
+    unsafe_memcpy(
+        dest=out.unsafe_ptr(),
+        src=values.unsafe_ptr().unsafe_bitcast[UInt8](),
+        count=len(out),
+    )
+    return out^
+
+
+def _from_bytes[T: DType](data: List[UInt8], what: StaticString) raises MaError -> List[Scalar[T]]:
+    """The inverse of `_to_bytes`. `data` need not be aligned for `T`."""
+    var out = List[Scalar[T]](unsafe_uninit_length=_whole(len(data), size_of[T](), String(what)))
+    unsafe_memcpy(
+        dest=out.unsafe_ptr().unsafe_bitcast[UInt8](),
+        src=data.unsafe_ptr(),
+        count=len(data),
+    )
+    return out^
+
+
 def f32_to_bytes(values: List[Float32]) -> List[UInt8]:
     """The native-endian bytes of each value, four per sample."""
-    var out = _zeroed(len(values) * 4)
-    var dst = out.unsafe_ptr().unsafe_bitcast[Float32]()
-    for i in range(len(values)):
-        dst.unsafe_offset(i)[] = values[i]
-    return out^
+    return _to_bytes(values)
 
 
 def bytes_to_f32(data: List[UInt8]) raises MaError -> List[Float32]:
     """The inverse of `f32_to_bytes`."""
-    var n = _whole(len(data), 4, "bytes_to_f32")
-    var out = List[Float32](capacity=n)
-    out.resize(n, Float32(0))
-    var src = data.unsafe_ptr().unsafe_bitcast[Float32]()
-    for i in range(n):
-        out[i] = src.unsafe_offset(i)[]
-    return out^
+    return _from_bytes[DType.float32](data, "bytes_to_f32")
 
 
 def s16_to_bytes(values: List[Int16]) -> List[UInt8]:
     """The native-endian bytes of each value, two per sample."""
-    var out = _zeroed(len(values) * 2)
-    var dst = out.unsafe_ptr().unsafe_bitcast[Int16]()
-    for i in range(len(values)):
-        dst.unsafe_offset(i)[] = values[i]
-    return out^
+    return _to_bytes(values)
 
 
 def bytes_to_s16(data: List[UInt8]) raises MaError -> List[Int16]:
     """The inverse of `s16_to_bytes`."""
-    var n = _whole(len(data), 2, "bytes_to_s16")
-    var out = List[Int16](capacity=n)
-    out.resize(n, Int16(0))
-    var src = data.unsafe_ptr().unsafe_bitcast[Int16]()
-    for i in range(n):
-        out[i] = src.unsafe_offset(i)[]
-    return out^
+    return _from_bytes[DType.int16](data, "bytes_to_s16")
 
 
 def s32_to_bytes(values: List[Int32]) -> List[UInt8]:
     """The native-endian bytes of each value, four per sample."""
-    var out = _zeroed(len(values) * 4)
-    var dst = out.unsafe_ptr().unsafe_bitcast[Int32]()
-    for i in range(len(values)):
-        dst.unsafe_offset(i)[] = values[i]
-    return out^
+    return _to_bytes(values)
 
 
 def bytes_to_s32(data: List[UInt8]) raises MaError -> List[Int32]:
     """The inverse of `s32_to_bytes`."""
-    var n = _whole(len(data), 4, "bytes_to_s32")
-    var out = List[Int32](capacity=n)
-    out.resize(n, Int32(0))
-    var src = data.unsafe_ptr().unsafe_bitcast[Int32]()
-    for i in range(n):
-        out[i] = src.unsafe_offset(i)[]
-    return out^
+    return _from_bytes[DType.int32](data, "bytes_to_s32")
 
 
 def s64_to_bytes(values: List[Int64]) -> List[UInt8]:
     """The native-endian bytes of each value, eight per sample."""
-    var out = _zeroed(len(values) * 8)
-    var dst = out.unsafe_ptr().unsafe_bitcast[Int64]()
-    for i in range(len(values)):
-        dst.unsafe_offset(i)[] = values[i]
-    return out^
+    return _to_bytes(values)
 
 
 # ---- the 25 format-pair converters ---------------------------------------------
@@ -182,11 +167,9 @@ def convert_u8_to_u8(
 ) raises MaError -> List[UInt8]:
     """Convert u8 samples to u8."""
     var sample_count = len(src)
-    var dst = List[UInt8](capacity=sample_count)
-    dst.resize(sample_count, UInt8(0))
+    var dst = List[UInt8](unsafe_uninit_length=sample_count)
     var code = raw.pcm_u8_to_u8(lib[], dst, src, UInt64(sample_count), dither_mode)
-    if code != MA_SUCCESS:
-        raise lib[].error("pcm_u8_to_u8 failed", code)
+    lib[].check("pcm_u8_to_u8 failed", code)
     return dst^
 
 
@@ -198,11 +181,9 @@ def convert_u8_to_s16(
 ) raises MaError -> List[Int16]:
     """Convert u8 samples to s16."""
     var sample_count = len(src)
-    var dst = List[Int16](capacity=sample_count)
-    dst.resize(sample_count, Int16(0))
+    var dst = List[Int16](unsafe_uninit_length=sample_count)
     var code = raw.pcm_u8_to_s16(lib[], dst, src, UInt64(sample_count), dither_mode)
-    if code != MA_SUCCESS:
-        raise lib[].error("pcm_u8_to_s16 failed", code)
+    lib[].check("pcm_u8_to_s16 failed", code)
     return dst^
 
 
@@ -214,11 +195,9 @@ def convert_u8_to_s24(
 ) raises MaError -> List[UInt8]:
     """Convert u8 samples to s24."""
     var sample_count = len(src)
-    var dst = List[UInt8](capacity=sample_count * 3)
-    dst.resize(sample_count * 3, UInt8(0))
+    var dst = List[UInt8](unsafe_uninit_length=sample_count * 3)
     var code = raw.pcm_u8_to_s24(lib[], dst, src, UInt64(sample_count), dither_mode)
-    if code != MA_SUCCESS:
-        raise lib[].error("pcm_u8_to_s24 failed", code)
+    lib[].check("pcm_u8_to_s24 failed", code)
     return dst^
 
 
@@ -230,11 +209,9 @@ def convert_u8_to_s32(
 ) raises MaError -> List[Int32]:
     """Convert u8 samples to s32."""
     var sample_count = len(src)
-    var dst = List[Int32](capacity=sample_count)
-    dst.resize(sample_count, Int32(0))
+    var dst = List[Int32](unsafe_uninit_length=sample_count)
     var code = raw.pcm_u8_to_s32(lib[], dst, src, UInt64(sample_count), dither_mode)
-    if code != MA_SUCCESS:
-        raise lib[].error("pcm_u8_to_s32 failed", code)
+    lib[].check("pcm_u8_to_s32 failed", code)
     return dst^
 
 
@@ -246,11 +223,9 @@ def convert_u8_to_f32(
 ) raises MaError -> List[Float32]:
     """Convert u8 samples to f32."""
     var sample_count = len(src)
-    var dst = List[Float32](capacity=sample_count)
-    dst.resize(sample_count, Float32(0))
+    var dst = List[Float32](unsafe_uninit_length=sample_count)
     var code = raw.pcm_u8_to_f32(lib[], dst, src, UInt64(sample_count), dither_mode)
-    if code != MA_SUCCESS:
-        raise lib[].error("pcm_u8_to_f32 failed", code)
+    lib[].check("pcm_u8_to_f32 failed", code)
     return dst^
 
 
@@ -262,11 +237,9 @@ def convert_s16_to_u8(
 ) raises MaError -> List[UInt8]:
     """Convert s16 samples to u8."""
     var sample_count = len(src)
-    var dst = List[UInt8](capacity=sample_count)
-    dst.resize(sample_count, UInt8(0))
+    var dst = List[UInt8](unsafe_uninit_length=sample_count)
     var code = raw.pcm_s16_to_u8(lib[], dst, src, UInt64(sample_count), dither_mode)
-    if code != MA_SUCCESS:
-        raise lib[].error("pcm_s16_to_u8 failed", code)
+    lib[].check("pcm_s16_to_u8 failed", code)
     return dst^
 
 
@@ -278,11 +251,9 @@ def convert_s16_to_s16(
 ) raises MaError -> List[Int16]:
     """Convert s16 samples to s16."""
     var sample_count = len(src)
-    var dst = List[Int16](capacity=sample_count)
-    dst.resize(sample_count, Int16(0))
+    var dst = List[Int16](unsafe_uninit_length=sample_count)
     var code = raw.pcm_s16_to_s16(lib[], dst, src, UInt64(sample_count), dither_mode)
-    if code != MA_SUCCESS:
-        raise lib[].error("pcm_s16_to_s16 failed", code)
+    lib[].check("pcm_s16_to_s16 failed", code)
     return dst^
 
 
@@ -294,11 +265,9 @@ def convert_s16_to_s24(
 ) raises MaError -> List[UInt8]:
     """Convert s16 samples to s24."""
     var sample_count = len(src)
-    var dst = List[UInt8](capacity=sample_count * 3)
-    dst.resize(sample_count * 3, UInt8(0))
+    var dst = List[UInt8](unsafe_uninit_length=sample_count * 3)
     var code = raw.pcm_s16_to_s24(lib[], dst, src, UInt64(sample_count), dither_mode)
-    if code != MA_SUCCESS:
-        raise lib[].error("pcm_s16_to_s24 failed", code)
+    lib[].check("pcm_s16_to_s24 failed", code)
     return dst^
 
 
@@ -310,11 +279,9 @@ def convert_s16_to_s32(
 ) raises MaError -> List[Int32]:
     """Convert s16 samples to s32."""
     var sample_count = len(src)
-    var dst = List[Int32](capacity=sample_count)
-    dst.resize(sample_count, Int32(0))
+    var dst = List[Int32](unsafe_uninit_length=sample_count)
     var code = raw.pcm_s16_to_s32(lib[], dst, src, UInt64(sample_count), dither_mode)
-    if code != MA_SUCCESS:
-        raise lib[].error("pcm_s16_to_s32 failed", code)
+    lib[].check("pcm_s16_to_s32 failed", code)
     return dst^
 
 
@@ -326,11 +293,9 @@ def convert_s16_to_f32(
 ) raises MaError -> List[Float32]:
     """Convert s16 samples to f32."""
     var sample_count = len(src)
-    var dst = List[Float32](capacity=sample_count)
-    dst.resize(sample_count, Float32(0))
+    var dst = List[Float32](unsafe_uninit_length=sample_count)
     var code = raw.pcm_s16_to_f32(lib[], dst, src, UInt64(sample_count), dither_mode)
-    if code != MA_SUCCESS:
-        raise lib[].error("pcm_s16_to_f32 failed", code)
+    lib[].check("pcm_s16_to_f32 failed", code)
     return dst^
 
 
@@ -342,11 +307,9 @@ def convert_s24_to_u8(
 ) raises MaError -> List[UInt8]:
     """Convert s24 samples to u8."""
     var sample_count = _whole(len(src), 3, "convert_s24_to_u8")
-    var dst = List[UInt8](capacity=sample_count)
-    dst.resize(sample_count, UInt8(0))
+    var dst = List[UInt8](unsafe_uninit_length=sample_count)
     var code = raw.pcm_s24_to_u8(lib[], dst, src, UInt64(sample_count), dither_mode)
-    if code != MA_SUCCESS:
-        raise lib[].error("pcm_s24_to_u8 failed", code)
+    lib[].check("pcm_s24_to_u8 failed", code)
     return dst^
 
 
@@ -358,11 +321,9 @@ def convert_s24_to_s16(
 ) raises MaError -> List[Int16]:
     """Convert s24 samples to s16."""
     var sample_count = _whole(len(src), 3, "convert_s24_to_s16")
-    var dst = List[Int16](capacity=sample_count)
-    dst.resize(sample_count, Int16(0))
+    var dst = List[Int16](unsafe_uninit_length=sample_count)
     var code = raw.pcm_s24_to_s16(lib[], dst, src, UInt64(sample_count), dither_mode)
-    if code != MA_SUCCESS:
-        raise lib[].error("pcm_s24_to_s16 failed", code)
+    lib[].check("pcm_s24_to_s16 failed", code)
     return dst^
 
 
@@ -374,11 +335,9 @@ def convert_s24_to_s24(
 ) raises MaError -> List[UInt8]:
     """Convert s24 samples to s24."""
     var sample_count = _whole(len(src), 3, "convert_s24_to_s24")
-    var dst = List[UInt8](capacity=sample_count * 3)
-    dst.resize(sample_count * 3, UInt8(0))
+    var dst = List[UInt8](unsafe_uninit_length=sample_count * 3)
     var code = raw.pcm_s24_to_s24(lib[], dst, src, UInt64(sample_count), dither_mode)
-    if code != MA_SUCCESS:
-        raise lib[].error("pcm_s24_to_s24 failed", code)
+    lib[].check("pcm_s24_to_s24 failed", code)
     return dst^
 
 
@@ -390,11 +349,9 @@ def convert_s24_to_s32(
 ) raises MaError -> List[Int32]:
     """Convert s24 samples to s32."""
     var sample_count = _whole(len(src), 3, "convert_s24_to_s32")
-    var dst = List[Int32](capacity=sample_count)
-    dst.resize(sample_count, Int32(0))
+    var dst = List[Int32](unsafe_uninit_length=sample_count)
     var code = raw.pcm_s24_to_s32(lib[], dst, src, UInt64(sample_count), dither_mode)
-    if code != MA_SUCCESS:
-        raise lib[].error("pcm_s24_to_s32 failed", code)
+    lib[].check("pcm_s24_to_s32 failed", code)
     return dst^
 
 
@@ -406,11 +363,9 @@ def convert_s24_to_f32(
 ) raises MaError -> List[Float32]:
     """Convert s24 samples to f32."""
     var sample_count = _whole(len(src), 3, "convert_s24_to_f32")
-    var dst = List[Float32](capacity=sample_count)
-    dst.resize(sample_count, Float32(0))
+    var dst = List[Float32](unsafe_uninit_length=sample_count)
     var code = raw.pcm_s24_to_f32(lib[], dst, src, UInt64(sample_count), dither_mode)
-    if code != MA_SUCCESS:
-        raise lib[].error("pcm_s24_to_f32 failed", code)
+    lib[].check("pcm_s24_to_f32 failed", code)
     return dst^
 
 
@@ -422,11 +377,9 @@ def convert_s32_to_u8(
 ) raises MaError -> List[UInt8]:
     """Convert s32 samples to u8."""
     var sample_count = len(src)
-    var dst = List[UInt8](capacity=sample_count)
-    dst.resize(sample_count, UInt8(0))
+    var dst = List[UInt8](unsafe_uninit_length=sample_count)
     var code = raw.pcm_s32_to_u8(lib[], dst, src, UInt64(sample_count), dither_mode)
-    if code != MA_SUCCESS:
-        raise lib[].error("pcm_s32_to_u8 failed", code)
+    lib[].check("pcm_s32_to_u8 failed", code)
     return dst^
 
 
@@ -438,11 +391,9 @@ def convert_s32_to_s16(
 ) raises MaError -> List[Int16]:
     """Convert s32 samples to s16."""
     var sample_count = len(src)
-    var dst = List[Int16](capacity=sample_count)
-    dst.resize(sample_count, Int16(0))
+    var dst = List[Int16](unsafe_uninit_length=sample_count)
     var code = raw.pcm_s32_to_s16(lib[], dst, src, UInt64(sample_count), dither_mode)
-    if code != MA_SUCCESS:
-        raise lib[].error("pcm_s32_to_s16 failed", code)
+    lib[].check("pcm_s32_to_s16 failed", code)
     return dst^
 
 
@@ -454,11 +405,9 @@ def convert_s32_to_s24(
 ) raises MaError -> List[UInt8]:
     """Convert s32 samples to s24."""
     var sample_count = len(src)
-    var dst = List[UInt8](capacity=sample_count * 3)
-    dst.resize(sample_count * 3, UInt8(0))
+    var dst = List[UInt8](unsafe_uninit_length=sample_count * 3)
     var code = raw.pcm_s32_to_s24(lib[], dst, src, UInt64(sample_count), dither_mode)
-    if code != MA_SUCCESS:
-        raise lib[].error("pcm_s32_to_s24 failed", code)
+    lib[].check("pcm_s32_to_s24 failed", code)
     return dst^
 
 
@@ -470,11 +419,9 @@ def convert_s32_to_s32(
 ) raises MaError -> List[Int32]:
     """Convert s32 samples to s32."""
     var sample_count = len(src)
-    var dst = List[Int32](capacity=sample_count)
-    dst.resize(sample_count, Int32(0))
+    var dst = List[Int32](unsafe_uninit_length=sample_count)
     var code = raw.pcm_s32_to_s32(lib[], dst, src, UInt64(sample_count), dither_mode)
-    if code != MA_SUCCESS:
-        raise lib[].error("pcm_s32_to_s32 failed", code)
+    lib[].check("pcm_s32_to_s32 failed", code)
     return dst^
 
 
@@ -486,11 +433,9 @@ def convert_s32_to_f32(
 ) raises MaError -> List[Float32]:
     """Convert s32 samples to f32."""
     var sample_count = len(src)
-    var dst = List[Float32](capacity=sample_count)
-    dst.resize(sample_count, Float32(0))
+    var dst = List[Float32](unsafe_uninit_length=sample_count)
     var code = raw.pcm_s32_to_f32(lib[], dst, src, UInt64(sample_count), dither_mode)
-    if code != MA_SUCCESS:
-        raise lib[].error("pcm_s32_to_f32 failed", code)
+    lib[].check("pcm_s32_to_f32 failed", code)
     return dst^
 
 
@@ -502,11 +447,9 @@ def convert_f32_to_u8(
 ) raises MaError -> List[UInt8]:
     """Convert f32 samples to u8."""
     var sample_count = len(src)
-    var dst = List[UInt8](capacity=sample_count)
-    dst.resize(sample_count, UInt8(0))
+    var dst = List[UInt8](unsafe_uninit_length=sample_count)
     var code = raw.pcm_f32_to_u8(lib[], dst, src, UInt64(sample_count), dither_mode)
-    if code != MA_SUCCESS:
-        raise lib[].error("pcm_f32_to_u8 failed", code)
+    lib[].check("pcm_f32_to_u8 failed", code)
     return dst^
 
 
@@ -518,11 +461,9 @@ def convert_f32_to_s16(
 ) raises MaError -> List[Int16]:
     """Convert f32 samples to s16."""
     var sample_count = len(src)
-    var dst = List[Int16](capacity=sample_count)
-    dst.resize(sample_count, Int16(0))
+    var dst = List[Int16](unsafe_uninit_length=sample_count)
     var code = raw.pcm_f32_to_s16(lib[], dst, src, UInt64(sample_count), dither_mode)
-    if code != MA_SUCCESS:
-        raise lib[].error("pcm_f32_to_s16 failed", code)
+    lib[].check("pcm_f32_to_s16 failed", code)
     return dst^
 
 
@@ -534,11 +475,9 @@ def convert_f32_to_s24(
 ) raises MaError -> List[UInt8]:
     """Convert f32 samples to s24."""
     var sample_count = len(src)
-    var dst = List[UInt8](capacity=sample_count * 3)
-    dst.resize(sample_count * 3, UInt8(0))
+    var dst = List[UInt8](unsafe_uninit_length=sample_count * 3)
     var code = raw.pcm_f32_to_s24(lib[], dst, src, UInt64(sample_count), dither_mode)
-    if code != MA_SUCCESS:
-        raise lib[].error("pcm_f32_to_s24 failed", code)
+    lib[].check("pcm_f32_to_s24 failed", code)
     return dst^
 
 
@@ -550,11 +489,9 @@ def convert_f32_to_s32(
 ) raises MaError -> List[Int32]:
     """Convert f32 samples to s32."""
     var sample_count = len(src)
-    var dst = List[Int32](capacity=sample_count)
-    dst.resize(sample_count, Int32(0))
+    var dst = List[Int32](unsafe_uninit_length=sample_count)
     var code = raw.pcm_f32_to_s32(lib[], dst, src, UInt64(sample_count), dither_mode)
-    if code != MA_SUCCESS:
-        raise lib[].error("pcm_f32_to_s32 failed", code)
+    lib[].check("pcm_f32_to_s32 failed", code)
     return dst^
 
 
@@ -566,11 +503,9 @@ def convert_f32_to_f32(
 ) raises MaError -> List[Float32]:
     """Convert f32 samples to f32."""
     var sample_count = len(src)
-    var dst = List[Float32](capacity=sample_count)
-    dst.resize(sample_count, Float32(0))
+    var dst = List[Float32](unsafe_uninit_length=sample_count)
     var code = raw.pcm_f32_to_f32(lib[], dst, src, UInt64(sample_count), dither_mode)
-    if code != MA_SUCCESS:
-        raise lib[].error("pcm_f32_to_f32 failed", code)
+    lib[].check("pcm_f32_to_f32 failed", code)
     return dst^
 
 
@@ -583,14 +518,12 @@ def deinterleave_u8(
     """Split into one plane per channel, laid out end to end."""
     _require_channels(channels)
     var frame_count = _whole(len(interleaved), Int(channels) * 1, "deinterleave_u8")
-    var planes = List[UInt8](capacity=len(interleaved))
-    planes.resize(len(interleaved), UInt8(0))
+    var planes = List[UInt8](unsafe_uninit_length=len(interleaved))
     var stride = UInt64(frame_count * 1 * 1)
     var code = raw.pcm_deinterleave_u8(
         lib[], planes, stride, interleaved, UInt64(frame_count), channels
     )
-    if code != MA_SUCCESS:
-        raise lib[].error("pcm_deinterleave_u8 failed", code)
+    lib[].check("pcm_deinterleave_u8 failed", code)
     return planes^
 
 
@@ -600,14 +533,12 @@ def interleave_u8(
     """The inverse of `deinterleave_u8`."""
     _require_channels(channels)
     var frame_count = _whole(len(planes), Int(channels) * 1, "interleave_u8")
-    var interleaved = List[UInt8](capacity=len(planes))
-    interleaved.resize(len(planes), UInt8(0))
+    var interleaved = List[UInt8](unsafe_uninit_length=len(planes))
     var stride = UInt64(frame_count * 1 * 1)
     var code = raw.pcm_interleave_u8(
         lib[], interleaved, planes, stride, UInt64(frame_count), channels
     )
-    if code != MA_SUCCESS:
-        raise lib[].error("pcm_interleave_u8 failed", code)
+    lib[].check("pcm_interleave_u8 failed", code)
     return interleaved^
 
 
@@ -617,14 +548,12 @@ def deinterleave_s16(
     """Split into one plane per channel, laid out end to end."""
     _require_channels(channels)
     var frame_count = _whole(len(interleaved), Int(channels) * 1, "deinterleave_s16")
-    var planes = List[Int16](capacity=len(interleaved))
-    planes.resize(len(interleaved), Int16(0))
+    var planes = List[Int16](unsafe_uninit_length=len(interleaved))
     var stride = UInt64(frame_count * 1 * 2)
     var code = raw.pcm_deinterleave_s16(
         lib[], planes, stride, interleaved, UInt64(frame_count), channels
     )
-    if code != MA_SUCCESS:
-        raise lib[].error("pcm_deinterleave_s16 failed", code)
+    lib[].check("pcm_deinterleave_s16 failed", code)
     return planes^
 
 
@@ -634,14 +563,12 @@ def interleave_s16(
     """The inverse of `deinterleave_s16`."""
     _require_channels(channels)
     var frame_count = _whole(len(planes), Int(channels) * 1, "interleave_s16")
-    var interleaved = List[Int16](capacity=len(planes))
-    interleaved.resize(len(planes), Int16(0))
+    var interleaved = List[Int16](unsafe_uninit_length=len(planes))
     var stride = UInt64(frame_count * 1 * 2)
     var code = raw.pcm_interleave_s16(
         lib[], interleaved, planes, stride, UInt64(frame_count), channels
     )
-    if code != MA_SUCCESS:
-        raise lib[].error("pcm_interleave_s16 failed", code)
+    lib[].check("pcm_interleave_s16 failed", code)
     return interleaved^
 
 
@@ -651,14 +578,12 @@ def deinterleave_s24(
     """Split into one plane per channel, laid out end to end."""
     _require_channels(channels)
     var frame_count = _whole(len(interleaved), Int(channels) * 3, "deinterleave_s24")
-    var planes = List[UInt8](capacity=len(interleaved))
-    planes.resize(len(interleaved), UInt8(0))
+    var planes = List[UInt8](unsafe_uninit_length=len(interleaved))
     var stride = UInt64(frame_count * 3 * 1)
     var code = raw.pcm_deinterleave_s24(
         lib[], planes, stride, interleaved, UInt64(frame_count), channels
     )
-    if code != MA_SUCCESS:
-        raise lib[].error("pcm_deinterleave_s24 failed", code)
+    lib[].check("pcm_deinterleave_s24 failed", code)
     return planes^
 
 
@@ -668,14 +593,12 @@ def interleave_s24(
     """The inverse of `deinterleave_s24`."""
     _require_channels(channels)
     var frame_count = _whole(len(planes), Int(channels) * 3, "interleave_s24")
-    var interleaved = List[UInt8](capacity=len(planes))
-    interleaved.resize(len(planes), UInt8(0))
+    var interleaved = List[UInt8](unsafe_uninit_length=len(planes))
     var stride = UInt64(frame_count * 3 * 1)
     var code = raw.pcm_interleave_s24(
         lib[], interleaved, planes, stride, UInt64(frame_count), channels
     )
-    if code != MA_SUCCESS:
-        raise lib[].error("pcm_interleave_s24 failed", code)
+    lib[].check("pcm_interleave_s24 failed", code)
     return interleaved^
 
 
@@ -685,14 +608,12 @@ def deinterleave_s32(
     """Split into one plane per channel, laid out end to end."""
     _require_channels(channels)
     var frame_count = _whole(len(interleaved), Int(channels) * 1, "deinterleave_s32")
-    var planes = List[Int32](capacity=len(interleaved))
-    planes.resize(len(interleaved), Int32(0))
+    var planes = List[Int32](unsafe_uninit_length=len(interleaved))
     var stride = UInt64(frame_count * 1 * 4)
     var code = raw.pcm_deinterleave_s32(
         lib[], planes, stride, interleaved, UInt64(frame_count), channels
     )
-    if code != MA_SUCCESS:
-        raise lib[].error("pcm_deinterleave_s32 failed", code)
+    lib[].check("pcm_deinterleave_s32 failed", code)
     return planes^
 
 
@@ -702,14 +623,12 @@ def interleave_s32(
     """The inverse of `deinterleave_s32`."""
     _require_channels(channels)
     var frame_count = _whole(len(planes), Int(channels) * 1, "interleave_s32")
-    var interleaved = List[Int32](capacity=len(planes))
-    interleaved.resize(len(planes), Int32(0))
+    var interleaved = List[Int32](unsafe_uninit_length=len(planes))
     var stride = UInt64(frame_count * 1 * 4)
     var code = raw.pcm_interleave_s32(
         lib[], interleaved, planes, stride, UInt64(frame_count), channels
     )
-    if code != MA_SUCCESS:
-        raise lib[].error("pcm_interleave_s32 failed", code)
+    lib[].check("pcm_interleave_s32 failed", code)
     return interleaved^
 
 
@@ -719,14 +638,12 @@ def deinterleave_f32(
     """Split into one plane per channel, laid out end to end."""
     _require_channels(channels)
     var frame_count = _whole(len(interleaved), Int(channels) * 1, "deinterleave_f32")
-    var planes = List[Float32](capacity=len(interleaved))
-    planes.resize(len(interleaved), Float32(0))
+    var planes = List[Float32](unsafe_uninit_length=len(interleaved))
     var stride = UInt64(frame_count * 1 * 4)
     var code = raw.pcm_deinterleave_f32(
         lib[], planes, stride, interleaved, UInt64(frame_count), channels
     )
-    if code != MA_SUCCESS:
-        raise lib[].error("pcm_deinterleave_f32 failed", code)
+    lib[].check("pcm_deinterleave_f32 failed", code)
     return planes^
 
 
@@ -736,14 +653,12 @@ def interleave_f32(
     """The inverse of `deinterleave_f32`."""
     _require_channels(channels)
     var frame_count = _whole(len(planes), Int(channels) * 1, "interleave_f32")
-    var interleaved = List[Float32](capacity=len(planes))
-    interleaved.resize(len(planes), Float32(0))
+    var interleaved = List[Float32](unsafe_uninit_length=len(planes))
     var stride = UInt64(frame_count * 1 * 4)
     var code = raw.pcm_interleave_f32(
         lib[], interleaved, planes, stride, UInt64(frame_count), channels
     )
-    if code != MA_SUCCESS:
-        raise lib[].error("pcm_interleave_f32 failed", code)
+    lib[].check("pcm_interleave_f32 failed", code)
     return interleaved^
 
 
@@ -760,13 +675,12 @@ def convert_samples(
 ) raises MaError -> List[UInt8]:
     """Convert a buffer of `format_in` samples to `format_out`; both are raw bytes."""
     var sample_count = _whole(len(src), bytes_per_sample(format_in), "convert_samples")
-    var dst = _zeroed(sample_count * bytes_per_sample(format_out))
+    var dst = List[UInt8](unsafe_uninit_length=sample_count * bytes_per_sample(format_out))
     var code = raw.pcm_convert(
         lib[], dst, format_out.code(), src, format_in.code(), UInt64(sample_count),
         dither_mode,
     )
-    if code != MA_SUCCESS:
-        raise lib[].error("pcm_convert failed", code)
+    lib[].check("pcm_convert failed", code)
     return dst^
 
 
@@ -784,13 +698,12 @@ def convert_frames_format(
     var frame_count = _whole(
         len(src), Int(channels) * bytes_per_sample(format_in), "convert_frames_format"
     )
-    var dst = _zeroed(frame_count * Int(channels) * bytes_per_sample(format_out))
+    var dst = List[UInt8](unsafe_uninit_length=frame_count * Int(channels) * bytes_per_sample(format_out))
     var code = raw.convert_pcm_frames_format(
         lib[], dst, format_out.code(), src, format_in.code(), UInt64(frame_count),
         channels, dither_mode,
     )
-    if code != MA_SUCCESS:
-        raise lib[].error("convert_pcm_frames_format failed", code)
+    lib[].check("convert_pcm_frames_format failed", code)
     return dst^
 
 
@@ -818,8 +731,7 @@ def converted_frame_count(
         lib[], format_out.code(), channels_out, sample_rate_out, frame_count_in,
         format_in.code(), channels_in, sample_rate_in,
     )
-    if rc.result != MA_SUCCESS:
-        raise lib[].error("convert_frames (measure) failed", rc.result)
+    lib[].check("convert_frames (measure) failed", rc.result)
     return rc.value
 
 
@@ -850,13 +762,12 @@ def convert_frames(
         channels_out=channels_out, sample_rate_out=sample_rate_out,
     )
     var bytes_per_frame = Int(channels_out) * bytes_per_sample(format_out)
-    var dst = _zeroed(Int(capacity) * bytes_per_frame)
+    var dst = List[UInt8](unsafe_uninit_length=Int(capacity) * bytes_per_frame)
     var rc = raw.convert_frames(
         lib[], dst, capacity, format_out.code(), channels_out, sample_rate_out, src,
         frame_count_in, format_in.code(), channels_in, sample_rate_in,
     )
-    if rc.result != MA_SUCCESS:
-        raise lib[].error("convert_frames failed", rc.result)
+    lib[].check("convert_frames failed", rc.result)
     dst.resize(Int(rc.value) * bytes_per_frame, UInt8(0))
     return ConvertedFrames(rc.value, dst^)
 
@@ -885,17 +796,15 @@ def convert_frames_ex(
         lib[], frame_count_in, format_in.code(), format_out.code(), channels_in,
         channels_out, sample_rate_in, sample_rate_out, dither_mode, lpf_order,
     )
-    if measured.result != MA_SUCCESS:
-        raise lib[].error("convert_frames_ex (measure) failed", measured.result)
+    lib[].check("convert_frames_ex (measure) failed", measured.result)
     var bytes_per_frame = Int(channels_out) * bytes_per_sample(format_out)
-    var dst = _zeroed(Int(measured.value) * bytes_per_frame)
+    var dst = List[UInt8](unsafe_uninit_length=Int(measured.value) * bytes_per_frame)
     var rc = raw.convert_frames_ex(
         lib[], dst, measured.value, src, frame_count_in, format_in.code(),
         format_out.code(), channels_in, channels_out, sample_rate_in, sample_rate_out,
         dither_mode, lpf_order,
     )
-    if rc.result != MA_SUCCESS:
-        raise lib[].error("convert_frames_ex failed", rc.result)
+    lib[].check("convert_frames_ex failed", rc.result)
     dst.resize(Int(rc.value) * bytes_per_frame, UInt8(0))
     return ConvertedFrames(rc.value, dst^)
 
@@ -912,10 +821,9 @@ def copy_frames(
     var frame_count = _whole(
         len(src), Int(channels) * bytes_per_sample(format), "copy_frames"
     )
-    var dst = _zeroed(len(src))
+    var dst = List[UInt8](unsafe_uninit_length=len(src))
     var code = raw.copy_pcm_frames(lib[], dst, src, UInt64(frame_count), format.code(), channels)
-    if code != MA_SUCCESS:
-        raise lib[].error("copy_pcm_frames failed", code)
+    lib[].check("copy_pcm_frames failed", code)
     return dst^
 
 
@@ -927,13 +835,11 @@ def scaled_u8(
 ) raises MaError -> List[UInt8]:
     """A copy of u8 samples with the volume applied, leaving `src` untouched."""
     var sample_count = len(src)
-    var dst = List[UInt8](capacity=len(src))
-    dst.resize(len(src), UInt8(0))
+    var dst = List[UInt8](unsafe_uninit_length=len(src))
     var code = raw.copy_and_apply_volume_factor_u8(
         lib[], dst, src, UInt64(sample_count), factor
     )
-    if code != MA_SUCCESS:
-        raise lib[].error("copy_and_apply_volume_factor_u8 failed", code)
+    lib[].check("copy_and_apply_volume_factor_u8 failed", code)
     return dst^
 
 
@@ -942,13 +848,11 @@ def scaled_s16(
 ) raises MaError -> List[Int16]:
     """A copy of s16 samples with the volume applied, leaving `src` untouched."""
     var sample_count = len(src)
-    var dst = List[Int16](capacity=len(src))
-    dst.resize(len(src), Int16(0))
+    var dst = List[Int16](unsafe_uninit_length=len(src))
     var code = raw.copy_and_apply_volume_factor_s16(
         lib[], dst, src, UInt64(sample_count), factor
     )
-    if code != MA_SUCCESS:
-        raise lib[].error("copy_and_apply_volume_factor_s16 failed", code)
+    lib[].check("copy_and_apply_volume_factor_s16 failed", code)
     return dst^
 
 
@@ -957,13 +861,11 @@ def scaled_s24(
 ) raises MaError -> List[UInt8]:
     """A copy of s24 samples with the volume applied, leaving `src` untouched."""
     var sample_count = _whole(len(src), 3, "scaled_s24")
-    var dst = List[UInt8](capacity=len(src))
-    dst.resize(len(src), UInt8(0))
+    var dst = List[UInt8](unsafe_uninit_length=len(src))
     var code = raw.copy_and_apply_volume_factor_s24(
         lib[], dst, src, UInt64(sample_count), factor
     )
-    if code != MA_SUCCESS:
-        raise lib[].error("copy_and_apply_volume_factor_s24 failed", code)
+    lib[].check("copy_and_apply_volume_factor_s24 failed", code)
     return dst^
 
 
@@ -972,13 +874,11 @@ def scaled_s32(
 ) raises MaError -> List[Int32]:
     """A copy of s32 samples with the volume applied, leaving `src` untouched."""
     var sample_count = len(src)
-    var dst = List[Int32](capacity=len(src))
-    dst.resize(len(src), Int32(0))
+    var dst = List[Int32](unsafe_uninit_length=len(src))
     var code = raw.copy_and_apply_volume_factor_s32(
         lib[], dst, src, UInt64(sample_count), factor
     )
-    if code != MA_SUCCESS:
-        raise lib[].error("copy_and_apply_volume_factor_s32 failed", code)
+    lib[].check("copy_and_apply_volume_factor_s32 failed", code)
     return dst^
 
 
@@ -987,13 +887,11 @@ def scaled_f32(
 ) raises MaError -> List[Float32]:
     """A copy of f32 samples with the volume applied, leaving `src` untouched."""
     var sample_count = len(src)
-    var dst = List[Float32](capacity=len(src))
-    dst.resize(len(src), Float32(0))
+    var dst = List[Float32](unsafe_uninit_length=len(src))
     var code = raw.copy_and_apply_volume_factor_f32(
         lib[], dst, src, UInt64(sample_count), factor
     )
-    if code != MA_SUCCESS:
-        raise lib[].error("copy_and_apply_volume_factor_f32 failed", code)
+    lib[].check("copy_and_apply_volume_factor_f32 failed", code)
     return dst^
 
 
@@ -1003,13 +901,11 @@ def scaled_frames_u8(
     """The frame-shaped version of `scaled_u8`."""
     _require_channels(channels)
     var frame_count = _whole(len(src), Int(channels) * 1, "scaled_frames_u8")
-    var dst = List[UInt8](capacity=len(src))
-    dst.resize(len(src), UInt8(0))
+    var dst = List[UInt8](unsafe_uninit_length=len(src))
     var code = raw.copy_and_apply_volume_factor_pcm_frames_u8(
         lib[], dst, src, UInt64(frame_count), channels, factor
     )
-    if code != MA_SUCCESS:
-        raise lib[].error("copy_and_apply_volume_factor_pcm_frames_u8 failed", code)
+    lib[].check("copy_and_apply_volume_factor_pcm_frames_u8 failed", code)
     return dst^
 
 
@@ -1019,13 +915,11 @@ def scaled_frames_s16(
     """The frame-shaped version of `scaled_s16`."""
     _require_channels(channels)
     var frame_count = _whole(len(src), Int(channels) * 1, "scaled_frames_s16")
-    var dst = List[Int16](capacity=len(src))
-    dst.resize(len(src), Int16(0))
+    var dst = List[Int16](unsafe_uninit_length=len(src))
     var code = raw.copy_and_apply_volume_factor_pcm_frames_s16(
         lib[], dst, src, UInt64(frame_count), channels, factor
     )
-    if code != MA_SUCCESS:
-        raise lib[].error("copy_and_apply_volume_factor_pcm_frames_s16 failed", code)
+    lib[].check("copy_and_apply_volume_factor_pcm_frames_s16 failed", code)
     return dst^
 
 
@@ -1035,13 +929,11 @@ def scaled_frames_s24(
     """The frame-shaped version of `scaled_s24`."""
     _require_channels(channels)
     var frame_count = _whole(len(src), Int(channels) * 3, "scaled_frames_s24")
-    var dst = List[UInt8](capacity=len(src))
-    dst.resize(len(src), UInt8(0))
+    var dst = List[UInt8](unsafe_uninit_length=len(src))
     var code = raw.copy_and_apply_volume_factor_pcm_frames_s24(
         lib[], dst, src, UInt64(frame_count), channels, factor
     )
-    if code != MA_SUCCESS:
-        raise lib[].error("copy_and_apply_volume_factor_pcm_frames_s24 failed", code)
+    lib[].check("copy_and_apply_volume_factor_pcm_frames_s24 failed", code)
     return dst^
 
 
@@ -1051,13 +943,11 @@ def scaled_frames_s32(
     """The frame-shaped version of `scaled_s32`."""
     _require_channels(channels)
     var frame_count = _whole(len(src), Int(channels) * 1, "scaled_frames_s32")
-    var dst = List[Int32](capacity=len(src))
-    dst.resize(len(src), Int32(0))
+    var dst = List[Int32](unsafe_uninit_length=len(src))
     var code = raw.copy_and_apply_volume_factor_pcm_frames_s32(
         lib[], dst, src, UInt64(frame_count), channels, factor
     )
-    if code != MA_SUCCESS:
-        raise lib[].error("copy_and_apply_volume_factor_pcm_frames_s32 failed", code)
+    lib[].check("copy_and_apply_volume_factor_pcm_frames_s32 failed", code)
     return dst^
 
 
@@ -1067,13 +957,11 @@ def scaled_frames_f32(
     """The frame-shaped version of `scaled_f32`."""
     _require_channels(channels)
     var frame_count = _whole(len(src), Int(channels) * 1, "scaled_frames_f32")
-    var dst = List[Float32](capacity=len(src))
-    dst.resize(len(src), Float32(0))
+    var dst = List[Float32](unsafe_uninit_length=len(src))
     var code = raw.copy_and_apply_volume_factor_pcm_frames_f32(
         lib[], dst, src, UInt64(frame_count), channels, factor
     )
-    if code != MA_SUCCESS:
-        raise lib[].error("copy_and_apply_volume_factor_pcm_frames_f32 failed", code)
+    lib[].check("copy_and_apply_volume_factor_pcm_frames_f32 failed", code)
     return dst^
 
 
@@ -1090,12 +978,11 @@ def scaled_frames(
     var frame_count = _whole(
         len(src), Int(channels) * bytes_per_sample(format), "scaled_frames"
     )
-    var dst = _zeroed(len(src))
+    var dst = List[UInt8](unsafe_uninit_length=len(src))
     var code = raw.copy_and_apply_volume_factor_pcm_frames(
         lib[], dst, src, UInt64(frame_count), format.code(), channels, factor
     )
-    if code != MA_SUCCESS:
-        raise lib[].error("copy_and_apply_volume_factor_pcm_frames failed", code)
+    lib[].check("copy_and_apply_volume_factor_pcm_frames failed", code)
     return dst^
 
 
@@ -1108,13 +995,11 @@ def scaled_per_channel(
     if channels == 0:
         raise MaError(MaResult.INVALID_ARGS, "channel_gains must not be empty")
     var frame_count = _whole(len(src), channels, "scaled_per_channel")
-    var dst = List[Float32](capacity=len(src))
-    dst.resize(len(src), Float32(0))
+    var dst = List[Float32](unsafe_uninit_length=len(src))
     var code = raw.copy_and_apply_volume_factor_per_channel_f32(
         lib[], dst, src, UInt64(frame_count), UInt32(channels), channel_gains
     )
-    if code != MA_SUCCESS:
-        raise lib[].error("copy_and_apply_volume_factor_per_channel_f32 failed", code)
+    lib[].check("copy_and_apply_volume_factor_per_channel_f32 failed", code)
     return dst^
 
 
@@ -1125,13 +1010,11 @@ def scaled_and_clipped_u8(
     lib: ArcPointer[MaLib], src: List[Int16], volume: Float32
 ) raises MaError -> List[UInt8]:
     """Apply the volume to a Int16 buffer and clip it down into u8."""
-    var dst = List[UInt8](capacity=len(src))
-    dst.resize(len(src), UInt8(0))
+    var dst = List[UInt8](unsafe_uninit_length=len(src))
     var code = raw.copy_and_apply_volume_and_clip_samples_u8(
         lib[], dst, src, UInt64(len(src)), volume
     )
-    if code != MA_SUCCESS:
-        raise lib[].error("copy_and_apply_volume_and_clip_samples_u8 failed", code)
+    lib[].check("copy_and_apply_volume_and_clip_samples_u8 failed", code)
     return dst^
 
 
@@ -1139,13 +1022,11 @@ def scaled_and_clipped_s16(
     lib: ArcPointer[MaLib], src: List[Int32], volume: Float32
 ) raises MaError -> List[Int16]:
     """Apply the volume to a Int32 buffer and clip it down into s16."""
-    var dst = List[Int16](capacity=len(src))
-    dst.resize(len(src), Int16(0))
+    var dst = List[Int16](unsafe_uninit_length=len(src))
     var code = raw.copy_and_apply_volume_and_clip_samples_s16(
         lib[], dst, src, UInt64(len(src)), volume
     )
-    if code != MA_SUCCESS:
-        raise lib[].error("copy_and_apply_volume_and_clip_samples_s16 failed", code)
+    lib[].check("copy_and_apply_volume_and_clip_samples_s16 failed", code)
     return dst^
 
 
@@ -1153,13 +1034,11 @@ def scaled_and_clipped_s24(
     lib: ArcPointer[MaLib], src: List[Int64], volume: Float32
 ) raises MaError -> List[UInt8]:
     """Apply the volume to a Int64 buffer and clip it down into s24."""
-    var dst = List[UInt8](capacity=len(src) * 3)
-    dst.resize(len(src) * 3, UInt8(0))
+    var dst = List[UInt8](unsafe_uninit_length=len(src) * 3)
     var code = raw.copy_and_apply_volume_and_clip_samples_s24(
         lib[], dst, src, UInt64(len(src)), volume
     )
-    if code != MA_SUCCESS:
-        raise lib[].error("copy_and_apply_volume_and_clip_samples_s24 failed", code)
+    lib[].check("copy_and_apply_volume_and_clip_samples_s24 failed", code)
     return dst^
 
 
@@ -1167,13 +1046,11 @@ def scaled_and_clipped_s32(
     lib: ArcPointer[MaLib], src: List[Int64], volume: Float32
 ) raises MaError -> List[Int32]:
     """Apply the volume to a Int64 buffer and clip it down into s32."""
-    var dst = List[Int32](capacity=len(src))
-    dst.resize(len(src), Int32(0))
+    var dst = List[Int32](unsafe_uninit_length=len(src))
     var code = raw.copy_and_apply_volume_and_clip_samples_s32(
         lib[], dst, src, UInt64(len(src)), volume
     )
-    if code != MA_SUCCESS:
-        raise lib[].error("copy_and_apply_volume_and_clip_samples_s32 failed", code)
+    lib[].check("copy_and_apply_volume_and_clip_samples_s32 failed", code)
     return dst^
 
 
@@ -1181,13 +1058,11 @@ def scaled_and_clipped_f32(
     lib: ArcPointer[MaLib], src: List[Float32], volume: Float32
 ) raises MaError -> List[Float32]:
     """Apply the volume to a Float32 buffer and clip it down into f32."""
-    var dst = List[Float32](capacity=len(src))
-    dst.resize(len(src), Float32(0))
+    var dst = List[Float32](unsafe_uninit_length=len(src))
     var code = raw.copy_and_apply_volume_and_clip_samples_f32(
         lib[], dst, src, UInt64(len(src)), volume
     )
-    if code != MA_SUCCESS:
-        raise lib[].error("copy_and_apply_volume_and_clip_samples_f32 failed", code)
+    lib[].check("copy_and_apply_volume_and_clip_samples_f32 failed", code)
     return dst^
 
 
@@ -1209,12 +1084,11 @@ def scaled_and_clipped_frames(
         len(src), Int(channels) * clip_source_bytes_per_sample(format),
         "scaled_and_clipped_frames",
     )
-    var dst = _zeroed(frame_count * Int(channels) * bytes_per_sample(format))
+    var dst = List[UInt8](unsafe_uninit_length=frame_count * Int(channels) * bytes_per_sample(format))
     var code = raw.copy_and_apply_volume_and_clip_pcm_frames(
         lib[], dst, src, UInt64(frame_count), format.code(), channels, volume
     )
-    if code != MA_SUCCESS:
-        raise lib[].error("copy_and_apply_volume_and_clip_pcm_frames failed", code)
+    lib[].check("copy_and_apply_volume_and_clip_pcm_frames failed", code)
     return dst^
 
 
@@ -1233,11 +1107,9 @@ def blend(
         raise MaError(MaResult.INVALID_ARGS, "blend needs two frames of the same width")
     var channels = len(a)
     _require_channels(UInt32(channels))
-    var dst = List[Float32](capacity=channels)
-    dst.resize(channels, Float32(0))
+    var dst = List[Float32](unsafe_uninit_length=channels)
     var code = raw.blend_f32(lib[], dst, a, b, factor, UInt32(channels))
-    if code != MA_SUCCESS:
-        raise lib[].error("blend_f32 failed", code)
+    lib[].check("blend_f32 failed", code)
     return dst^
 
 
@@ -1257,23 +1129,20 @@ def mix_into(
     var code = raw.mix_pcm_frames_f32(
         lib[], dst, src, UInt64(frame_count), channels, volume
     )
-    if code != MA_SUCCESS:
-        raise lib[].error("mix_pcm_frames_f32 failed", code)
+    lib[].check("mix_pcm_frames_f32 failed", code)
 
 
 def linear_to_db(lib: ArcPointer[MaLib], factor: Float32) raises MaError -> Float32:
     """A linear gain in decibels. 0 is -inf and a negative factor is NaN."""
     var rc = raw.volume_linear_to_db(lib[], factor)
-    if rc.result != MA_SUCCESS:
-        raise lib[].error("volume_linear_to_db failed", rc.result)
+    lib[].check("volume_linear_to_db failed", rc.result)
     return rc.value
 
 
 def db_to_linear(lib: ArcPointer[MaLib], gain: Float32) raises MaError -> Float32:
     """A gain in decibels as a linear factor."""
     var rc = raw.volume_db_to_linear(lib[], gain)
-    if rc.result != MA_SUCCESS:
-        raise lib[].error("volume_db_to_linear failed", rc.result)
+    lib[].check("volume_db_to_linear failed", rc.result)
     return rc.value
 
 
@@ -1285,6 +1154,5 @@ def duplicate_string(
     Raises when the text does not fit in `capacity` bytes including the terminator.
     """
     var rc = raw.copy_string(lib[], text, capacity)
-    if rc.result != MA_SUCCESS:
-        raise lib[].error("copy_string failed", rc.result)
+    lib[].check("copy_string failed", rc.result)
     return rc.value

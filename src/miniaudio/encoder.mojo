@@ -170,8 +170,7 @@ struct Encoder(Movable):
         `stream[S]()` until the encoder is dropped; the handle itself stays
         valid but unusable. Calling it again is harmless."""
         var code = raw.encoder_uninit(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("encoder finish failed", code)
+        self._lib[].check("encoder finish failed", code)
 
     def stream[S: WriteSeekStream](mut self) raises MaError -> ref[self] S:
         """The sink this encoder was built from with `to_stream`.
@@ -197,8 +196,7 @@ struct Encoder(Movable):
             raise MaError(MaResult.INVALID_DATA, "encoder has unknown channel count")
         var frame_count = UInt64(len(frames) // ch)
         var c = raw.encoder_write_pcm_frames(self._lib[], self._ptr, frames, frame_count)
-        if c.result != MA_SUCCESS:
-            raise self._lib[].error("encoder write failed", c.result)
+        self._lib[].check("encoder write failed", c.result)
         return c.value
 
     def __deinit__(deinit self):

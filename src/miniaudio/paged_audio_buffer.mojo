@@ -85,49 +85,42 @@ struct PagedAudioBuffer(Movable):
         var code = raw.paged_audio_buffer_data_allocate_and_append_page(
             self._lib[], self._ptr, frames, UInt32(self._frames_of(frames))
         )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("paged audio buffer append failed", code)
+        self._lib[].check("paged audio buffer append failed", code)
 
     def allocate_page(mut self, frames: List[Float32]) raises MaError -> Int:
         """Prepare a page without linking it. Returns the slot holding it."""
         var rc = raw.paged_audio_buffer_data_allocate_page(
             self._lib[], self._ptr, frames, self._frames_of(frames)
         )
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("paged audio buffer allocate_page failed", rc.result)
+        self._lib[].check("paged audio buffer allocate_page failed", rc.result)
         return rc.value
 
     def append_allocated(mut self, slot: Int) raises MaError:
         """Link the page parked in `slot`; the list owns it afterwards."""
         var code = raw.paged_audio_buffer_data_append_page(self._lib[], self._ptr, slot)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("paged audio buffer append_page failed", code)
+        self._lib[].check("paged audio buffer append_page failed", code)
 
     def free_allocated(mut self, slot: Int) raises MaError:
         """Discard the page parked in `slot` without linking it."""
         var code = raw.paged_audio_buffer_data_free_page(self._lib[], self._ptr, slot)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("paged audio buffer free_page failed", code)
+        self._lib[].check("paged audio buffer free_page failed", code)
 
     def head(self) raises MaError -> PageInfo:
         """miniaudio's zero-length head dummy, and whether anything follows it."""
         var rc = raw.paged_audio_buffer_data_get_head(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("paged audio buffer head failed", rc.result)
+        self._lib[].check("paged audio buffer head failed", rc.result)
         return PageInfo(rc.frames, rc.list_is_empty)
 
     def tail(self) raises MaError -> PageInfo:
         """The last appended page, or the head dummy while the list is empty."""
         var rc = raw.paged_audio_buffer_data_get_tail(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("paged audio buffer tail failed", rc.result)
+        self._lib[].check("paged audio buffer tail failed", rc.result)
         return PageInfo(rc.frames, rc.list_is_empty)
 
     def data_length(self) raises MaError -> UInt64:
         """Total frames across every appended page."""
         var rc = raw.paged_audio_buffer_data_get_length(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("paged audio buffer data length failed", rc.result)
+        self._lib[].check("paged audio buffer data length failed", rc.result)
         return rc.value
 
     def read(mut self, frame_count: UInt64) raises MaError -> List[Float32]:
@@ -143,33 +136,28 @@ struct PagedAudioBuffer(Movable):
 
     def seek(mut self, frame_index: UInt64) raises MaError:
         var code = raw.paged_audio_buffer_seek(self._lib[], self._ptr, frame_index)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("paged audio buffer seek failed", code)
+        self._lib[].check("paged audio buffer seek failed", code)
 
     def cursor(self) raises MaError -> UInt64:
         var rc = raw.paged_audio_buffer_get_cursor(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("paged audio buffer cursor failed", rc.result)
+        self._lib[].check("paged audio buffer cursor failed", rc.result)
         return rc.value
 
     def length(self) raises MaError -> UInt64:
         """Length the reader sees — the same total the page list reports."""
         var rc = raw.paged_audio_buffer_get_length(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("paged audio buffer length failed", rc.result)
+        self._lib[].check("paged audio buffer length failed", rc.result)
         return rc.value
 
     def uninit_reader(mut self) raises MaError:
         """Release the reader early; the page list stays intact."""
         var code = raw.paged_audio_buffer_uninit(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("paged audio buffer reader uninit failed", code)
+        self._lib[].check("paged audio buffer reader uninit failed", code)
 
     def clear(mut self) raises MaError:
         """Drop the reader and every page, leaving the handle empty."""
         var code = raw.paged_audio_buffer_data_uninit(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("paged audio buffer data uninit failed", code)
+        self._lib[].check("paged audio buffer data uninit failed", code)
 
     def __deinit__(deinit self):
         raw.paged_audio_buffer_free(self._lib[], self._ptr)

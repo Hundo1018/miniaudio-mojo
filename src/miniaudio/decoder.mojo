@@ -236,27 +236,23 @@ struct Decoder(Movable):
 
     def length_in_frames(self) raises MaError -> UInt64:
         var c = raw.decoder_get_length_in_pcm_frames(self._lib[], self._ptr)
-        if c.result != MA_SUCCESS:
-            raise self._lib[].error("decoder length query failed", c.result)
+        self._lib[].check("decoder length query failed", c.result)
         return c.value
 
     def cursor(self) raises MaError -> UInt64:
         var c = raw.decoder_get_cursor_in_pcm_frames(self._lib[], self._ptr)
-        if c.result != MA_SUCCESS:
-            raise self._lib[].error("decoder cursor query failed", c.result)
+        self._lib[].check("decoder cursor query failed", c.result)
         return c.value
 
     def available_frames(self) raises MaError -> UInt64:
         """Frames still available to read from the current cursor position."""
         var c = raw.decoder_get_available_frames(self._lib[], self._ptr)
-        if c.result != MA_SUCCESS:
-            raise self._lib[].error("decoder available-frames query failed", c.result)
+        self._lib[].check("decoder available-frames query failed", c.result)
         return c.value
 
     def seek(mut self, frame_index: UInt64) raises MaError:
         var code = raw.decoder_seek_to_pcm_frame(self._lib[], self._ptr, frame_index)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("decoder seek failed", code)
+        self._lib[].check("decoder seek failed", code)
 
     def read(mut self, mut out: List[Float32], frame_count: UInt64) raises MaError -> UInt64:
         """Reads up to frame_count frames into `out`, sizing it to the result.

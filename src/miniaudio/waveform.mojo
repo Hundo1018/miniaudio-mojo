@@ -70,14 +70,12 @@ struct Waveform(Movable):
         var buf = List[Float32](capacity=n)
         buf.resize(n, Float32(0))
         var rc = raw.waveform_read_pcm_frames(self._lib[], self._ptr, buf, frame_count)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("waveform read_frames failed", rc.result)
+        self._lib[].check("waveform read_frames failed", rc.result)
         return buf^
 
     def seek_to_frame(mut self, frame_index: UInt64) raises MaError:
         var code = raw.waveform_seek_to_pcm_frame(self._lib[], self._ptr, frame_index)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("waveform seek_to_frame failed", code)
+        self._lib[].check("waveform seek_to_frame failed", code)
 
     def set_amplitude(mut self, amplitude: Float64) raises MaError:
         if raw.waveform_set_amplitude(self._lib[], self._ptr, amplitude) != MA_SUCCESS:
@@ -147,34 +145,28 @@ struct PulseWave(Movable):
         var buf = List[Float32](capacity=n)
         buf.resize(n, Float32(0))
         var rc = raw.pulsewave_read_pcm_frames(self._lib[], self._ptr, buf, frame_count)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("pulsewave read_frames failed", rc.result)
+        self._lib[].check("pulsewave read_frames failed", rc.result)
         return buf^
 
     def seek_to_frame(mut self, frame_index: UInt64) raises MaError:
         var code = raw.pulsewave_seek_to_pcm_frame(self._lib[], self._ptr, frame_index)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("pulsewave seek_to_frame failed", code)
+        self._lib[].check("pulsewave seek_to_frame failed", code)
 
     def set_amplitude(mut self, amplitude: Float64) raises MaError:
         var code = raw.pulsewave_set_amplitude(self._lib[], self._ptr, amplitude)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("pulsewave set_amplitude failed", code)
+        self._lib[].check("pulsewave set_amplitude failed", code)
 
     def set_frequency(mut self, frequency: Float64) raises MaError:
         var code = raw.pulsewave_set_frequency(self._lib[], self._ptr, frequency)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("pulsewave set_frequency failed", code)
+        self._lib[].check("pulsewave set_frequency failed", code)
 
     def set_sample_rate(mut self, sample_rate: UInt32) raises MaError:
         var code = raw.pulsewave_set_sample_rate(self._lib[], self._ptr, sample_rate)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("pulsewave set_sample_rate failed", code)
+        self._lib[].check("pulsewave set_sample_rate failed", code)
 
     def set_duty_cycle(mut self, duty_cycle: Float64) raises MaError:
         var code = raw.pulsewave_set_duty_cycle(self._lib[], self._ptr, duty_cycle)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("pulsewave set_duty_cycle failed", code)
+        self._lib[].check("pulsewave set_duty_cycle failed", code)
 
     def __deinit__(deinit self):
         raw.pulsewave_free(self._lib[], self._ptr)

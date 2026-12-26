@@ -150,13 +150,11 @@ struct Device(Movable):
 
     def start(mut self) raises MaError:
         var code = raw.device_start(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("device start failed", code)
+        self._lib[].check("device start failed", code)
 
     def stop(mut self) raises MaError:
         var code = raw.device_stop(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("device stop failed", code)
+        self._lib[].check("device stop failed", code)
 
     def channels(self) -> UInt32:
         return raw.device_get_channels(self._lib[], self._ptr)
@@ -177,46 +175,39 @@ struct Device(Movable):
     def set_master_volume(mut self, volume: Float32) raises MaError:
         """Sets the linear master volume (0 = silence, 1 = unity gain)."""
         var code = raw.device_set_master_volume(self._lib[], self._ptr, volume)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("device set_master_volume failed", code)
+        self._lib[].check("device set_master_volume failed", code)
 
     def master_volume(self) raises MaError -> Float32:
         var r = raw.device_get_master_volume(self._lib[], self._ptr)
-        if r.result != MA_SUCCESS:
-            raise self._lib[].error("device get_master_volume failed", r.result)
+        self._lib[].check("device get_master_volume failed", r.result)
         return r.value
 
     def set_master_volume_db(mut self, gain_db: Float32) raises MaError:
         """Sets the master volume in decibels (0 dB = unity gain)."""
         var code = raw.device_set_master_volume_db(self._lib[], self._ptr, gain_db)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("device set_master_volume_db failed", code)
+        self._lib[].check("device set_master_volume_db failed", code)
 
     def master_volume_db(self) raises MaError -> Float32:
         var r = raw.device_get_master_volume_db(self._lib[], self._ptr)
-        if r.result != MA_SUCCESS:
-            raise self._lib[].error("device get_master_volume_db failed", r.result)
+        self._lib[].check("device get_master_volume_db failed", r.result)
         return r.value
 
     def name(self, device_type: Int = DEVICE_TYPE_PLAYBACK) raises MaError -> String:
         """The device's name for the given device type."""
         var r = raw.device_get_name(self._lib[], self._ptr, device_type)
-        if r.result != MA_SUCCESS:
-            raise self._lib[].error("device get_name failed", r.result)
+        self._lib[].check("device get_name failed", r.result)
         return r.value
 
     def context_backend(self) raises MaError -> UInt32:
         """The ma_backend code the device's context is running on."""
         var r = raw.device_get_context_backend(self._lib[], self._ptr)
-        if r.result != MA_SUCCESS:
-            raise self._lib[].error("device get_context_backend failed", r.result)
+        self._lib[].check("device get_context_backend failed", r.result)
         return r.value
 
     def has_log(self) raises MaError -> Bool:
         """Whether the device exposes a log object (borrowed from its context)."""
         var r = raw.device_has_log(self._lib[], self._ptr)
-        if r.result != MA_SUCCESS:
-            raise self._lib[].error("device get_log failed", r.result)
+        self._lib[].check("device get_log failed", r.result)
         return r.value
 
     def id_equals(
@@ -226,31 +217,25 @@ struct Device(Movable):
         var r = raw.device_id_equal(
             self._lib[], self._ptr, other._ptr, device_type
         )
-        if r.result != MA_SUCCESS:
-            raise self._lib[].error("device id_equal failed", r.result)
+        self._lib[].check("device id_equal failed", r.result)
         return r.value
 
     def info(mut self, device_type: Int = DEVICE_TYPE_PLAYBACK) raises MaError -> DeviceInfo:
         """Loads and returns a self-contained snapshot of the device's info."""
         var code = raw.device_info_load(self._lib[], self._ptr, device_type)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("device get_info failed", code)
+        self._lib[].check("device get_info failed", code)
 
         var name_r = raw.device_info_name(self._lib[], self._ptr)
-        if name_r.result != MA_SUCCESS:
-            raise self._lib[].error("device info name failed", name_r.result)
+        self._lib[].check("device info name failed", name_r.result)
         var default_r = raw.device_info_is_default(self._lib[], self._ptr)
-        if default_r.result != MA_SUCCESS:
-            raise self._lib[].error("device info is_default failed", default_r.result)
+        self._lib[].check("device info is_default failed", default_r.result)
         var count_r = raw.device_info_native_data_format_count(self._lib[], self._ptr)
-        if count_r.result != MA_SUCCESS:
-            raise self._lib[].error("device info format count failed", count_r.result)
+        self._lib[].check("device info format count failed", count_r.result)
 
         var formats = List[NativeDataFormat]()
         for i in range(Int(count_r.value)):
             var f = raw.device_info_native_data_format(self._lib[], self._ptr, UInt32(i))
-            if f.result != MA_SUCCESS:
-                raise self._lib[].error("device info format failed", f.result)
+            self._lib[].check("device info format failed", f.result)
             formats.append(
                 NativeDataFormat(f.format, f.channels, f.sample_rate, f.flags)
             )
@@ -271,8 +256,7 @@ struct Device(Movable):
         var code = raw.device_info_add_native_data_format(
             self._lib[], self._ptr, format, channels, sample_rate, flags
         )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("device add_native_data_format failed", code)
+        self._lib[].check("device add_native_data_format failed", code)
 
     def pump(mut self, mut out: List[Float32], frame_count: UInt32) raises MaError:
         """Drives the data callback synchronously, filling `out` with frame_count
@@ -283,8 +267,7 @@ struct Device(Movable):
         var code = raw.device_handle_backend_data_callback(
             self._lib[], self._ptr, out, frame_count
         )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("device handle_backend_data_callback failed", code)
+        self._lib[].check("device handle_backend_data_callback failed", code)
 
     def __deinit__(deinit self):
         # Uninit the device first (stops + joins the audio thread) so the
@@ -359,8 +342,7 @@ struct DeviceJobThread(Movable):
     def post(mut self, job_code: UInt16) raises MaError:
         """Enqueues a job of the given ma_job_type code."""
         var code = raw.device_job_thread_post(self._lib[], self._ptr, job_code)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("device_job_thread post failed", code)
+        self._lib[].check("device_job_thread post failed", code)
 
     def next(mut self) -> JobResult:
         """Dequeues the next job. Does not raise: MA_NO_DATA_AVAILABLE (empty,

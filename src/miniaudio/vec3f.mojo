@@ -38,8 +38,7 @@ struct Vec3f(Copyable, Movable):
     def create(lib: ArcPointer[MaLib], x: Float32, y: Float32, z: Float32) raises MaError -> Self:
         """Builds the vector through ma_vec3f_init_3f."""
         var rc = raw.vec3f_init_3f(lib[], x, y, z)
-        if rc.result != MA_SUCCESS:
-            raise lib[].error("vec3f init_3f failed", rc.result)
+        lib[].check("vec3f init_3f failed", rc.result)
         return Self(lib.copy(), rc.value.x, rc.value.y, rc.value.z)
 
     @staticmethod
@@ -51,53 +50,45 @@ struct Vec3f(Copyable, Movable):
 
     def sub(self, other: Self) raises MaError -> Self:
         var rc = raw.vec3f_sub(self._lib[], self.raw_value(), other.raw_value())
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("vec3f sub failed", rc.result)
+        self._lib[].check("vec3f sub failed", rc.result)
         return Self.from_raw(self._lib, rc.value)
 
     def neg(self) raises MaError -> Self:
         var rc = raw.vec3f_neg(self._lib[], self.raw_value())
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("vec3f neg failed", rc.result)
+        self._lib[].check("vec3f neg failed", rc.result)
         return Self.from_raw(self._lib, rc.value)
 
     def dot(self, other: Self) raises MaError -> Float32:
         var rc = raw.vec3f_dot(self._lib[], self.raw_value(), other.raw_value())
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("vec3f dot failed", rc.result)
+        self._lib[].check("vec3f dot failed", rc.result)
         return rc.value
 
     def cross(self, other: Self) raises MaError -> Self:
         var rc = raw.vec3f_cross(self._lib[], self.raw_value(), other.raw_value())
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("vec3f cross failed", rc.result)
+        self._lib[].check("vec3f cross failed", rc.result)
         return Self.from_raw(self._lib, rc.value)
 
     def len2(self) raises MaError -> Float32:
         """The squared length."""
         var rc = raw.vec3f_len2(self._lib[], self.raw_value())
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("vec3f len2 failed", rc.result)
+        self._lib[].check("vec3f len2 failed", rc.result)
         return rc.value
 
     def length(self) raises MaError -> Float32:
         var rc = raw.vec3f_len(self._lib[], self.raw_value())
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("vec3f len failed", rc.result)
+        self._lib[].check("vec3f len failed", rc.result)
         return rc.value
 
     def dist(self, other: Self) raises MaError -> Float32:
         """The distance to `other`."""
         var rc = raw.vec3f_dist(self._lib[], self.raw_value(), other.raw_value())
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("vec3f dist failed", rc.result)
+        self._lib[].check("vec3f dist failed", rc.result)
         return rc.value
 
     def normalized(self) raises MaError -> Self:
         """The unit vector in this direction (approximately; the zero vector stays zero)."""
         var rc = raw.vec3f_normalize(self._lib[], self.raw_value())
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("vec3f normalize failed", rc.result)
+        self._lib[].check("vec3f normalize failed", rc.result)
         return Self.from_raw(self._lib, rc.value)
 
 
@@ -127,13 +118,11 @@ struct AtomicVec3f(Movable):
 
     def set(mut self, value: Vec3f) raises MaError:
         var code = raw.atomic_vec3f_set(self._lib[], self._ptr, value.raw_value())
-        if code != MA_SUCCESS:
-            raise self._lib[].error("atomic_vec3f set failed", code)
+        self._lib[].check("atomic_vec3f set failed", code)
 
     def get(self) raises MaError -> Vec3f:
         var rc = raw.atomic_vec3f_get(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("atomic_vec3f get failed", rc.result)
+        self._lib[].check("atomic_vec3f get failed", rc.result)
         return Vec3f.from_raw(self._lib, rc.value)
 
     def __deinit__(deinit self):

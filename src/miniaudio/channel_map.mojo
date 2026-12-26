@@ -21,7 +21,7 @@ valid. Quirks of miniaudio 0.11.25 pinned by the tests:
 from std.memory import ArcPointer
 
 from miniaudio._lib import MaLib
-from miniaudio.result import MaResult, MaError, MA_SUCCESS
+from miniaudio.result import MaResult, MaError
 import miniaudio._ffi.channel_map_raw as raw
 
 comptime StandardMapDefault: Int = raw.STANDARD_MAP_DEFAULT
@@ -53,8 +53,7 @@ comptime ChannelAux0: UInt8 = raw.CHANNEL_AUX_0
 def channel_position_name(lib: ArcPointer[MaLib], position: UInt8) raises MaError -> String:
     """miniaudio's name for a position, e.g. "CHANNEL_FRONT_LEFT"; "UNKNOWN" past the table."""
     var rc = raw.channel_position_to_string(lib[], UInt32(position))
-    if rc.result != MA_SUCCESS:
-        raise lib[].error("channel_position_to_string failed", rc.result)
+    lib[].check("channel_position_to_string failed", rc.result)
     return rc.value
 
 
@@ -74,8 +73,7 @@ struct ChannelMap(Movable):
         var positions = List[UInt8]()
         positions.resize(Int(channels), UInt8(1))  # non-zero so init_blank visibly clears it
         var code = raw.channel_map_init_blank(lib[], positions, channels)
-        if code != MA_SUCCESS:
-            raise lib[].error("channel_map init_blank failed", code)
+        lib[].check("channel_map init_blank failed", code)
         return Self(lib.copy(), positions^)
 
     @staticmethod
@@ -86,8 +84,7 @@ struct ChannelMap(Movable):
         var positions = List[UInt8]()
         positions.resize(Int(channels), UInt8(0))
         var code = raw.channel_map_init_standard(lib[], standard, positions, channels)
-        if code != MA_SUCCESS:
-            raise lib[].error("channel_map init_standard failed", code)
+        lib[].check("channel_map init_standard failed", code)
         return Self(lib.copy(), positions^)
 
     @staticmethod
@@ -96,8 +93,7 @@ struct ChannelMap(Movable):
         var out = List[UInt8]()
         out.resize(len(positions), UInt8(0))
         var code = raw.channel_map_copy(lib[], out, positions, UInt32(len(positions)))
-        if code != MA_SUCCESS:
-            raise lib[].error("channel_map copy failed", code)
+        lib[].check("channel_map copy failed", code)
         return Self(lib.copy(), out^)
 
     @staticmethod
@@ -108,8 +104,7 @@ struct ChannelMap(Movable):
         var out = List[UInt8]()
         out.resize(Int(channels), UInt8(0))
         var code = raw.channel_map_copy_or_default(lib[], out, source, channels)
-        if code != MA_SUCCESS:
-            raise lib[].error("channel_map copy_or_default failed", code)
+        lib[].check("channel_map copy_or_default failed", code)
         return Self(lib.copy(), out^)
 
     def clone(self) raises MaError -> Self:
@@ -124,20 +119,17 @@ struct ChannelMap(Movable):
     def channel(self, index: UInt32) raises MaError -> UInt8:
         """The position at `index`; CHANNEL_NONE past the end."""
         var rc = raw.channel_map_get_channel(self._lib[], self._positions, self.channels(), index)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("channel_map get_channel failed", rc.result)
+        self._lib[].check("channel_map get_channel failed", rc.result)
         return UInt8(rc.value)
 
     def is_valid(self) raises MaError -> Bool:
         var rc = raw.channel_map_is_valid(self._lib[], self._positions, self.channels())
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("channel_map is_valid failed", rc.result)
+        self._lib[].check("channel_map is_valid failed", rc.result)
         return rc.value
 
     def is_blank(self) raises MaError -> Bool:
         var rc = raw.channel_map_is_blank(self._lib[], self._positions, self.channels())
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("channel_map is_blank failed", rc.result)
+        self._lib[].check("channel_map is_blank failed", rc.result)
         return rc.value
 
     def is_equal(self, other: Self) raises MaError -> Bool:
@@ -145,16 +137,14 @@ struct ChannelMap(Movable):
         var rc = raw.channel_map_is_equal(
             self._lib[], self._positions, other._positions, self.channels()
         )
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("channel_map is_equal failed", rc.result)
+        self._lib[].check("channel_map is_equal failed", rc.result)
         return rc.value
 
     def contains(self, position: UInt8) raises MaError -> Bool:
         var rc = raw.channel_map_contains_channel_position(
             self._lib[], self.channels(), self._positions, UInt32(position)
         )
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("channel_map contains failed", rc.result)
+        self._lib[].check("channel_map contains failed", rc.result)
         return rc.value
 
     def find(self, position: UInt8) raises MaError -> Optional[UInt32]:
@@ -162,8 +152,7 @@ struct ChannelMap(Movable):
         var rc = raw.channel_map_find_channel_position(
             self._lib[], self.channels(), self._positions, UInt32(position)
         )
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("channel_map find failed", rc.result)
+        self._lib[].check("channel_map find failed", rc.result)
         if rc.found:
             return Optional[UInt32](rc.index)
         return Optional[UInt32]()
@@ -171,6 +160,5 @@ struct ChannelMap(Movable):
     def to_string(self) raises MaError -> String:
         """Space-separated position names, e.g. "CHANNEL_FRONT_LEFT CHANNEL_FRONT_RIGHT"."""
         var rc = raw.channel_map_to_string(self._lib[], self._positions, self.channels())
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("channel_map to_string failed", rc.result)
+        self._lib[].check("channel_map to_string failed", rc.result)
         return rc.text

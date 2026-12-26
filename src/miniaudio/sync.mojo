@@ -57,20 +57,17 @@ struct Mutex(Movable):
     def lock(mut self) raises MaError:
         """Take the lock."""
         var code = raw.mutex_lock(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("mutex lock failed", code)
+        self._lib[].check("mutex lock failed", code)
 
     def unlock(mut self) raises MaError:
         """Release the lock."""
         var code = raw.mutex_unlock(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("mutex unlock failed", code)
+        self._lib[].check("mutex unlock failed", code)
 
     def uninit(mut self) raises MaError:
         """Release early; the handle stays valid but empty."""
         var code = raw.mutex_uninit(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("mutex uninit failed", code)
+        self._lib[].check("mutex uninit failed", code)
 
     def __deinit__(deinit self):
         raw.mutex_free(self._lib[], self._ptr)
@@ -101,20 +98,17 @@ struct Event(Movable):
     def signal(mut self) raises MaError:
         """Wake anything waiting."""
         var code = raw.event_signal(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("event signal failed", code)
+        self._lib[].check("event signal failed", code)
 
     def wait(mut self) raises MaError:
         """Block until signalled. Signal first on a single thread."""
         var code = raw.event_wait(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("event wait failed", code)
+        self._lib[].check("event wait failed", code)
 
     def uninit(mut self) raises MaError:
         """Release early; the handle stays valid but empty."""
         var code = raw.event_uninit(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("event uninit failed", code)
+        self._lib[].check("event uninit failed", code)
 
     def __deinit__(deinit self):
         raw.event_free(self._lib[], self._ptr)
@@ -146,20 +140,17 @@ struct Semaphore(Movable):
     def release(mut self) raises MaError:
         """Raise the count by one."""
         var code = raw.semaphore_release(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("semaphore release failed", code)
+        self._lib[].check("semaphore release failed", code)
 
     def wait(mut self) raises MaError:
         """Take one from the count, blocking while it is zero."""
         var code = raw.semaphore_wait(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("semaphore wait failed", code)
+        self._lib[].check("semaphore wait failed", code)
 
     def uninit(mut self) raises MaError:
         """Release early; the handle stays valid but empty."""
         var code = raw.semaphore_uninit(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("semaphore uninit failed", code)
+        self._lib[].check("semaphore uninit failed", code)
 
     def __deinit__(deinit self):
         raw.semaphore_free(self._lib[], self._ptr)
@@ -190,26 +181,22 @@ struct Fence(Movable):
     def acquire(mut self) raises MaError:
         """Raise the counter by one."""
         var code = raw.fence_acquire(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("fence acquire failed", code)
+        self._lib[].check("fence acquire failed", code)
 
     def release(mut self) raises MaError:
         """Lower the counter by one."""
         var code = raw.fence_release(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("fence release failed", code)
+        self._lib[].check("fence release failed", code)
 
     def wait(mut self) raises MaError:
         """Return once the counter is back to zero."""
         var code = raw.fence_wait(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("fence wait failed", code)
+        self._lib[].check("fence wait failed", code)
 
     def uninit(mut self) raises MaError:
         """Release early; the handle stays valid but empty."""
         var code = raw.fence_uninit(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("fence uninit failed", code)
+        self._lib[].check("fence uninit failed", code)
 
     def __deinit__(deinit self):
         raw.fence_free(self._lib[], self._ptr)
@@ -240,20 +227,17 @@ struct AsyncEvent(Movable):
     def signal(mut self) raises MaError:
         """Wake anything waiting."""
         var code = raw.async_event_signal(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("async_event signal failed", code)
+        self._lib[].check("async_event signal failed", code)
 
     def wait(mut self) raises MaError:
         """Block until signalled."""
         var code = raw.async_event_wait(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("async_event wait failed", code)
+        self._lib[].check("async_event wait failed", code)
 
     def uninit(mut self) raises MaError:
         """Release early; the handle stays valid but empty."""
         var code = raw.async_event_uninit(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("async_event uninit failed", code)
+        self._lib[].check("async_event uninit failed", code)
 
     def __deinit__(deinit self):
         raw.async_event_free(self._lib[], self._ptr)
@@ -295,8 +279,7 @@ struct AsyncPoll(Movable):
 
     def is_signalled(self) raises MaError -> Bool:
         var rc = raw.async_poll_is_signalled(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("async poll is_signalled failed", rc.result)
+        self._lib[].check("async poll is_signalled failed", rc.result)
         return rc.value
 
     def __deinit__(deinit self):
@@ -323,8 +306,7 @@ struct JobQueue(Movable):
         lib: ArcPointer[MaLib], *, flags: UInt32 = 0, capacity: UInt32 = 16
     ) raises MaError -> UInt64:
         var rc = raw.job_queue_get_heap_size(lib[], flags, capacity)
-        if rc.result != MA_SUCCESS:
-            raise lib[].error("job queue heap size failed", rc.result)
+        lib[].check("job queue heap size failed", rc.result)
         return rc.value
 
     @staticmethod
@@ -351,8 +333,7 @@ struct JobQueue(Movable):
     def post(mut self, job_code: UInt32) raises MaError:
         """Build a job of that type code and queue it."""
         var code = raw.job_queue_post(self._lib[], self._ptr, job_code)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("job queue post failed", code)
+        self._lib[].check("job queue post failed", code)
 
     def next_job(mut self) raises MaError -> MaResult:
         """Pop a job into the slot and return the raw ma_result.
@@ -372,8 +353,7 @@ struct JobQueue(Movable):
     def uninit(mut self) raises MaError:
         """Release early; the handle stays valid but empty."""
         var code = raw.job_queue_uninit(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("job queue uninit failed", code)
+        self._lib[].check("job queue uninit failed", code)
 
     def __deinit__(deinit self):
         raw.job_queue_free(self._lib[], self._ptr)
@@ -429,54 +409,46 @@ struct Log(Movable):
     def level_name(lib: ArcPointer[MaLib], level: UInt32) raises MaError -> String:
         """miniaudio's own name for a log level."""
         var rc = raw.log_level_to_string(lib[], level)
-        if rc.result != MA_SUCCESS:
-            raise lib[].error("log level_to_string failed", rc.result)
+        lib[].check("log level_to_string failed", rc.result)
         return rc.value
 
     def post(mut self, message: String, *, level: UInt32 = LOG_LEVEL_INFO) raises MaError:
         var code = raw.log_post(self._lib[], self._ptr, level, message)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("log post failed", code)
+        self._lib[].check("log post failed", code)
 
     def postf(
         mut self, format: String, arg: String, *, level: UInt32 = LOG_LEVEL_INFO
     ) raises MaError:
         """`format` takes exactly one %s, filled with `arg`."""
         var code = raw.log_postf(self._lib[], self._ptr, level, format, arg)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("log postf failed", code)
+        self._lib[].check("log postf failed", code)
 
     def postv(
         mut self, format: String, arg: String, *, level: UInt32 = LOG_LEVEL_INFO
     ) raises MaError:
         """The va_list form; the shim builds the va_list on the C side."""
         var code = raw.log_postv(self._lib[], self._ptr, level, format, arg)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("log postv failed", code)
+        self._lib[].check("log postv failed", code)
 
     def register_callback(mut self) raises MaError:
         """Attach the shim's counting callback."""
         var code = raw.log_register_callback(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("log register_callback failed", code)
+        self._lib[].check("log register_callback failed", code)
 
     def unregister_callback(mut self) raises MaError:
         var code = raw.log_unregister_callback(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("log unregister_callback failed", code)
+        self._lib[].check("log unregister_callback failed", code)
 
     def message_count(self) raises MaError -> UInt32:
         """How many messages the registered callback has seen."""
         var rc = raw.log_message_count(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("log message_count failed", rc.result)
+        self._lib[].check("log message_count failed", rc.result)
         return rc.value
 
     def uninit(mut self) raises MaError:
         """Release early; the handle stays valid but empty."""
         var code = raw.log_uninit(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("log uninit failed", code)
+        self._lib[].check("log uninit failed", code)
 
     def __deinit__(deinit self):
         raw.log_free(self._lib[], self._ptr)
@@ -498,8 +470,7 @@ struct SlotAllocator(Movable):
     @staticmethod
     def heap_size(lib: ArcPointer[MaLib], *, capacity: UInt32 = 16) raises MaError -> UInt64:
         var rc = raw.slot_allocator_get_heap_size(lib[], capacity)
-        if rc.result != MA_SUCCESS:
-            raise lib[].error("slot allocator heap size failed", rc.result)
+        lib[].check("slot allocator heap size failed", rc.result)
         return rc.value
 
     @staticmethod
@@ -522,21 +493,18 @@ struct SlotAllocator(Movable):
     def claim(mut self) raises MaError -> UInt64:
         """Claim a slot and return its index."""
         var rc = raw.slot_allocator_alloc_slot(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("slot allocator alloc failed", rc.result)
+        self._lib[].check("slot allocator alloc failed", rc.result)
         return rc.value
 
     def release(mut self, slot: UInt64) raises MaError:
         """Give a slot back."""
         var code = raw.slot_allocator_free_slot(self._lib[], self._ptr, slot)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("slot allocator free failed", code)
+        self._lib[].check("slot allocator free failed", code)
 
     def uninit(mut self) raises MaError:
         """Release early; the handle stays valid but empty."""
         var code = raw.slot_allocator_uninit(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("slot allocator uninit failed", code)
+        self._lib[].check("slot allocator uninit failed", code)
 
     def __deinit__(deinit self):
         raw.slot_allocator_free(self._lib[], self._ptr)

@@ -338,8 +338,7 @@ struct DynamicLibrary(Movable):
     def call_f64(self, name: String, arg: Float64) raises MaError -> Float64:
         """Resolves a `double f(double)` symbol such as cos and calls it."""
         var rc = raw.dl_call_f64(self._lib[], self.symbol(name), arg)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("dl call failed", rc.result)
+        self._lib[].check("dl call failed", rc.result)
         return rc.value
 
     def __deinit__(deinit self):
@@ -372,24 +371,20 @@ struct Spinlock(Movable):
     def lock(mut self) raises MaError:
         """Spins, yielding the CPU while it waits."""
         var code = raw.spinlock_lock(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("spinlock lock failed", code)
+        self._lib[].check("spinlock lock failed", code)
 
     def lock_noyield(mut self) raises MaError:
         """Spins without yielding."""
         var code = raw.spinlock_lock_noyield(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("spinlock lock_noyield failed", code)
+        self._lib[].check("spinlock lock_noyield failed", code)
 
     def unlock(mut self) raises MaError:
         var code = raw.spinlock_unlock(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("spinlock unlock failed", code)
+        self._lib[].check("spinlock unlock failed", code)
 
     def is_locked(self) raises MaError -> Bool:
         var rc = raw.spinlock_is_locked(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("spinlock is_locked failed", rc.result)
+        self._lib[].check("spinlock is_locked failed", rc.result)
         return rc.value
 
     def __deinit__(deinit self):
@@ -451,8 +446,7 @@ struct DuplexRingBuffer(Movable):
         """Queues as many whole frames of `frames` as fit; returns how many."""
         var frame_count = UInt32(len(frames) // Int(self._channels))
         var rc = raw.duplex_rb_write(self._lib[], self._ptr, frames, frame_count)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("duplex_rb write failed", rc.result)
+        self._lib[].check("duplex_rb write failed", rc.result)
         return rc.value
 
     def read(mut self, frame_count: UInt32) raises MaError -> List[Float32]:
@@ -461,21 +455,18 @@ struct DuplexRingBuffer(Movable):
         var buf = List[Float32]()
         buf.resize(samples, Float32(0))
         var rc = raw.duplex_rb_read(self._lib[], self._ptr, buf, frame_count)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("duplex_rb read failed", rc.result)
+        self._lib[].check("duplex_rb read failed", rc.result)
         buf.resize(Int(rc.value) * Int(self._channels), Float32(0))
         return buf^
 
     def available_read(self) raises MaError -> UInt32:
         var rc = raw.duplex_rb_available_read(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("duplex_rb available_read failed", rc.result)
+        self._lib[].check("duplex_rb available_read failed", rc.result)
         return rc.value
 
     def available_write(self) raises MaError -> UInt32:
         var rc = raw.duplex_rb_available_write(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("duplex_rb available_write failed", rc.result)
+        self._lib[].check("duplex_rb available_write failed", rc.result)
         return rc.value
 
     def __deinit__(deinit self):
@@ -503,22 +494,19 @@ struct Version(Copyable, Movable):
 
 def version(lib: ArcPointer[MaLib]) raises MaError -> Version:
     var rc = raw.runtime_version(lib[])
-    if rc.result != MA_SUCCESS:
-        raise lib[].error("runtime version failed", rc.result)
+    lib[].check("runtime version failed", rc.result)
     return Version(rc.major, rc.minor, rc.revision)
 
 
 def is_backend_enabled(lib: ArcPointer[MaLib], backend: Int) raises MaError -> Bool:
     """Whether this build includes that backend (a ma_backend code, 0..14)."""
     var rc = raw.runtime_is_backend_enabled(lib[], backend)
-    if rc.result != MA_SUCCESS:
-        raise lib[].error("is_backend_enabled failed", rc.result)
+    lib[].check("is_backend_enabled failed", rc.result)
     return rc.value
 
 
 def is_loopback_supported(lib: ArcPointer[MaLib], backend: Int) raises MaError -> Bool:
     """Whether that backend can capture what is being played. Only WASAPI can."""
     var rc = raw.runtime_is_loopback_supported(lib[], backend)
-    if rc.result != MA_SUCCESS:
-        raise lib[].error("is_loopback_supported failed", rc.result)
+    lib[].check("is_loopback_supported failed", rc.result)
     return rc.value

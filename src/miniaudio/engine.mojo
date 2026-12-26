@@ -94,31 +94,26 @@ struct Engine(Movable):
         non-blocking flow left queued.
         """
         var rc = raw.engine_process_jobs(self._lib[], self._ptr, max_jobs)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("engine process_jobs failed", rc.result)
+        self._lib[].check("engine process_jobs failed", rc.result)
         return rc.value
 
     def start(mut self) raises MaError:
         var code = raw.engine_start(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("engine start failed", code)
+        self._lib[].check("engine start failed", code)
 
     def stop(mut self) raises MaError:
         var code = raw.engine_stop(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("engine stop failed", code)
+        self._lib[].check("engine stop failed", code)
 
     def play_sound(mut self, path: String) raises MaError:
         """Fire-and-forget: loads and plays `path` to the engine's endpoint."""
         var code = raw.engine_play_sound(self._lib[], self._ptr, path)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("engine play_sound failed", code)
+        self._lib[].check("engine play_sound failed", code)
 
     def play_sound_ex(mut self, path: String) raises MaError:
         """Fire-and-forget play attached to the engine endpoint (node == NULL)."""
         var code = raw.engine_play_sound_ex(self._lib[], self._ptr, path)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("engine play_sound_ex failed", code)
+        self._lib[].check("engine play_sound_ex failed", code)
 
     def render(mut self, mut out: List[Float32], frame_count: UInt64) raises MaError:
         """Mixes exactly `frame_count` frames into `out` (interleaved f32, resized to
@@ -132,8 +127,7 @@ struct Engine(Movable):
             raise MaError(MaResult.INVALID_DATA, "engine has unknown channel count")
         out.resize(Int(frame_count) * ch, Float32(0))
         var c = raw.engine_read_pcm_frames(self._lib[], self._ptr, out, frame_count)
-        if c.result != MA_SUCCESS:
-            raise self._lib[].error("engine render failed", c.result)
+        self._lib[].check("engine render failed", c.result)
 
     def read(mut self, mut out: List[Float32], frame_count: UInt64) raises MaError -> UInt64:
         """Reads up to frame_count frames from the node graph into `out`.
@@ -161,16 +155,14 @@ struct Engine(Movable):
 
     def set_volume(mut self, volume: Float32) raises MaError:
         var code = raw.engine_set_volume(self._lib[], self._ptr, volume)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("engine set_volume failed", code)
+        self._lib[].check("engine set_volume failed", code)
 
     def volume(self) -> Float32:
         return raw.engine_get_volume(self._lib[], self._ptr)
 
     def set_gain_db(mut self, gain_db: Float32) raises MaError:
         var code = raw.engine_set_gain_db(self._lib[], self._ptr, gain_db)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("engine set_gain_db failed", code)
+        self._lib[].check("engine set_gain_db failed", code)
 
     def gain_db(self) -> Float32:
         return raw.engine_get_gain_db(self._lib[], self._ptr)
@@ -185,13 +177,11 @@ struct Engine(Movable):
 
     def set_time_in_frames(mut self, global_time: UInt64) raises MaError:
         var code = raw.engine_set_time_in_pcm_frames(self._lib[], self._ptr, global_time)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("engine set_time_in_frames failed", code)
+        self._lib[].check("engine set_time_in_frames failed", code)
 
     def set_time_in_milliseconds(mut self, global_time: UInt64) raises MaError:
         var code = raw.engine_set_time_in_milliseconds(self._lib[], self._ptr, global_time)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("engine set_time_in_milliseconds failed", code)
+        self._lib[].check("engine set_time_in_milliseconds failed", code)
 
     # ---- listeners (index-based spatialization) ----
 
