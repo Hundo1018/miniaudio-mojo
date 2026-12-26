@@ -9,7 +9,7 @@ stream does escapes as an exception, and the heap cell that carries a stream
 across the FFI (moved in once, destroyed or taken back exactly once).
 """
 
-from miniaudio._cptr import Handle
+from miniaudio._cptr import OpaquePtr
 from std.testing import assert_equal, assert_true, assert_false, TestSuite
 
 from miniaudio.result import MaResult, MA_SUCCESS, MA_AT_END, MA_IO_ERROR, MA_BAD_SEEK
@@ -56,8 +56,8 @@ def _bytes(n: Int) -> List[UInt8]:
     return out^
 
 
-def _op[T: AnyType](p: Pointer[T, ...]) -> Handle:
-    return Handle(unsafe_from_address=Int(p))
+def _op[T: AnyType](p: Pointer[T, ...]) -> OpaquePtr:
+    return OpaquePtr(unsafe_from_address=Int(p))
 
 
 # The trampolines get bare addresses, which Mojo cannot see through: the buffers

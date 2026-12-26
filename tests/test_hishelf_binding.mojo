@@ -8,7 +8,6 @@ A high shelf lifts everything above its frequency by gain_db and leaves the
 bottom alone — the mirror image of the low shelf.
 """
 
-from miniaudio._cptr import NULL
 from std.testing import assert_equal, assert_true, assert_almost_equal, TestSuite
 
 from miniaudio._lib import MaLib
@@ -124,15 +123,15 @@ def test_hishelf2_rejects_an_uninitialised_or_null_handle() raises:
     assert_equal(raw.hishelf2_uninit(lib, f), MA_SUCCESS)
     raw.hishelf2_free(lib, f)
 
-    assert_equal(raw.hishelf2_uninit(lib, NULL), MA_INVALID_ARGS)
+    assert_equal(raw.hishelf2_uninit(lib, None), MA_INVALID_ARGS)
     assert_equal(
-        raw.hishelf2_init(lib, NULL, FMT_F32, MONO, RATE, 12.0, 1.0, 1000.0), MA_INVALID_ARGS
+        raw.hishelf2_init(lib, None, FMT_F32, MONO, RATE, 12.0, 1.0, 1000.0), MA_INVALID_ARGS
     )
     assert_equal(
-        raw.hishelf2_init_preallocated(lib, NULL, FMT_F32, MONO, RATE, 12.0, 1.0, 1000.0),
+        raw.hishelf2_init_preallocated(lib, None, FMT_F32, MONO, RATE, 12.0, 1.0, 1000.0),
         MA_INVALID_ARGS,
     )
-    raw.hishelf2_free(lib, NULL)
+    raw.hishelf2_free(lib, None)
 
 
 # ---- ma_hishelf_node -------------------------------------------------------------
@@ -164,7 +163,7 @@ def test_hishelf_node_rejects_a_missing_engine() raises:
     var node = raw.hishelf_node_alloc(lib)
 
     assert_equal(
-        raw.hishelf_node_init(lib, node, NULL, STEREO, RATE, 12.0, 0.707107, 1000.0),
+        raw.hishelf_node_init(lib, node, None, STEREO, RATE, 12.0, 0.707107, 1000.0),
         MA_INVALID_ARGS,
     )
     assert_equal(
@@ -174,7 +173,7 @@ def test_hishelf_node_rejects_a_missing_engine() raises:
     assert_equal(raw.hishelf_node_uninit(lib, node), MA_SUCCESS)
 
     raw.hishelf_node_free(lib, node)
-    raw.hishelf_node_free(lib, NULL)
+    raw.hishelf_node_free(lib, None)
 
 
 def main() raises:

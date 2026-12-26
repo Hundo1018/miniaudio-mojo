@@ -46,10 +46,10 @@ struct SpatializerListener(Movable):
     """
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["spatializer_listener"]
 
     def __init__(
-        out self, var lib: ArcPointer[MaLib], ptr: Handle
+        out self, var lib: ArcPointer[MaLib], ptr: Handle["spatializer_listener"]
     ):
         self._lib = lib^
         self._ptr = ptr
@@ -177,10 +177,10 @@ struct Spatializer(Movable):
     """
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["spatializer"]
 
     def __init__(
-        out self, var lib: ArcPointer[MaLib], ptr: Handle
+        out self, var lib: ArcPointer[MaLib], ptr: Handle["spatializer"]
     ):
         self._lib = lib^
         self._ptr = ptr

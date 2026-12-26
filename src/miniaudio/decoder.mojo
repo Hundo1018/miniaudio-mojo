@@ -6,7 +6,7 @@
 `bridge` argument is ever threaded through.
 """
 
-from miniaudio._cptr import Handle, NULL
+from miniaudio._cptr import Handle
 from std.os import abort
 from std.memory import ArcPointer
 
@@ -91,13 +91,13 @@ struct DataFormat(Equatable, ImplicitlyCopyable, Movable, Writable):
 
 struct Decoder(Movable):
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["decoder"]
     var _memory: List[UInt8]  # keeps init_memory backing alive; empty for files
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: Handle,
+        ptr: Handle["decoder"],
         var memory: List[UInt8],
     ):
         self._lib = lib^

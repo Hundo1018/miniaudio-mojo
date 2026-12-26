@@ -7,7 +7,7 @@ loaded library is shared via `ArcPointer[MaLib]` — no `bridge` argument is
 threaded through. Mirrors the decoder slice (decoder.mojo).
 """
 
-from miniaudio._cptr import Handle, NULL
+from miniaudio._cptr import Handle
 from std.os import abort
 from std.memory import ArcPointer
 
@@ -70,13 +70,13 @@ comptime ENCODING_FORMAT_WAV = EncodingFormat.WAV
 
 struct Encoder(Movable):
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["encoder"]
     var _channels: UInt32  # needed to derive frame_count from interleaved input
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: Handle,
+        ptr: Handle["encoder"],
         channels: UInt32,
     ):
         self._lib = lib^

@@ -15,7 +15,7 @@ A sound can come from a file (`from_file`), from a `DataSource` you built
 to play, loop points, an initial seek position, a group or node to feed into.
 """
 
-from miniaudio._cptr import Handle, NULL
+from miniaudio._cptr import Handle
 from std.memory import ArcPointer
 
 from miniaudio._lib import MaLib
@@ -58,7 +58,7 @@ import miniaudio._ffi.data_source_raw as dsraw
 struct Sound(Movable):
     var _lib: ArcPointer[MaLib]
     var _engine: ArcPointer[Engine]  # keeps the owning engine alive
-    var _ptr: Handle
+    var _ptr: Handle["sound"]
     var _source: Optional[ArcPointer[DataSource]]  # keeps a caller-supplied source alive
     var _group: Optional[ArcPointer[SoundGroup]]  # keeps the group it feeds alive
     var _node: Optional[ArcPointer[EngineNode]]  # keeps the engine node it feeds alive
@@ -67,7 +67,7 @@ struct Sound(Movable):
         out self,
         var lib: ArcPointer[MaLib],
         var engine: ArcPointer[Engine],
-        ptr: Handle,
+        ptr: Handle["sound"],
     ):
         self._lib = lib^
         self._engine = engine^
@@ -543,13 +543,13 @@ struct SoundConfig(Movable):
     """
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["sound_config"]
     var _source: Optional[ArcPointer[DataSource]]
     var _group: Optional[ArcPointer[SoundGroup]]
     var _node: Optional[ArcPointer[EngineNode]]
 
     def __init__(
-        out self, var lib: ArcPointer[MaLib], ptr: Handle
+        out self, var lib: ArcPointer[MaLib], ptr: Handle["sound_config"]
     ):
         self._lib = lib^
         self._ptr = ptr
@@ -599,7 +599,7 @@ struct SoundConfig(Movable):
 
     def clear_data_source(mut self) raises MaError:
         var code = raw.sound_config_set_data_source(
-            self._lib[], self._ptr, NULL
+            self._lib[], self._ptr, None
         )
         self._lib[].check("sound config clear_data_source failed", code)
         self._source = None
@@ -629,7 +629,7 @@ struct SoundConfig(Movable):
     def clear_attachment(mut self) raises MaError:
         """Back to the default: attach straight to the engine's endpoint."""
         var code = raw.sound_config_set_initial_attachment_node(
-            self._lib[], self._ptr, NULL, UInt32(0)
+            self._lib[], self._ptr, None, UInt32(0)
         )
         self._lib[].check("sound config clear_attachment failed", code)
         self._group = None

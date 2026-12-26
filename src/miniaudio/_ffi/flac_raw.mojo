@@ -13,7 +13,7 @@ read that would overflow it.
 Memory init does not copy: the caller must keep `data` alive until uninit.
 """
 
-from miniaudio._cptr import COpaquePtr, NULL, nullable, fn_ptr
+from miniaudio._cptr import COpaquePtr, fn_ptr, Handle, HandleArg, live, NULL, nullable
 from miniaudio._lib import MaLib
 from miniaudio.result import MaResult
 from miniaudio._ffi.decoder_raw import MaCount
@@ -30,17 +30,17 @@ from miniaudio._ffi.stream_raw import (
 from miniaudio._ffi.wav_raw import MaCodecFormat
 
 
-def flac_alloc(lib: MaLib) -> COpaquePtr:
-    return lib.call["ma_shim_flac_alloc", COpaquePtr]()
+def flac_alloc(lib: MaLib) -> Optional[Handle["flac"]]:
+    return live["flac"](lib.call["ma_shim_flac_alloc", COpaquePtr]())
 
 
-def flac_free(lib: MaLib, h: COpaquePtr):
-    lib.call["ma_shim_flac_free", NoneType](h)
+def flac_free(lib: MaLib, h: HandleArg["flac"]):
+    lib.call["ma_shim_flac_free", NoneType](h.raw)
 
 
 def flac_init_file(
     lib: MaLib,
-    h: COpaquePtr,
+    h: HandleArg["flac"],
     path: String,
     preferred_format: Int,
     seek_point_count: UInt32,
@@ -48,7 +48,7 @@ def flac_init_file(
     var path_c = path + "\x00"
     return MaResult(
         lib.call["ma_shim_flac_init_file", Int32](
-            h,
+            h.raw,
             nullable(path_c.as_bytes().unsafe_ptr()),
             Int32(preferred_format),
             seek_point_count,
@@ -58,14 +58,14 @@ def flac_init_file(
 
 def flac_init_memory(
     lib: MaLib,
-    h: COpaquePtr,
+    h: HandleArg["flac"],
     data: List[UInt8],
     preferred_format: Int,
     seek_point_count: UInt32,
 ) -> MaResult:
     return MaResult(
         lib.call["ma_shim_flac_init_memory", Int32](
-            h,
+            h.raw,
             nullable(data.unsafe_ptr()),
             len(data),
             Int32(preferred_format),
@@ -74,13 +74,13 @@ def flac_init_memory(
     )
 
 
-def flac_uninit(lib: MaLib, h: COpaquePtr) -> MaResult:
-    return MaResult(lib.call["ma_shim_flac_uninit", Int32](h))
+def flac_uninit(lib: MaLib, h: HandleArg["flac"]) -> MaResult:
+    return MaResult(lib.call["ma_shim_flac_uninit", Int32](h.raw))
 
 
 def flac_read_pcm_frames(
     lib: MaLib,
-    h: COpaquePtr,
+    h: HandleArg["flac"],
     mut out: List[Float32],
     frame_count: UInt64,
 ) -> MaCount:
@@ -92,7 +92,7 @@ def flac_read_pcm_frames(
     var holder = [UInt64(0)]
     var code = MaResult(
         lib.call["ma_shim_flac_read_pcm_frames", Int32](
-            h,
+            h.raw,
             nullable(out.unsafe_ptr()),
             UInt64(len(out) * 4),
             frame_count,
@@ -104,7 +104,7 @@ def flac_read_pcm_frames(
 
 def flac_read_pcm_frames_s16(
     lib: MaLib,
-    h: COpaquePtr,
+    h: HandleArg["flac"],
     mut out: List[Int16],
     frame_count: UInt64,
 ) -> MaCount:
@@ -112,7 +112,7 @@ def flac_read_pcm_frames_s16(
     var holder = [UInt64(0)]
     var code = MaResult(
         lib.call["ma_shim_flac_read_pcm_frames", Int32](
-            h,
+            h.raw,
             nullable(out.unsafe_ptr()),
             UInt64(len(out) * 2),
             frame_count,
@@ -123,20 +123,20 @@ def flac_read_pcm_frames_s16(
 
 
 def flac_seek_to_pcm_frame(
-    lib: MaLib, h: COpaquePtr, frame_index: UInt64
+    lib: MaLib, h: HandleArg["flac"], frame_index: UInt64
 ) -> MaResult:
-    return MaResult(lib.call["ma_shim_flac_seek_to_pcm_frame", Int32](h, frame_index))
+    return MaResult(lib.call["ma_shim_flac_seek_to_pcm_frame", Int32](h.raw, frame_index))
 
 
 def flac_get_data_format(
-    lib: MaLib, h: COpaquePtr
+    lib: MaLib, h: HandleArg["flac"]
 ) -> MaCodecFormat:
     var fmt = [Int32(0)]
     var channels = [UInt32(0)]
     var rate = [UInt32(0)]
     var code = MaResult(
         lib.call["ma_shim_flac_get_data_format", Int32](
-            h,
+            h.raw,
             nullable(fmt.unsafe_ptr()),
             nullable(channels.unsafe_ptr()),
             nullable(rate.unsafe_ptr()),
@@ -148,14 +148,14 @@ def flac_get_data_format(
 
 
 def flac_get_channel_map(
-    lib: MaLib, h: COpaquePtr, capacity: UInt32
+    lib: MaLib, h: HandleArg["flac"], capacity: UInt32
 ) -> MaChannelMap:
     """The channel map miniaudio reports for the stream, `capacity` entries long."""
     var buf = List[UInt8](capacity=Int(capacity))
     buf.resize(Int(capacity), UInt8(0))
     var code = MaResult(
         lib.call["ma_shim_flac_get_data_format", Int32](
-            h,
+            h.raw,
             NULL,
             NULL,
             NULL,
@@ -167,24 +167,24 @@ def flac_get_channel_map(
 
 
 def flac_get_cursor_in_pcm_frames(
-    lib: MaLib, h: COpaquePtr
+    lib: MaLib, h: HandleArg["flac"]
 ) -> MaCount:
     var holder = [UInt64(0)]
     var code = MaResult(
         lib.call["ma_shim_flac_get_cursor_in_pcm_frames", Int32](
-            h, nullable(holder.unsafe_ptr())
+            h.raw, nullable(holder.unsafe_ptr())
         )
     )
     return MaCount(code, holder[0])
 
 
 def flac_get_length_in_pcm_frames(
-    lib: MaLib, h: COpaquePtr
+    lib: MaLib, h: HandleArg["flac"]
 ) -> MaCount:
     var holder = [UInt64(0)]
     var code = MaResult(
         lib.call["ma_shim_flac_get_length_in_pcm_frames", Int32](
-            h, nullable(holder.unsafe_ptr())
+            h.raw, nullable(holder.unsafe_ptr())
         )
     )
     return MaCount(code, holder[0])
@@ -194,7 +194,7 @@ def flac_init_stream[
     S: ReadSeekTellStream
 ](
     lib: MaLib,
-    h: COpaquePtr,
+    h: HandleArg["flac"],
     user: StreamPtr[S],
     preferred_format: Int,
     seek_point_count: UInt32,
@@ -222,7 +222,7 @@ def flac_init_stream[
 
 def flac_init_stream_ptrs(
     lib: MaLib,
-    h: COpaquePtr,
+    h: HandleArg["flac"],
     on_read: COpaquePtr,
     on_seek: COpaquePtr,
     on_tell: COpaquePtr,
@@ -237,7 +237,7 @@ def flac_init_stream_ptrs(
     `flac_init_stream`."""
     return MaResult(
         lib.call["ma_shim_flac_init_stream", Int32](
-            h,
+            h.raw,
             on_read,
             on_seek,
             on_tell,
@@ -251,10 +251,10 @@ def flac_init_stream_ptrs(
 
 
 def flac_stream_user(
-    lib: MaLib, h: COpaquePtr, type_tag: UInt64
+    lib: MaLib, h: HandleArg["flac"], type_tag: UInt64
 ) -> COpaquePtr:
     """The stream the handle was initialised with, or NULL if it has none or
     `type_tag` (see `stream_tag`) is not the tag it was initialised with."""
     return lib.call[
         "ma_shim_flac_stream_user", COpaquePtr
-    ](h, type_tag)
+    ](h.raw, type_tag)

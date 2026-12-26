@@ -160,5 +160,5 @@ def decode_from_default_vfs(
     sample_rate: UInt32 = 0,
 ) raises MaError -> DecodedAudio:
     """Decodes a file through miniaudio's default (stdio) file system."""
-    var d = raw.decode_from_vfs(lib[], NULL, path, format.code(), channels, sample_rate)
+    var d = raw.decode_from_vfs(lib[], None, path, format.code(), channels, sample_rate)
     return _wrap(lib, d, "decode from default vfs failed")

@@ -40,7 +40,7 @@ Keep a node in use for as long as it should be heard — read something back fro
 it after the graph read, or hold it in a longer-lived binding.
 """
 
-from miniaudio._cptr import Handle
+from miniaudio._cptr import AnyNodeArg, Handle
 from std.memory import ArcPointer
 
 from miniaudio._lib import MaLib
@@ -65,14 +65,14 @@ struct NodeGraph(Movable):
     """
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["node_graph"]
     var _channels: UInt32
     var _owner: Optional[ArcPointer[Engine]]  # set for a borrowed view of an engine's graph
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: Handle,
+        ptr: Handle["node_graph"],
         channels: UInt32,
     ):
         self._lib = lib^
@@ -173,13 +173,13 @@ struct OffsetNode(Movable):
 
     var _lib: ArcPointer[MaLib]
     var _graph: ArcPointer[NodeGraph]
-    var _ptr: Handle
+    var _ptr: Handle["node"]
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
         var graph: ArcPointer[NodeGraph],
-        ptr: Handle,
+        ptr: Handle["node"],
     ):
         self._lib = lib^
         self._graph = graph^
@@ -280,7 +280,7 @@ struct OffsetNode(Movable):
 
     def _attach(
         mut self,
-        other: Handle,
+        other: AnyNodeArg,
         output_bus: UInt32,
         other_input_bus: UInt32,
     ) raises MaError:
@@ -418,13 +418,13 @@ struct UserNode[P: NodeProcessor](Movable):
 
     var _lib: ArcPointer[MaLib]
     var _graph: ArcPointer[NodeGraph]
-    var _ptr: Handle
+    var _ptr: Handle["node"]
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
         var graph: ArcPointer[NodeGraph],
-        ptr: Handle,
+        ptr: Handle["node"],
     ):
         self._lib = lib^
         self._graph = graph^
@@ -461,7 +461,7 @@ struct UserNode[P: NodeProcessor](Movable):
 
     def _attach(
         mut self,
-        other: Handle,
+        other: AnyNodeArg,
         output_bus: UInt32,
         other_input_bus: UInt32,
     ) raises MaError:
@@ -544,13 +544,13 @@ struct DelayNode(Movable):
 
     var _lib: ArcPointer[MaLib]
     var _graph: ArcPointer[NodeGraph]
-    var _ptr: Handle
+    var _ptr: Handle["delay_node"]
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
         var graph: ArcPointer[NodeGraph],
-        ptr: Handle,
+        ptr: Handle["delay_node"],
     ):
         self._lib = lib^
         self._graph = graph^
@@ -639,13 +639,13 @@ struct SplitterNode(Movable):
 
     var _lib: ArcPointer[MaLib]
     var _graph: ArcPointer[NodeGraph]
-    var _ptr: Handle
+    var _ptr: Handle["splitter_node"]
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
         var graph: ArcPointer[NodeGraph],
-        ptr: Handle,
+        ptr: Handle["splitter_node"],
     ):
         self._lib = lib^
         self._graph = graph^
@@ -695,13 +695,13 @@ struct EndpointNode(Movable):
 
     var _lib: ArcPointer[MaLib]
     var _engine: ArcPointer[Engine]
-    var _ptr: Handle
+    var _ptr: Handle["node"]
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
         var engine: ArcPointer[Engine],
-        ptr: Handle,
+        ptr: Handle["node"],
     ):
         self._lib = lib^
         self._engine = engine^
@@ -804,13 +804,13 @@ struct EngineNode(Movable):
 
     var _lib: ArcPointer[MaLib]
     var _graph: ArcPointer[NodeGraph]
-    var _ptr: Handle
+    var _ptr: Handle["engine_node"]
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
         var graph: ArcPointer[NodeGraph],
-        ptr: Handle,
+        ptr: Handle["engine_node"],
     ):
         self._lib = lib^
         self._graph = graph^

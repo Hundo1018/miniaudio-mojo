@@ -96,12 +96,12 @@ struct AtomicVec3f(Movable):
     """A vector that can be set and read from different threads (RAII over ma_atomic_vec3f)."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["atomic_vec3f"]
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: Handle,
+        ptr: Handle["atomic_vec3f"],
     ):
         self._lib = lib^
         self._ptr = ptr

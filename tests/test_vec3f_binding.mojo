@@ -134,10 +134,10 @@ def test_atomic_before_init_is_invalid_args() raises:
 def test_atomic_null_handle_ops_invalid_args() raises:
     var lib = _lib()
     var n = NULL
-    assert_equal(raw.atomic_vec3f_init(lib, n, Vec3(1, 1, 1)), MA_INVALID_ARGS)
-    assert_equal(raw.atomic_vec3f_set(lib, n, Vec3(1, 1, 1)), MA_INVALID_ARGS)
-    assert_equal(raw.atomic_vec3f_get(lib, n).result, MA_INVALID_ARGS)
-    raw.atomic_vec3f_free(lib, n)  # freeing NULL is a no-op
+    assert_equal(raw.atomic_vec3f_init(lib, None, Vec3(1, 1, 1)), MA_INVALID_ARGS)
+    assert_equal(raw.atomic_vec3f_set(lib, None, Vec3(1, 1, 1)), MA_INVALID_ARGS)
+    assert_equal(raw.atomic_vec3f_get(lib, None).result, MA_INVALID_ARGS)
+    raw.atomic_vec3f_free(lib, None)  # freeing NULL is a no-op
 
 
 def main() raises:

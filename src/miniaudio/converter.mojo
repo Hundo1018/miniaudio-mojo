@@ -106,13 +106,13 @@ struct Resampler(Movable):
     """Sample-rate converter (RAII). Owns its shim handle; uninits on drop."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["resampler"]
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: Handle,
+        ptr: Handle["resampler"],
         channels: UInt32,
     ):
         self._lib = lib^
@@ -241,14 +241,14 @@ struct ChannelConverter(Movable):
     """Channel count / channel map converter (RAII)."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["channel_converter"]
     var _channels_in: UInt32
     var _channels_out: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: Handle,
+        ptr: Handle["channel_converter"],
         channels_in: UInt32,
         channels_out: UInt32,
     ):
@@ -340,14 +340,14 @@ struct DataConverter(Movable):
     """Format + channels + rate conversion in one pipeline (RAII)."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["data_converter"]
     var _channels_in: UInt32
     var _channels_out: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: Handle,
+        ptr: Handle["data_converter"],
         channels_in: UInt32,
         channels_out: UInt32,
     ):
@@ -518,13 +518,13 @@ struct LinearResampler(Movable):
     """
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["linear_resampler"]
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: Handle,
+        ptr: Handle["linear_resampler"],
         channels: UInt32,
     ):
         self._lib = lib^

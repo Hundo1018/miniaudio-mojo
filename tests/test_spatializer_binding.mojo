@@ -14,7 +14,7 @@ FRONT_LEFT / FRONT_RIGHT: miniaudio picks side speakers so a hard pan reaches
 full left or right.
 """
 
-from miniaudio._cptr import COpaquePtr, NULL
+from miniaudio._cptr import Handle, HandleArg
 from std.testing import assert_equal, assert_true, assert_almost_equal, TestSuite
 
 from miniaudio._lib import MaLib
@@ -50,14 +50,14 @@ def _sink(n: Int) -> List[Float32]:
     return out^
 
 
-def _listener(lib: MaLib) raises -> COpaquePtr:
+def _listener(lib: MaLib) raises -> Optional[Handle["spatializer_listener"]]:
     var l = raw.spatializer_listener_alloc(lib)
     assert_true(Bool(l))
     assert_equal(raw.spatializer_listener_init(lib, l, STEREO), MA_SUCCESS)
     return l
 
 
-def _source(lib: MaLib) raises -> COpaquePtr:
+def _source(lib: MaLib) raises -> Optional[Handle["spatializer"]]:
     var s = raw.spatializer_alloc(lib)
     assert_true(Bool(s))
     assert_equal(raw.spatializer_init(lib, s, MONO, STEREO), MA_SUCCESS)
@@ -66,8 +66,8 @@ def _source(lib: MaLib) raises -> COpaquePtr:
 
 def _tail(
     lib: MaLib,
-    s: COpaquePtr,
-    l: COpaquePtr,
+    s: HandleArg["spatializer"],
+    l: HandleArg["spatializer_listener"],
 ) raises -> List[Float32]:
     """Process mono ones twice (warm-up, then settled); return the last frame (L, R)."""
     var out = _sink(FRAMES * 2)
@@ -216,13 +216,13 @@ def test_listener_operations_on_an_uninitialised_handle_are_invalid() raises:
     assert_equal(raw.spatializer_listener_uninit(lib, l), MA_SUCCESS)
     raw.spatializer_listener_free(lib, l)
 
-    assert_equal(raw.spatializer_listener_uninit(lib, NULL), MA_INVALID_ARGS)
-    assert_equal(raw.spatializer_listener_init(lib, NULL, STEREO), MA_INVALID_ARGS)
+    assert_equal(raw.spatializer_listener_uninit(lib, None), MA_INVALID_ARGS)
+    assert_equal(raw.spatializer_listener_init(lib, None, STEREO), MA_INVALID_ARGS)
     assert_equal(
-        raw.spatializer_listener_init_preallocated(lib, NULL, STEREO),
+        raw.spatializer_listener_init_preallocated(lib, None, STEREO),
         MA_INVALID_ARGS,
     )
-    raw.spatializer_listener_free(lib, NULL)
+    raw.spatializer_listener_free(lib, None)
 
 
 def test_listener_rejects_zero_output_channels() raises:
@@ -461,25 +461,25 @@ def test_spatializer_operations_on_an_uninitialised_handle_are_invalid() raises:
     # An initialised source with an unusable listener is rejected too.
     var ready = _source(lib)
     assert_equal(
-        raw.spatializer_process(lib, ready, NULL, out, _ones(4), UInt64(4)),
+        raw.spatializer_process(lib, ready, None, out, _ones(4), UInt64(4)),
         MA_INVALID_ARGS,
     )
     assert_equal(
         raw.spatializer_get_relative_position_and_direction(
-            lib, ready, NULL
+            lib, ready, None
         ).result,
         MA_INVALID_ARGS,
     )
     raw.spatializer_free(lib, ready)
     raw.spatializer_listener_free(lib, l)
 
-    assert_equal(raw.spatializer_uninit(lib, NULL), MA_INVALID_ARGS)
-    assert_equal(raw.spatializer_init(lib, NULL, MONO, STEREO), MA_INVALID_ARGS)
+    assert_equal(raw.spatializer_uninit(lib, None), MA_INVALID_ARGS)
+    assert_equal(raw.spatializer_init(lib, None, MONO, STEREO), MA_INVALID_ARGS)
     assert_equal(
-        raw.spatializer_init_preallocated(lib, NULL, MONO, STEREO),
+        raw.spatializer_init_preallocated(lib, None, MONO, STEREO),
         MA_INVALID_ARGS,
     )
-    raw.spatializer_free(lib, NULL)
+    raw.spatializer_free(lib, None)
 
 
 def test_spatializer_rejects_zero_channels() raises:

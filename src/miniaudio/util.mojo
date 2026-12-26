@@ -29,7 +29,7 @@ Quirks of miniaudio 0.11.25 that the shim or these wrappers account for:
   destination; `ma_strcat_s` clears it first.
 """
 
-from miniaudio._cptr import Handle, NULL
+from miniaudio._cptr import Handle, OpaquePtr
 from std.memory import ArcPointer
 
 from miniaudio._lib import MaLib
@@ -57,13 +57,13 @@ struct MemoryBlock(Movable):
     """A heap block from ma_malloc / ma_calloc, freed with ma_free on drop."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: OpaquePtr
     var _size: UInt64
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: Handle,
+        ptr: OpaquePtr,
         size: UInt64,
     ):
         self._lib = lib^
@@ -118,14 +118,14 @@ struct AlignedBlock(Movable):
     """A heap block whose address is a multiple of `alignment` (ma_aligned_malloc)."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: OpaquePtr
     var _size: UInt64
     var _alignment: UInt64
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: Handle,
+        ptr: OpaquePtr,
         size: UInt64,
         alignment: UInt64,
     ):
@@ -309,12 +309,12 @@ struct DynamicLibrary(Movable):
     """A loaded shared library (dlopen), closed on drop."""
 
     var _lib: ArcPointer[MaLib]
-    var _handle: Handle
+    var _handle: OpaquePtr
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        handle: Handle,
+        handle: OpaquePtr,
     ):
         self._lib = lib^
         self._handle = handle
@@ -326,7 +326,7 @@ struct DynamicLibrary(Movable):
             raise MaError(MaResult.DOES_NOT_EXIST, "ma_dlopen failed to load '" + filename + "'")
         return Self(lib.copy(), handle)
 
-    def symbol(self, name: String) raises MaError -> Handle:
+    def symbol(self, name: String) raises MaError -> OpaquePtr:
         """The address of the symbol; raises when the library does not export it."""
         guard case .some(sym) = raw.dl_sym(self._lib[], self._handle, raw.c_bytes(name)) else:
             raise MaError(MaResult.DOES_NOT_EXIST, "ma_dlsym: no symbol '" + name + "'")
@@ -352,12 +352,12 @@ struct Spinlock(Movable):
     """A heap spinlock. Locking it twice from one thread without unlocking hangs."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["spinlock"]
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: Handle,
+        ptr: Handle["spinlock"],
     ):
         self._lib = lib^
         self._ptr = ptr
@@ -403,13 +403,13 @@ struct DuplexRingBuffer(Movable):
     """
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["duplex_rb"]
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: Handle,
+        ptr: Handle["duplex_rb"],
         channels: UInt32,
     ):
         self._lib = lib^

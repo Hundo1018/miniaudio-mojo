@@ -28,7 +28,7 @@ time and serves reads from that block, so a setting changed mid-period is heard
 from the next period on; pull whole periods when you read it yourself (`read`).
 """
 
-from miniaudio._cptr import Handle, NULL
+from miniaudio._cptr import Handle
 from std.memory import ArcPointer
 
 from miniaudio._lib import MaLib
@@ -39,12 +39,12 @@ import miniaudio._ffi.engine_raw as raw
 
 struct Engine(Movable):
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["engine"]
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: Handle,
+        ptr: Handle["engine"],
     ):
         self._lib = lib^
         self._ptr = ptr

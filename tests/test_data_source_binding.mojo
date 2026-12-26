@@ -9,7 +9,7 @@ All 30 MA_API data_source functions are exercised here (positive and negative
 paths).
 """
 
-from miniaudio._cptr import COpaquePtr, NULL
+from miniaudio._cptr import Handle
 from std.testing import assert_equal, assert_true, assert_false, TestSuite
 
 from miniaudio._lib import MaLib
@@ -37,7 +37,7 @@ def _samples() -> List[Float32]:
     return buf^
 
 
-def _make(lib: MaLib) raises -> COpaquePtr:
+def _make(lib: MaLib) raises -> Optional[Handle["data_source"]]:
     """alloc + init_buffer; caller frees."""
     var ds = raw.data_source_alloc(lib)
     assert_true(Bool(ds))
@@ -184,7 +184,7 @@ def test_chaining_current_and_next() raises:
     assert_equal(self_current.result, MA_SUCCESS)
     assert_true(self_current.value)
 
-    var no_next = raw.data_source_next_is(lib, first, NULL)
+    var no_next = raw.data_source_next_is(lib, first, None)
     assert_equal(no_next.result, MA_SUCCESS)
     assert_true(no_next.value)
 
@@ -199,8 +199,8 @@ def test_chaining_current_and_next() raises:
     assert_true(current_second.value)
 
     # Clearing the chain restores the null next.
-    assert_equal(raw.data_source_set_next(lib, first, NULL), MA_SUCCESS)
-    var cleared = raw.data_source_next_is(lib, first, NULL)
+    assert_equal(raw.data_source_set_next(lib, first, None), MA_SUCCESS)
+    var cleared = raw.data_source_next_is(lib, first, None)
     assert_true(cleared.value)
 
     raw.data_source_free(lib, second)
@@ -225,7 +225,7 @@ def test_next_callback_roundtrip() raises:
     assert_true(installed.value)
 
     assert_equal(
-        raw.data_source_set_next_callback(lib, first, NULL), MA_SUCCESS
+        raw.data_source_set_next_callback(lib, first, None), MA_SUCCESS
     )
     var cleared = raw.data_source_has_next_callback(lib, first)
     assert_equal(cleared.result, MA_SUCCESS)
@@ -306,95 +306,95 @@ def test_null_handle_ops_invalid_args() raises:
 
     assert_equal(
         raw.data_source_init_buffer(
-            lib, NULL, frames, FRAMES, CHANNELS, SAMPLE_RATE
+            lib, None, frames, FRAMES, CHANNELS, SAMPLE_RATE
         ),
         MA_INVALID_ARGS,
     )
-    assert_equal(raw.data_source_uninit(lib, NULL), MA_INVALID_ARGS)
+    assert_equal(raw.data_source_uninit(lib, None), MA_INVALID_ARGS)
     assert_equal(
-        raw.data_source_read_pcm_frames(lib, NULL, out, UInt64(4)).result,
+        raw.data_source_read_pcm_frames(lib, None, out, UInt64(4)).result,
         MA_INVALID_ARGS,
     )
     assert_equal(
-        raw.data_source_seek_pcm_frames(lib, NULL, UInt64(4)).result,
+        raw.data_source_seek_pcm_frames(lib, None, UInt64(4)).result,
         MA_INVALID_ARGS,
     )
     assert_equal(
-        raw.data_source_seek_to_pcm_frame(lib, NULL, UInt64(0)),
+        raw.data_source_seek_to_pcm_frame(lib, None, UInt64(0)),
         MA_INVALID_ARGS,
     )
     assert_equal(
-        raw.data_source_seek_seconds(lib, NULL, Float32(1.0)).result,
+        raw.data_source_seek_seconds(lib, None, Float32(1.0)).result,
         MA_INVALID_ARGS,
     )
     assert_equal(
-        raw.data_source_seek_to_second(lib, NULL, Float32(1.0)),
+        raw.data_source_seek_to_second(lib, None, Float32(1.0)),
         MA_INVALID_ARGS,
     )
     assert_equal(
-        raw.data_source_get_data_format(lib, NULL).result, MA_INVALID_ARGS
+        raw.data_source_get_data_format(lib, None).result, MA_INVALID_ARGS
     )
     assert_equal(
-        raw.data_source_get_cursor_in_pcm_frames(lib, NULL).result,
+        raw.data_source_get_cursor_in_pcm_frames(lib, None).result,
         MA_INVALID_ARGS,
     )
     assert_equal(
-        raw.data_source_get_length_in_pcm_frames(lib, NULL).result,
+        raw.data_source_get_length_in_pcm_frames(lib, None).result,
         MA_INVALID_ARGS,
     )
     assert_equal(
-        raw.data_source_get_cursor_in_seconds(lib, NULL).result,
+        raw.data_source_get_cursor_in_seconds(lib, None).result,
         MA_INVALID_ARGS,
     )
     assert_equal(
-        raw.data_source_get_length_in_seconds(lib, NULL).result,
+        raw.data_source_get_length_in_seconds(lib, None).result,
         MA_INVALID_ARGS,
     )
     assert_equal(
-        raw.data_source_set_looping(lib, NULL, True), MA_INVALID_ARGS
+        raw.data_source_set_looping(lib, None, True), MA_INVALID_ARGS
     )
-    assert_false(raw.data_source_is_looping(lib, NULL))
+    assert_false(raw.data_source_is_looping(lib, None))
     assert_equal(
         raw.data_source_set_range_in_pcm_frames(
-            lib, NULL, UInt64(0), UInt64(1)
+            lib, None, UInt64(0), UInt64(1)
         ),
         MA_INVALID_ARGS,
     )
     assert_equal(
-        raw.data_source_get_range_in_pcm_frames(lib, NULL).result,
+        raw.data_source_get_range_in_pcm_frames(lib, None).result,
         MA_INVALID_ARGS,
     )
     assert_equal(
         raw.data_source_set_loop_point_in_pcm_frames(
-            lib, NULL, UInt64(0), UInt64(1)
+            lib, None, UInt64(0), UInt64(1)
         ),
         MA_INVALID_ARGS,
     )
     assert_equal(
-        raw.data_source_get_loop_point_in_pcm_frames(lib, NULL).result,
+        raw.data_source_get_loop_point_in_pcm_frames(lib, None).result,
         MA_INVALID_ARGS,
     )
     assert_equal(
-        raw.data_source_set_current(lib, NULL, NULL),
+        raw.data_source_set_current(lib, None, None),
         MA_INVALID_ARGS,
     )
     assert_equal(
-        raw.data_source_current_is(lib, NULL, NULL).result,
+        raw.data_source_current_is(lib, None, None).result,
         MA_INVALID_ARGS,
     )
     assert_equal(
-        raw.data_source_set_next(lib, NULL, NULL), MA_INVALID_ARGS
+        raw.data_source_set_next(lib, None, None), MA_INVALID_ARGS
     )
     assert_equal(
-        raw.data_source_next_is(lib, NULL, NULL).result,
+        raw.data_source_next_is(lib, None, None).result,
         MA_INVALID_ARGS,
     )
     assert_equal(
-        raw.data_source_set_next_callback(lib, NULL, NULL),
+        raw.data_source_set_next_callback(lib, None, None),
         MA_INVALID_ARGS,
     )
     assert_equal(
-        raw.data_source_has_next_callback(lib, NULL).result,
+        raw.data_source_has_next_callback(lib, None).result,
         MA_INVALID_ARGS,
     )
 
@@ -403,15 +403,15 @@ def test_node_null_handle_ops_invalid_args() raises:
     """data_source_node ops on a null handle return MA_INVALID_ARGS."""
     var lib = _lib()
     assert_equal(
-        raw.data_source_node_init(lib, NULL, NULL, NULL),
+        raw.data_source_node_init(lib, None, None, None),
         MA_INVALID_ARGS,
     )
-    assert_equal(raw.data_source_node_uninit(lib, NULL), MA_INVALID_ARGS)
+    assert_equal(raw.data_source_node_uninit(lib, None), MA_INVALID_ARGS)
     assert_equal(
-        raw.data_source_node_set_looping(lib, NULL, True), MA_INVALID_ARGS
+        raw.data_source_node_set_looping(lib, None, True), MA_INVALID_ARGS
     )
-    assert_false(raw.data_source_node_is_looping(lib, NULL))
-    raw.data_source_node_free(lib, NULL)  # must not crash
+    assert_false(raw.data_source_node_is_looping(lib, None))
+    raw.data_source_node_free(lib, None)  # must not crash
 
 
 def test_ops_before_init_invalid_args() raises:
@@ -479,7 +479,7 @@ def test_uninit_uninitialized_is_success() raises:
 def test_free_null_handle_is_noop() raises:
     """free(null) must not crash."""
     var lib = _lib()
-    raw.data_source_free(lib, NULL)
+    raw.data_source_free(lib, None)
 
 
 def main() raises:

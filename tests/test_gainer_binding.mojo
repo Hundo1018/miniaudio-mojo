@@ -114,15 +114,15 @@ def test_null_handle_ops_invalid_args() raises:
     var src = _ones(4)
     var dst = _zeros(4)
     var gains: List[Float32] = [Float32(0.5)]
-    assert_equal(raw.gainer_init(lib, n, 1, 4), MA_INVALID_ARGS)
-    assert_equal(raw.gainer_init_preallocated(lib, n, 1, 4), MA_INVALID_ARGS)
-    assert_equal(raw.gainer_uninit(lib, n), MA_INVALID_ARGS)
-    assert_equal(raw.gainer_process(lib, n, dst, src, 4), MA_INVALID_ARGS)
-    assert_equal(raw.gainer_set_gain(lib, n, 0.5), MA_INVALID_ARGS)
-    assert_equal(raw.gainer_set_gains(lib, n, gains), MA_INVALID_ARGS)
-    assert_equal(raw.gainer_set_master_volume(lib, n, 0.5), MA_INVALID_ARGS)
-    assert_equal(raw.gainer_get_master_volume(lib, n).result, MA_INVALID_ARGS)
-    raw.gainer_free(lib, n)
+    assert_equal(raw.gainer_init(lib, None, 1, 4), MA_INVALID_ARGS)
+    assert_equal(raw.gainer_init_preallocated(lib, None, 1, 4), MA_INVALID_ARGS)
+    assert_equal(raw.gainer_uninit(lib, None), MA_INVALID_ARGS)
+    assert_equal(raw.gainer_process(lib, None, dst, src, 4), MA_INVALID_ARGS)
+    assert_equal(raw.gainer_set_gain(lib, None, 0.5), MA_INVALID_ARGS)
+    assert_equal(raw.gainer_set_gains(lib, None, gains), MA_INVALID_ARGS)
+    assert_equal(raw.gainer_set_master_volume(lib, None, 0.5), MA_INVALID_ARGS)
+    assert_equal(raw.gainer_get_master_volume(lib, None).result, MA_INVALID_ARGS)
+    raw.gainer_free(lib, None)
 
 
 def test_uninit_and_reinit() raises:

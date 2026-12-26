@@ -10,7 +10,7 @@ spatialization across sounds routed through it. Like `Sound`, it holds an
 parent group to nest into and the node channel counts.
 """
 
-from miniaudio._cptr import Handle, NULL
+from miniaudio._cptr import Handle
 from std.memory import ArcPointer
 
 from miniaudio._lib import MaLib
@@ -24,13 +24,13 @@ import miniaudio._ffi.sound_group_raw as raw
 struct SoundGroup(Movable):
     var _lib: ArcPointer[MaLib]
     var _engine: ArcPointer[Engine]  # keeps the owning engine alive
-    var _ptr: Handle
+    var _ptr: Handle["sound_group"]
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
         var engine: ArcPointer[Engine],
-        ptr: Handle,
+        ptr: Handle["sound_group"],
     ):
         self._lib = lib^
         self._engine = engine^
@@ -282,11 +282,11 @@ struct SoundGroupConfig(Movable):
     """
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["sound_group_config"]
     var _parent: Optional[ArcPointer[SoundGroup]]
 
     def __init__(
-        out self, var lib: ArcPointer[MaLib], ptr: Handle
+        out self, var lib: ArcPointer[MaLib], ptr: Handle["sound_group_config"]
     ):
         self._lib = lib^
         self._ptr = ptr
@@ -332,7 +332,7 @@ struct SoundGroupConfig(Movable):
 
     def clear_parent(mut self) raises MaError:
         var code = raw.sound_group_config_set_parent(
-            self._lib[], self._ptr, NULL, UInt32(0)
+            self._lib[], self._ptr, None, UInt32(0)
         )
         self._lib[].check("sound group config clear_parent failed", code)
         self._parent = None

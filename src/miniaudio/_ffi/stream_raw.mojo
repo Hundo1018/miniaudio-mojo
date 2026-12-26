@@ -18,7 +18,7 @@ bytes; -20 MA_IO_ERROR for a stream method that raises or reports a count it
 cannot have; -25 MA_BAD_SEEK for a seek that raises.
 """
 
-from miniaudio._cptr import Handle
+from miniaudio._cptr import OpaquePtr
 from std.memory import alloc, Layout, Allocation, dealloc
 from std.reflection import reflect
 
@@ -62,7 +62,7 @@ def stream_take[S: Movable & Deinitable](cell: StreamPtr[S]) -> S:
     return value^
 
 
-def stream_destroy[S: Movable & Deinitable](user: Handle):
+def stream_destroy[S: Movable & Deinitable](user: OpaquePtr):
     """The shim's destroy callback for a stream of type `S`."""
     stream_reclaim[S](user.unsafe_bitcast[S]())
 
@@ -72,7 +72,7 @@ def stream_destroy[S: Movable & Deinitable](user: Handle):
 
 def stream_read_tramp[
     S: ReadSeekStream
-](user: Handle, buffer: Handle, count: UInt, bytes_read: Handle) -> Int32:
+](user: OpaquePtr, buffer: OpaquePtr, count: UInt, bytes_read: OpaquePtr) -> Int32:
     """Fills `buffer` from the stream like fread: it keeps asking the stream until
     `count` bytes have arrived or the stream ends, so a stream may hand back
     short reads (miniaudio's parsers take any short read for the end of the data).
@@ -111,7 +111,7 @@ def stream_read_tramp[
 
 def stream_seek_tramp[
     S: ReadSeekStream
-](user: Handle, offset: Int64, origin: Int32) -> Int32:
+](user: OpaquePtr, offset: Int64, origin: Int32) -> Int32:
     try:
         user.unsafe_bitcast[S]()[].seek(offset, Int(origin))
         return MA_SUCCESS.code
@@ -121,7 +121,7 @@ def stream_seek_tramp[
 
 def stream_tell_tramp[
     S: ReadSeekTellStream
-](user: Handle, cursor: Handle) -> Int32:
+](user: OpaquePtr, cursor: OpaquePtr) -> Int32:
     try:
         var position = user.unsafe_bitcast[S]()[].tell()
         cursor.unsafe_bitcast[Int64]().unsafe_offset(0)[] = position
@@ -132,7 +132,7 @@ def stream_tell_tramp[
 
 def sink_write_tramp[
     S: WriteSeekStream
-](user: Handle, buffer: Handle, count: UInt, bytes_written: Handle) -> Int32:
+](user: OpaquePtr, buffer: OpaquePtr, count: UInt, bytes_written: OpaquePtr) -> Int32:
     """Drains `buffer` into the sink like fwrite: it keeps offering the rest until
     all `count` bytes are taken, so a sink may take less than it is given.
 
@@ -164,7 +164,7 @@ def sink_write_tramp[
 
 def sink_seek_tramp[
     S: WriteSeekStream
-](user: Handle, offset: Int64, origin: Int32) -> Int32:
+](user: OpaquePtr, offset: Int64, origin: Int32) -> Int32:
     try:
         user.unsafe_bitcast[S]()[].seek(offset, Int(origin))
         return MA_SUCCESS.code

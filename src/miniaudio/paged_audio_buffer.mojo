@@ -40,13 +40,13 @@ struct PagedAudioBuffer(Movable):
     """Expandable list of PCM pages plus a reader over it (RAII)."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["paged_audio_buffer"]
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: Handle,
+        ptr: Handle["paged_audio_buffer"],
         channels: UInt32,
     ):
         self._lib = lib^

@@ -16,7 +16,7 @@ which falls back to the default VFS when given none. The `*_via_default` methods
 here drive that second path.
 """
 
-from miniaudio._cptr import Handle, NULL
+from miniaudio._cptr import Handle
 from std.memory import ArcPointer
 
 from miniaudio._lib import MaLib
@@ -52,10 +52,10 @@ struct Context(Movable):
     """miniaudio's backend handle, on the null backend (RAII)."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["context"]
 
     def __init__(
-        out self, var lib: ArcPointer[MaLib], ptr: Handle
+        out self, var lib: ArcPointer[MaLib], ptr: Handle["context"]
     ):
         self._lib = lib^
         self._ptr = ptr
@@ -124,10 +124,10 @@ struct Vfs(Movable):
     """
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["vfs"]
 
     def __init__(
-        out self, var lib: ArcPointer[MaLib], ptr: Handle
+        out self, var lib: ArcPointer[MaLib], ptr: Handle["vfs"]
     ):
         self._lib = lib^
         self._ptr = ptr

@@ -72,14 +72,14 @@ struct Device(Movable):
     """
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["device"]
     var _source: Optional[Decoder]  # kept alive for the device's lifetime; the cb pulls from it
     var _owner: Optional[ArcPointer[Engine]]  # set for a borrowed view of an engine's device
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: Handle,
+        ptr: Handle["device"],
         var source: Optional[Decoder],
     ):
         self._lib = lib^
@@ -309,12 +309,12 @@ struct DeviceJobThread(Movable):
     """
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["device_job_thread"]
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: Handle,
+        ptr: Handle["device_job_thread"],
     ):
         self._lib = lib^
         self._ptr = ptr

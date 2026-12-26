@@ -36,9 +36,9 @@ struct Mutex(Movable):
     """A mutual-exclusion lock (RAII)."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["mutex"]
 
-    def __init__(out self, var lib: ArcPointer[MaLib], ptr: Handle):
+    def __init__(out self, var lib: ArcPointer[MaLib], ptr: Handle["mutex"]):
         self._lib = lib^
         self._ptr = ptr
 
@@ -77,9 +77,9 @@ struct Event(Movable):
     """A one-shot signal other threads can wait on (RAII)."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["event"]
 
-    def __init__(out self, var lib: ArcPointer[MaLib], ptr: Handle):
+    def __init__(out self, var lib: ArcPointer[MaLib], ptr: Handle["event"]):
         self._lib = lib^
         self._ptr = ptr
 
@@ -118,9 +118,9 @@ struct Semaphore(Movable):
     """A counting semaphore (RAII)."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["semaphore"]
 
-    def __init__(out self, var lib: ArcPointer[MaLib], ptr: Handle):
+    def __init__(out self, var lib: ArcPointer[MaLib], ptr: Handle["semaphore"]):
         self._lib = lib^
         self._ptr = ptr
 
@@ -160,9 +160,9 @@ struct Fence(Movable):
     """A counter other work can wait to reach zero (RAII)."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["fence"]
 
-    def __init__(out self, var lib: ArcPointer[MaLib], ptr: Handle):
+    def __init__(out self, var lib: ArcPointer[MaLib], ptr: Handle["fence"]):
         self._lib = lib^
         self._ptr = ptr
 
@@ -206,9 +206,9 @@ struct AsyncEvent(Movable):
     """A notification that can be waited on (RAII)."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["async_event"]
 
-    def __init__(out self, var lib: ArcPointer[MaLib], ptr: Handle):
+    def __init__(out self, var lib: ArcPointer[MaLib], ptr: Handle["async_event"]):
         self._lib = lib^
         self._ptr = ptr
 
@@ -247,9 +247,9 @@ struct AsyncPoll(Movable):
     """A notification you check rather than wait on (RAII)."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["async_poll"]
 
-    def __init__(out self, var lib: ArcPointer[MaLib], ptr: Handle):
+    def __init__(out self, var lib: ArcPointer[MaLib], ptr: Handle["async_poll"]):
         self._lib = lib^
         self._ptr = ptr
 
@@ -295,9 +295,9 @@ struct JobQueue(Movable):
     """
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["job_queue"]
 
-    def __init__(out self, var lib: ArcPointer[MaLib], ptr: Handle):
+    def __init__(out self, var lib: ArcPointer[MaLib], ptr: Handle["job_queue"]):
         self._lib = lib^
         self._ptr = ptr
 
@@ -373,10 +373,10 @@ struct Log(Movable):
     """
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["log"]
     var _owner: Optional[ArcPointer[Engine]]  # set for a borrowed view of an engine's log
 
-    def __init__(out self, var lib: ArcPointer[MaLib], ptr: Handle):
+    def __init__(out self, var lib: ArcPointer[MaLib], ptr: Handle["log"]):
         self._lib = lib^
         self._ptr = ptr
         self._owner = None
@@ -461,9 +461,9 @@ struct SlotAllocator(Movable):
     """The lock-free slot allocator behind the job queue (RAII)."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["slot_allocator"]
 
-    def __init__(out self, var lib: ArcPointer[MaLib], ptr: Handle):
+    def __init__(out self, var lib: ArcPointer[MaLib], ptr: Handle["slot_allocator"]):
         self._lib = lib^
         self._ptr = ptr
 

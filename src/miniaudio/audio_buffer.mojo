@@ -44,13 +44,13 @@ struct AudioBufferRef(Movable):
     """Non-owning view over PCM frames (RAII). Uninits on drop."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["audio_buffer_ref"]
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: Handle,
+        ptr: Handle["audio_buffer_ref"],
         channels: UInt32,
     ):
         self._lib = lib^
@@ -144,13 +144,13 @@ struct AudioBuffer(Movable):
     """Owning in-memory PCM buffer (RAII). Uninits on drop."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["audio_buffer"]
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: Handle,
+        ptr: Handle["audio_buffer"],
         channels: UInt32,
     ):
         self._lib = lib^
@@ -160,7 +160,7 @@ struct AudioBuffer(Movable):
     @staticmethod
     def _finish(
         lib: ArcPointer[MaLib],
-        ptr: Handle,
+        ptr: Handle["audio_buffer"],
         channels: UInt32,
         code: MaResult,
         action: String,
@@ -171,7 +171,7 @@ struct AudioBuffer(Movable):
         return Self(lib.copy(), ptr, channels)
 
     @staticmethod
-    def _new_handle(lib: ArcPointer[MaLib]) raises MaError -> Handle:
+    def _new_handle(lib: ArcPointer[MaLib]) raises MaError -> Handle["audio_buffer"]:
         guard case .some(ptr) = raw.audio_buffer_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "audio_buffer_alloc failed (out of memory)")
         return ptr

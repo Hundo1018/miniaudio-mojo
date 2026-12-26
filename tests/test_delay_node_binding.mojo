@@ -5,7 +5,7 @@ offset node so the delay has something to work on. All 9 MA_API ma_delay_node
 functions are exercised here (positive and negative paths).
 """
 
-from miniaudio._cptr import COpaquePtr, NULL
+from miniaudio._cptr import Handle, HandleArg
 from std.testing import assert_equal, assert_true, assert_almost_equal, TestSuite
 
 from miniaudio._lib import MaLib
@@ -28,15 +28,15 @@ def _sink(n: Int) -> List[Float32]:
     return out^
 
 
-def _graph(lib: MaLib) raises -> COpaquePtr:
+def _graph(lib: MaLib) raises -> Optional[Handle["node_graph"]]:
     var g = raw.node_graph_alloc(lib)
     assert_equal(raw.node_graph_init(lib, g, STEREO), MA_SUCCESS)
     return g
 
 
 def _delay(
-    lib: MaLib, g: COpaquePtr
-) raises -> COpaquePtr:
+    lib: MaLib, g: HandleArg["node_graph"]
+) raises -> Optional[Handle["delay_node"]]:
     var d = raw.delay_node_alloc(lib)
     assert_equal(
         raw.delay_node_init(lib, d, g, STEREO, RATE, UInt32(16), Float32(0.5)),
@@ -177,14 +177,14 @@ def test_uninit_is_idempotent_and_null_safe() raises:
     assert_equal(raw.delay_node_uninit(lib, d), MA_SUCCESS)
     raw.delay_node_free(lib, d)
 
-    assert_equal(raw.delay_node_uninit(lib, NULL), MA_INVALID_ARGS)
+    assert_equal(raw.delay_node_uninit(lib, None), MA_INVALID_ARGS)
     assert_equal(
         raw.delay_node_init(
-            lib, NULL, g, STEREO, RATE, UInt32(16), Float32(0.5)
+            lib, None, g, STEREO, RATE, UInt32(16), Float32(0.5)
         ),
         MA_INVALID_ARGS,
     )
-    raw.delay_node_free(lib, NULL)
+    raw.delay_node_free(lib, None)
     raw.node_graph_free(lib, g)
 
 

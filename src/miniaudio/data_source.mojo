@@ -12,7 +12,7 @@ point, chaining) reachable from Mojo with no device, engine, or file involved.
 node is alive; `__deinit__` uninits the node first.
 """
 
-from miniaudio._cptr import Handle, NULL
+from miniaudio._cptr import Handle
 from std.memory import ArcPointer
 
 from miniaudio._lib import MaLib
@@ -46,13 +46,13 @@ struct DataSource(Movable):
     """
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["data_source"]
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: Handle,
+        ptr: Handle["data_source"],
         channels: UInt32,
     ):
         self._lib = lib^
@@ -272,7 +272,7 @@ struct DataSource(Movable):
         self._lib[].check("data source set_next failed", code)
 
     def clear_next(mut self) raises MaError:
-        var code = raw.data_source_set_next(self._lib[], self._ptr, NULL)
+        var code = raw.data_source_set_next(self._lib[], self._ptr, None)
         self._lib[].check("data source clear_next failed", code)
 
     def next_is(self, ref other: DataSource) raises MaError -> Bool:
@@ -282,7 +282,7 @@ struct DataSource(Movable):
 
     def has_next(self) raises MaError -> Bool:
         """Whether a next source is chained (i.e. next is not null)."""
-        var rc = raw.data_source_next_is(self._lib[], self._ptr, NULL)
+        var rc = raw.data_source_next_is(self._lib[], self._ptr, None)
         self._lib[].check("data source next_is failed", rc.result)
         return not rc.value
 
@@ -295,7 +295,7 @@ struct DataSource(Movable):
 
     def clear_next_callback(mut self) raises MaError:
         var code = raw.data_source_set_next_callback(
-            self._lib[], self._ptr, NULL
+            self._lib[], self._ptr, None
         )
         self._lib[].check("data source clear_next_callback failed", code)
 
@@ -329,14 +329,14 @@ struct DataSourceNode(Movable):
     var _lib: ArcPointer[MaLib]
     var _engine: ArcPointer[Engine]
     var _source: ArcPointer[DataSource]
-    var _ptr: Handle
+    var _ptr: Handle["data_source_node"]
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
         var engine: ArcPointer[Engine],
         var source: ArcPointer[DataSource],
-        ptr: Handle,
+        ptr: Handle["data_source_node"],
     ):
         self._lib = lib^
         self._engine = engine^

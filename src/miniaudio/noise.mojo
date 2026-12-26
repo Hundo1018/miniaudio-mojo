@@ -22,13 +22,13 @@ struct Noise(Movable):
     """PCM noise generator (RAII). Owns its shim handle; uninits on drop."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["noise"]
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: Handle,
+        ptr: Handle["noise"],
         channels: UInt32,
     ):
         self._lib = lib^

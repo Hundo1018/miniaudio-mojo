@@ -4,7 +4,7 @@ The shim takes the processor over whether init succeeds or not, so every
 rejected call must still run the drop callback exactly once.
 """
 
-from miniaudio._cptr import COpaquePtr, NULL
+from miniaudio._cptr import COpaquePtr, Handle, NULL
 from std.testing import assert_equal, assert_true, TestSuite
 
 from miniaudio._lib import MaLib
@@ -43,7 +43,7 @@ def _lib() raises -> MaLib:
     return MaLib.default()
 
 
-def _graph(lib: MaLib) raises -> COpaquePtr:
+def _graph(lib: MaLib) raises -> Optional[Handle["node_graph"]]:
     var g = raw.node_graph_alloc(lib)
     assert_equal(raw.node_graph_init(lib, g, 2), MA_SUCCESS)
     return g
@@ -77,15 +77,15 @@ def test_rejected_inits_drop_the_processor() raises:
     var dp = dropped.unsafe_ptr().unsafe_origin_cast[MutUnsafeUntrackedOrigin]()
     var g = _graph(lib)
     var n = raw.node_alloc(lib)
-    assert_equal(raw.node_init_user(lib, NULL, g, 2, 0, stream_leak(Flat(0, dp))), MA_INVALID_ARGS)
-    assert_equal(raw.node_init_user(lib, n, NULL, 2, 0, stream_leak(Flat(0, dp))), MA_INVALID_ARGS)
+    assert_equal(raw.node_init_user(lib, None, g, 2, 0, stream_leak(Flat(0, dp))), MA_INVALID_ARGS)
+    assert_equal(raw.node_init_user(lib, n, None, 2, 0, stream_leak(Flat(0, dp))), MA_INVALID_ARGS)
     assert_equal(raw.node_init_user(lib, n, g, 0, 0, stream_leak(Flat(0, dp))), MA_INVALID_ARGS)
     assert_equal(raw.node_init_user(lib, n, g, 2, 2, stream_leak(Flat(0, dp))), MA_INVALID_ARGS)
     assert_equal(dropped[0], 4)
     # no drop callback: nothing could free the user pointer, so nothing is touched
     assert_equal(raw.node_init_user_ptrs(lib, n, g, 2, 0, NULL, NULL, NULL), MA_INVALID_ARGS)
     assert_equal(raw.node_user(lib, n), NULL)
-    assert_equal(raw.node_user(lib, NULL), NULL)
+    assert_equal(raw.node_user(lib, None), NULL)
     raw.node_free(lib, n)
     raw.node_graph_free(lib, g)
 

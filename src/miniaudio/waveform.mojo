@@ -23,13 +23,13 @@ struct Waveform(Movable):
     """PCM waveform generator (RAII). Owns its shim handle; uninits on drop."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["waveform"]
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: Handle,
+        ptr: Handle["waveform"],
         channels: UInt32,
     ):
         self._lib = lib^
@@ -105,13 +105,13 @@ struct PulseWave(Movable):
     """
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["pulsewave"]
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: Handle,
+        ptr: Handle["pulsewave"],
         channels: UInt32,
     ):
         self._lib = lib^

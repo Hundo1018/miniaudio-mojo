@@ -35,13 +35,13 @@ struct Biquad(Movable):
     """A raw biquad, configured directly by its six coefficients."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["biquad"]
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: Handle,
+        ptr: Handle["biquad"],
         channels: UInt32,
     ):
         self._lib = lib^
@@ -148,13 +148,13 @@ struct Lpf1(Movable):
     """A first-order low-pass filter."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["lpf1"]
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: Handle,
+        ptr: Handle["lpf1"],
         channels: UInt32,
     ):
         self._lib = lib^
@@ -249,13 +249,13 @@ struct Hpf1(Movable):
     """A first-order high-pass filter."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["hpf1"]
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: Handle,
+        ptr: Handle["hpf1"],
         channels: UInt32,
     ):
         self._lib = lib^
@@ -345,13 +345,13 @@ struct Lpf2(Movable):
     """A second-order low-pass filter."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["lpf2"]
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: Handle,
+        ptr: Handle["lpf2"],
         channels: UInt32,
     ):
         self._lib = lib^
@@ -449,13 +449,13 @@ struct Hpf2(Movable):
     """A second-order high-pass filter."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["hpf2"]
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: Handle,
+        ptr: Handle["hpf2"],
         channels: UInt32,
     ):
         self._lib = lib^
@@ -548,13 +548,13 @@ struct Lpf(Movable):
     """A low-pass filter of arbitrary order, stacked from first- and second-order blocks."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["lpf"]
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: Handle,
+        ptr: Handle["lpf"],
         channels: UInt32,
     ):
         self._lib = lib^
@@ -652,13 +652,13 @@ struct Hpf(Movable):
     """A high-pass filter of arbitrary order, stacked from first- and second-order blocks."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["hpf"]
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: Handle,
+        ptr: Handle["hpf"],
         channels: UInt32,
     ):
         self._lib = lib^
@@ -752,14 +752,14 @@ struct BiquadNode(Movable):
 
     var _lib: ArcPointer[MaLib]
     var _engine: ArcPointer[Engine]
-    var _ptr: Handle
+    var _ptr: Handle["biquad_node"]
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
         var engine: ArcPointer[Engine],
-        ptr: Handle,
+        ptr: Handle["biquad_node"],
         channels: UInt32,
     ):
         self._lib = lib^
@@ -824,14 +824,14 @@ struct LpfNode(Movable):
 
     var _lib: ArcPointer[MaLib]
     var _engine: ArcPointer[Engine]
-    var _ptr: Handle
+    var _ptr: Handle["lpf_node"]
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
         var engine: ArcPointer[Engine],
-        ptr: Handle,
+        ptr: Handle["lpf_node"],
         channels: UInt32,
     ):
         self._lib = lib^
@@ -890,14 +890,14 @@ struct HpfNode(Movable):
 
     var _lib: ArcPointer[MaLib]
     var _engine: ArcPointer[Engine]
-    var _ptr: Handle
+    var _ptr: Handle["hpf_node"]
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
         var engine: ArcPointer[Engine],
-        ptr: Handle,
+        ptr: Handle["hpf_node"],
         channels: UInt32,
     ):
         self._lib = lib^
@@ -955,13 +955,13 @@ struct Bpf2(Movable):
     """A second-order band-pass filter."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["bpf2"]
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: Handle,
+        ptr: Handle["bpf2"],
         channels: UInt32,
     ):
         self._lib = lib^
@@ -1051,13 +1051,13 @@ struct Bpf(Movable):
     """A band-pass filter of arbitrary order."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["bpf"]
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: Handle,
+        ptr: Handle["bpf"],
         channels: UInt32,
     ):
         self._lib = lib^
@@ -1147,13 +1147,13 @@ struct Notch2(Movable):
     """A second-order notch: `frequency` is removed, `q` sets how narrowly."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["notch2"]
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: Handle,
+        ptr: Handle["notch2"],
         channels: UInt32,
     ):
         self._lib = lib^
@@ -1243,13 +1243,13 @@ struct Peak2(Movable):
     """A peaking EQ band: `gain_db` applied around `frequency`."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["peak2"]
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: Handle,
+        ptr: Handle["peak2"],
         channels: UInt32,
     ):
         self._lib = lib^
@@ -1342,13 +1342,13 @@ struct Loshelf2(Movable):
     """A low shelf: `gain_db` applied below `frequency`."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["loshelf2"]
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: Handle,
+        ptr: Handle["loshelf2"],
         channels: UInt32,
     ):
         self._lib = lib^
@@ -1441,13 +1441,13 @@ struct Hishelf2(Movable):
     """A high shelf: `gain_db` applied above `frequency`."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["hishelf2"]
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: Handle,
+        ptr: Handle["hishelf2"],
         channels: UInt32,
     ):
         self._lib = lib^
@@ -1541,14 +1541,14 @@ struct BpfNode(Movable):
 
     var _lib: ArcPointer[MaLib]
     var _engine: ArcPointer[Engine]
-    var _ptr: Handle
+    var _ptr: Handle["bpf_node"]
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
         var engine: ArcPointer[Engine],
-        ptr: Handle,
+        ptr: Handle["bpf_node"],
         channels: UInt32,
     ):
         self._lib = lib^
@@ -1605,14 +1605,14 @@ struct NotchNode(Movable):
 
     var _lib: ArcPointer[MaLib]
     var _engine: ArcPointer[Engine]
-    var _ptr: Handle
+    var _ptr: Handle["notch_node"]
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
         var engine: ArcPointer[Engine],
-        ptr: Handle,
+        ptr: Handle["notch_node"],
         channels: UInt32,
     ):
         self._lib = lib^
@@ -1669,14 +1669,14 @@ struct PeakNode(Movable):
 
     var _lib: ArcPointer[MaLib]
     var _engine: ArcPointer[Engine]
-    var _ptr: Handle
+    var _ptr: Handle["peak_node"]
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
         var engine: ArcPointer[Engine],
-        ptr: Handle,
+        ptr: Handle["peak_node"],
         channels: UInt32,
     ):
         self._lib = lib^
@@ -1738,14 +1738,14 @@ struct LoshelfNode(Movable):
 
     var _lib: ArcPointer[MaLib]
     var _engine: ArcPointer[Engine]
-    var _ptr: Handle
+    var _ptr: Handle["loshelf_node"]
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
         var engine: ArcPointer[Engine],
-        ptr: Handle,
+        ptr: Handle["loshelf_node"],
         channels: UInt32,
     ):
         self._lib = lib^
@@ -1807,14 +1807,14 @@ struct HishelfNode(Movable):
 
     var _lib: ArcPointer[MaLib]
     var _engine: ArcPointer[Engine]
-    var _ptr: Handle
+    var _ptr: Handle["hishelf_node"]
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
         var engine: ArcPointer[Engine],
-        ptr: Handle,
+        ptr: Handle["hishelf_node"],
         channels: UInt32,
     ):
         self._lib = lib^

@@ -4,7 +4,7 @@ Deterministic and hardware-independent: uses an embedded in-memory WAV and a
 generated WAV file (build/test_assets/sine_440_stereo.wav).
 """
 
-from miniaudio._cptr import COpaquePtr, Handle, NULL
+from miniaudio._cptr import Handle, NULL, OpaquePtr
 from std.testing import assert_false, assert_equal, assert_true, TestSuite
 from miniaudio.result import MaResult
 
@@ -117,25 +117,25 @@ def test_invalid_format_code_rejected() raises:
 
 def test_null_handle_ops_invalid_args() raises:
     var lib = _lib()
-    assert_equal(raw.decoder_uninit(lib, NULL), MA_INVALID_ARGS)
-    assert_equal(raw.decoder_seek_to_pcm_frame(lib, NULL, 0), MA_INVALID_ARGS)
+    assert_equal(raw.decoder_uninit(lib, None), MA_INVALID_ARGS)
+    assert_equal(raw.decoder_seek_to_pcm_frame(lib, None, 0), MA_INVALID_ARGS)
     assert_equal(
-        raw.decoder_get_length_in_pcm_frames(lib, NULL).result, MA_INVALID_ARGS
+        raw.decoder_get_length_in_pcm_frames(lib, None).result, MA_INVALID_ARGS
     )
     # Remaining null-handle paths
-    assert_equal(raw.decoder_init_file(lib, NULL, WAV_PATH, FMT_F32, 2, 48000), MA_INVALID_ARGS)
+    assert_equal(raw.decoder_init_file(lib, None, WAV_PATH, FMT_F32, 2, 48000), MA_INVALID_ARGS)
     assert_equal(
-        raw.decoder_get_cursor_in_pcm_frames(lib, NULL).result, MA_INVALID_ARGS
+        raw.decoder_get_cursor_in_pcm_frames(lib, None).result, MA_INVALID_ARGS
     )
-    assert_equal(raw.decoder_output_channels(lib, NULL), UInt32(0))
-    assert_equal(raw.decoder_output_sample_rate(lib, NULL), UInt32(0))
-    assert_equal(raw.decoder_output_format(lib, NULL), 0)
+    assert_equal(raw.decoder_output_channels(lib, None), UInt32(0))
+    assert_equal(raw.decoder_output_sample_rate(lib, None), UInt32(0))
+    assert_equal(raw.decoder_output_format(lib, None), 0)
 
 
 def test_free_null_handle_is_noop() raises:
     """Freeing a null handle must be a safe no-op (C guard: if h == NULL return)."""
     var lib = _lib()
-    raw.decoder_free(lib, NULL)  # must not crash
+    raw.decoder_free(lib, None)  # must not crash
 
 
 def test_uninit_uninitialized_handle_is_success() raises:
@@ -198,7 +198,7 @@ def test_init_file_default_preserves_native_format() raises:
 def test_init_file_default_negative_and_reinit() raises:
     """init_file_default: null handle, missing file, and re-init auto-uninit branch."""
     var lib = _lib()
-    assert_equal(raw.decoder_init_file_default(lib, NULL, WAV_PATH), MA_INVALID_ARGS)
+    assert_equal(raw.decoder_init_file_default(lib, None, WAV_PATH), MA_INVALID_ARGS)
 
     var dec = raw.decoder_alloc(lib)
     assert_true(
@@ -230,7 +230,7 @@ def test_init_file_vfs_negative_and_reinit() raises:
     """init_file_vfs: null handle, invalid format, missing file, and re-init branch."""
     var lib = _lib()
     assert_equal(
-        raw.decoder_init_file_vfs(lib, NULL, WAV_PATH, FMT_F32, 2, 48000),
+        raw.decoder_init_file_vfs(lib, None, WAV_PATH, FMT_F32, 2, 48000),
         MA_INVALID_ARGS,
     )
     var dec = raw.decoder_alloc(lib)
@@ -275,7 +275,7 @@ def test_get_available_frames() raises:
 def test_get_available_frames_invalid() raises:
     """get_available_frames: null handle and before-init both return MA_INVALID_ARGS."""
     var lib = _lib()
-    assert_equal(raw.decoder_get_available_frames(lib, NULL).result, MA_INVALID_ARGS)
+    assert_equal(raw.decoder_get_available_frames(lib, None).result, MA_INVALID_ARGS)
     var dec = raw.decoder_alloc(lib)
     # Allocated but not initialized -> !initialized guard.
     assert_equal(raw.decoder_get_available_frames(lib, dec).result, MA_INVALID_ARGS)
@@ -290,14 +290,14 @@ def test_get_available_frames_invalid() raises:
 
 def _stream_decoder(
     lib: MaLib, mut tally: List[Int], data: List[UInt8]
-) raises -> COpaquePtr:
+) raises -> Optional[Handle["decoder"]]:
     var dec = raw.decoder_alloc(lib)
     var cell = stream_leak(TallyBytes(data.copy(), tally_ptr(tally)))
     assert_equal(raw.decoder_init_stream(lib, dec, cell, FMT_F32, 0, 0), MA_SUCCESS)
     return dec
 
 
-def _memory_decoder(lib: MaLib, data: List[UInt8]) raises -> COpaquePtr:
+def _memory_decoder(lib: MaLib, data: List[UInt8]) raises -> Optional[Handle["decoder"]]:
     var dec = raw.decoder_alloc(lib)
     assert_equal(raw.decoder_init_memory(lib, dec, data, FMT_F32, 0, 0), MA_SUCCESS)
     return dec
@@ -391,7 +391,7 @@ def test_init_stream_rejects_bad_arguments() raises:
     var t = new_tally()
     # a null handle: still consumes (destroys) the stream
     var c1 = stream_leak(TallyBytes(data.copy(), tally_ptr(t)))
-    assert_equal(raw.decoder_init_stream(lib, NULL, c1, FMT_F32, 0, 0), MA_INVALID_ARGS)
+    assert_equal(raw.decoder_init_stream(lib, None, c1, FMT_F32, 0, 0), MA_INVALID_ARGS)
     assert_equal(t[T_DESTROYED], 1)
     # an out-of-range format code
     var dec = raw.decoder_alloc(lib)
@@ -399,12 +399,12 @@ def test_init_stream_rejects_bad_arguments() raises:
     assert_equal(raw.decoder_init_stream(lib, dec, c2, 99, 0, 0), MA_INVALID_ARGS)
     assert_equal(t[T_DESTROYED], 2)
     # null callbacks / user pointer, passed bare (never called: the shim refuses first)
-    var fake = Handle(unsafe_from_address=Int(4096))
+    var fake = OpaquePtr(unsafe_from_address=Int(4096))
     var none = NULL
     assert_equal(raw.decoder_init_stream_ptrs(lib, dec, none, fake, none, fake, 1, FMT_F32, 0, 0), MA_INVALID_ARGS)
     assert_equal(raw.decoder_init_stream_ptrs(lib, dec, fake, none, none, fake, 1, FMT_F32, 0, 0), MA_INVALID_ARGS)
     assert_equal(raw.decoder_init_stream_ptrs(lib, dec, fake, fake, none, none, 1, FMT_F32, 0, 0), MA_INVALID_ARGS)
-    assert_equal(raw.decoder_init_stream_ptrs(lib, NULL, fake, fake, none, fake, 1, FMT_F32, 0, 0), MA_INVALID_ARGS)
+    assert_equal(raw.decoder_init_stream_ptrs(lib, None, fake, fake, none, fake, 1, FMT_F32, 0, 0), MA_INVALID_ARGS)
     # none of that left the handle usable
     var buf = _zeros(8)
     assert_equal(raw.decoder_read_pcm_frames(lib, dec, buf, 4).result, MA_INVALID_ARGS)
@@ -421,7 +421,7 @@ def test_stream_user_hands_back_the_stream_only_for_its_type() raises:
     assert_equal(raw.decoder_init_stream(lib, dec, cell, FMT_F32, 0, 0), MA_SUCCESS)
     assert_equal(Int(raw.decoder_stream_user(lib, dec, stream_tag[TallyBytes]()).value()), Int(cell))
     assert_false(Bool(raw.decoder_stream_user(lib, dec, stream_tag[TallySink]())))  # another type
-    assert_false(Bool(raw.decoder_stream_user(lib, NULL, stream_tag[TallyBytes]())))
+    assert_false(Bool(raw.decoder_stream_user(lib, None, stream_tag[TallyBytes]())))
     # a decoder opened from a file or memory has no stream
     var f = raw.decoder_alloc(lib)
     assert_equal(raw.decoder_init_file(lib, f, WAV_PATH, FMT_F32, 2, 48000), MA_SUCCESS)

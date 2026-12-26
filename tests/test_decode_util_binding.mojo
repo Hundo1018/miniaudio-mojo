@@ -283,7 +283,7 @@ def test_decode_from_vfs_matches_decode_file() raises:
 
 def test_decode_from_vfs_null_handle_uses_default_filesystem() raises:
     var lib = _lib()
-    var d = raw.decode_from_vfs(lib, NULL, MP3_PATH, FMT_F32, 0, 0)
+    var d = raw.decode_from_vfs(lib, None, MP3_PATH, FMT_F32, 0, 0)
     assert_equal(d.result, MA_SUCCESS)
     assert_equal(d.frame_count, UInt64(CODEC_FRAMES))
     raw.decode_free(lib, d.frames)

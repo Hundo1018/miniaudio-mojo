@@ -9,7 +9,7 @@ allocated in wasm memory with `web_alloc` / `web_free`. Every function that can
 fail returns an ma_result code (0 = MA_SUCCESS) instead of raising.
 """
 
-from miniaudio._cptr import COpaquePtr, Handle, NULL
+from miniaudio._cptr import COpaquePtr, NULL, OpaquePtr
 from std.memory import alloc, Layout
 
 from miniaudio import MaError, MaResult
@@ -25,11 +25,11 @@ struct _Handle(Movable, Deinitable):
         self.out = List[Float32]()
 
 
-def _handle(h: Handle) -> Pointer[_Handle, MutUnsafeUntrackedOrigin]:
+def _handle(h: OpaquePtr) -> Pointer[_Handle, MutUnsafeUntrackedOrigin]:
     return h.unsafe_bitcast[_Handle]()
 
 
-def _bytes(data: Handle, length: UInt64) -> List[UInt8]:
+def _bytes(data: OpaquePtr, length: UInt64) -> List[UInt8]:
     var out = List[UInt8](capacity=Int(length))
     var p = data.unsafe_bitcast[UInt8]()
     for i in range(Int(length)):
@@ -66,7 +66,7 @@ def web_free(p: COpaquePtr) abi("C"):
 
 
 @export
-def web_set_tone(h: Handle, frequency_hz: Float32, gain: Float32) abi("C") -> Int32:
+def web_set_tone(h: OpaquePtr, frequency_hz: Float32, gain: Float32) abi("C") -> Int32:
     try:
         _handle(h)[].scene.set_tone(frequency_hz, gain)
         return 0
@@ -75,7 +75,7 @@ def web_set_tone(h: Handle, frequency_hz: Float32, gain: Float32) abi("C") -> In
 
 
 @export
-def web_load_clip(h: Handle, data: Handle, length: UInt64) abi("C") -> Int32:
+def web_load_clip(h: OpaquePtr, data: OpaquePtr, length: UInt64) abi("C") -> Int32:
     """Decode the encoded file image at `data` and play it once."""
     try:
         _handle(h)[].scene.load_clip(_bytes(data, length))
@@ -85,7 +85,7 @@ def web_load_clip(h: Handle, data: Handle, length: UInt64) abi("C") -> Int32:
 
 
 @export
-def web_render(h: Handle, frames: UInt32) abi("C") -> COpaquePtr:
+def web_render(h: OpaquePtr, frames: UInt32) abi("C") -> COpaquePtr:
     """Mix `frames` stereo frames; returns a pointer to them (valid until the next
     call on this handle), or NULL on failure."""
     try:
@@ -97,7 +97,7 @@ def web_render(h: Handle, frames: UInt32) abi("C") -> COpaquePtr:
 
 
 @export
-def web_render_scene(data: Handle, length: UInt64, frames: UInt32, dst: Handle) abi("C") -> Int32:
+def web_render_scene(data: OpaquePtr, length: UInt64, frames: UInt32, dst: OpaquePtr) abi("C") -> Int32:
     """The parity scene (scene.render_scene) into `out` (`frames * 2` f32)."""
     try:
         var pcm = render_scene(_bytes(data, length), Int(frames))

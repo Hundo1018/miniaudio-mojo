@@ -5,7 +5,6 @@ object, so no device, engine, or file is involved. All 8 MA_API channel
 converter functions are exercised here (positive and negative paths).
 """
 
-from miniaudio._cptr import NULL
 from std.testing import assert_equal, assert_true, assert_almost_equal, TestSuite
 
 from miniaudio._lib import MaLib
@@ -242,20 +241,20 @@ def test_uninit_is_idempotent_and_null_safe() raises:
     assert_equal(raw.channel_converter_uninit(lib, cc), MA_SUCCESS)
     raw.channel_converter_free(lib, cc)
 
-    assert_equal(raw.channel_converter_uninit(lib, NULL), MA_INVALID_ARGS)
+    assert_equal(raw.channel_converter_uninit(lib, None), MA_INVALID_ARGS)
     assert_equal(
         raw.channel_converter_init(
-            lib, NULL, FMT_F32, UInt32(2), UInt32(1), RECTANGULAR
+            lib, None, FMT_F32, UInt32(2), UInt32(1), RECTANGULAR
         ),
         MA_INVALID_ARGS,
     )
     assert_equal(
         raw.channel_converter_init_preallocated(
-            lib, NULL, FMT_F32, UInt32(2), UInt32(1), RECTANGULAR
+            lib, None, FMT_F32, UInt32(2), UInt32(1), RECTANGULAR
         ),
         MA_INVALID_ARGS,
     )
-    raw.channel_converter_free(lib, NULL)
+    raw.channel_converter_free(lib, None)
 
 
 def main() raises:

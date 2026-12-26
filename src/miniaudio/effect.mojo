@@ -46,13 +46,13 @@ struct Delay(Movable):
     """
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["delay"]
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: Handle,
+        ptr: Handle["delay"],
         channels: UInt32,
     ):
         self._lib = lib^
@@ -121,13 +121,13 @@ struct Gainer(Movable):
     """Smoothed per-channel gain (RAII over ma_gainer). f32 only."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["gainer"]
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: Handle,
+        ptr: Handle["gainer"],
         channels: UInt32,
     ):
         self._lib = lib^
@@ -204,13 +204,13 @@ struct Panner(Movable):
     """
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["panner"]
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: Handle,
+        ptr: Handle["panner"],
         channels: UInt32,
     ):
         self._lib = lib^
@@ -267,13 +267,13 @@ struct Fader(Movable):
     """Linear volume ramp (RAII over ma_fader). f32 only."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["fader"]
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: Handle,
+        ptr: Handle["fader"],
         channels: UInt32,
     ):
         self._lib = lib^

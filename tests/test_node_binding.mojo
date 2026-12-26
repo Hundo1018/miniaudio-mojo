@@ -7,7 +7,7 @@ number rather than silence. All 23 MA_API ma_node functions are exercised here
 (positive and negative paths).
 """
 
-from miniaudio._cptr import COpaquePtr, NULL
+from miniaudio._cptr import Handle, HandleArg
 from std.testing import assert_equal, assert_true, assert_almost_equal, TestSuite
 
 from miniaudio._lib import MaLib
@@ -31,15 +31,15 @@ def _sink(n: Int) -> List[Float32]:
     return out^
 
 
-def _graph(lib: MaLib) raises -> COpaquePtr:
+def _graph(lib: MaLib) raises -> Optional[Handle["node_graph"]]:
     var g = raw.node_graph_alloc(lib)
     assert_equal(raw.node_graph_init(lib, g, STEREO), MA_SUCCESS)
     return g
 
 
 def _node(
-    lib: MaLib, g: COpaquePtr, offset: Float32
-) raises -> COpaquePtr:
+    lib: MaLib, g: HandleArg["node_graph"], offset: Float32
+) raises -> Optional[Handle["node"]]:
     var n = raw.node_alloc(lib)
     assert_equal(raw.node_init(lib, n, g, STEREO, offset), MA_SUCCESS)
     return n
@@ -290,16 +290,16 @@ def test_uninit_is_idempotent_and_null_safe() raises:
     assert_equal(raw.node_uninit(lib, n), MA_SUCCESS)
     raw.node_free(lib, n)
 
-    assert_equal(raw.node_uninit(lib, NULL), MA_INVALID_ARGS)
+    assert_equal(raw.node_uninit(lib, None), MA_INVALID_ARGS)
     assert_equal(
-        raw.node_init(lib, NULL, g, STEREO, Float32(0)), MA_INVALID_ARGS
+        raw.node_init(lib, None, g, STEREO, Float32(0)), MA_INVALID_ARGS
     )
     assert_equal(
-        raw.node_init_preallocated(lib, NULL, g, STEREO, Float32(0)),
+        raw.node_init_preallocated(lib, None, g, STEREO, Float32(0)),
         MA_INVALID_ARGS,
     )
-    assert_equal(raw.node_get_heap_size(lib, NULL, STEREO).result, MA_INVALID_ARGS)
-    raw.node_free(lib, NULL)
+    assert_equal(raw.node_get_heap_size(lib, None, STEREO).result, MA_INVALID_ARGS)
+    raw.node_free(lib, None)
     raw.node_graph_free(lib, g)
 
 

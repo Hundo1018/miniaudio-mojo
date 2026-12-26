@@ -24,13 +24,13 @@ from miniaudio._ffi.stream_raw import stream_leak, stream_reclaim, stream_tag
 
 struct WavDecoder(Movable):
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["wav"]
     var _memory: List[UInt8]  # keeps init_memory backing alive; empty for files
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: Handle,
+        ptr: Handle["wav"],
         var memory: List[UInt8],
     ):
         self._lib = lib^

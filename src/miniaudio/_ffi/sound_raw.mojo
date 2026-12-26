@@ -5,7 +5,7 @@ Mirrors decoder_raw.mojo. A sound is initialised against an engine handle
 policy lives in the API layer (sound.mojo).
 """
 
-from miniaudio._cptr import Handle, COpaquePtr, NULL, nullable
+from miniaudio._cptr import AnyNodeArg, COpaquePtr, Handle, HandleArg, live, NULL, nullable, OpaquePtr
 
 from miniaudio._ffi.stream_raw import stream_leak, stream_reclaim
 from miniaudio._lib import MaLib
@@ -50,176 +50,176 @@ struct MaCone(Copyable, Movable):
     var outer_gain: Float32
 
 
-def sound_alloc(lib: MaLib) -> COpaquePtr:
-    return lib.call[
+def sound_alloc(lib: MaLib) -> Optional[Handle["sound"]]:
+    return live["sound"](lib.call[
         "ma_shim_sound_alloc", COpaquePtr
-    ]()
+    ]())
 
 
-def sound_free(lib: MaLib, snd: COpaquePtr):
-    lib.call["ma_shim_sound_free", NoneType](snd)
+def sound_free(lib: MaLib, snd: HandleArg["sound"]):
+    lib.call["ma_shim_sound_free", NoneType](snd.raw)
 
 
 def sound_init_from_file(
     lib: MaLib,
-    snd: COpaquePtr,
-    engine: COpaquePtr,
+    snd: HandleArg["sound"],
+    engine: HandleArg["engine"],
     path: String,
     flags: UInt32,
 ) -> MaResult:
     var path_c = path + "\x00"
     return MaResult(
         lib.call["ma_shim_sound_init_from_file", Int32](
-            snd, engine, nullable(path_c.as_bytes().unsafe_ptr()), flags
+            snd.raw, engine.raw, nullable(path_c.as_bytes().unsafe_ptr()), flags
         )
     )
 
 
-def sound_uninit(lib: MaLib, snd: COpaquePtr) -> MaResult:
-    return MaResult(lib.call["ma_shim_sound_uninit", Int32](snd))
+def sound_uninit(lib: MaLib, snd: HandleArg["sound"]) -> MaResult:
+    return MaResult(lib.call["ma_shim_sound_uninit", Int32](snd.raw))
 
 
-def sound_start(lib: MaLib, snd: COpaquePtr) -> MaResult:
-    return MaResult(lib.call["ma_shim_sound_start", Int32](snd))
+def sound_start(lib: MaLib, snd: HandleArg["sound"]) -> MaResult:
+    return MaResult(lib.call["ma_shim_sound_start", Int32](snd.raw))
 
 
-def sound_stop(lib: MaLib, snd: COpaquePtr) -> MaResult:
-    return MaResult(lib.call["ma_shim_sound_stop", Int32](snd))
+def sound_stop(lib: MaLib, snd: HandleArg["sound"]) -> MaResult:
+    return MaResult(lib.call["ma_shim_sound_stop", Int32](snd.raw))
 
 
-def sound_set_volume(lib: MaLib, snd: COpaquePtr, volume: Float32) -> MaResult:
-    return MaResult(lib.call["ma_shim_sound_set_volume", Int32](snd, volume))
+def sound_set_volume(lib: MaLib, snd: HandleArg["sound"], volume: Float32) -> MaResult:
+    return MaResult(lib.call["ma_shim_sound_set_volume", Int32](snd.raw, volume))
 
 
-def sound_get_volume(lib: MaLib, snd: COpaquePtr) -> Float32:
-    return lib.call["ma_shim_sound_get_volume", Float32](snd)
+def sound_get_volume(lib: MaLib, snd: HandleArg["sound"]) -> Float32:
+    return lib.call["ma_shim_sound_get_volume", Float32](snd.raw)
 
 
-def sound_set_pan(lib: MaLib, snd: COpaquePtr, pan: Float32) -> MaResult:
-    return MaResult(lib.call["ma_shim_sound_set_pan", Int32](snd, pan))
+def sound_set_pan(lib: MaLib, snd: HandleArg["sound"], pan: Float32) -> MaResult:
+    return MaResult(lib.call["ma_shim_sound_set_pan", Int32](snd.raw, pan))
 
 
-def sound_get_pan(lib: MaLib, snd: COpaquePtr) -> Float32:
-    return lib.call["ma_shim_sound_get_pan", Float32](snd)
+def sound_get_pan(lib: MaLib, snd: HandleArg["sound"]) -> Float32:
+    return lib.call["ma_shim_sound_get_pan", Float32](snd.raw)
 
 
-def sound_set_pitch(lib: MaLib, snd: COpaquePtr, pitch: Float32) -> MaResult:
-    return MaResult(lib.call["ma_shim_sound_set_pitch", Int32](snd, pitch))
+def sound_set_pitch(lib: MaLib, snd: HandleArg["sound"], pitch: Float32) -> MaResult:
+    return MaResult(lib.call["ma_shim_sound_set_pitch", Int32](snd.raw, pitch))
 
 
-def sound_get_pitch(lib: MaLib, snd: COpaquePtr) -> Float32:
-    return lib.call["ma_shim_sound_get_pitch", Float32](snd)
+def sound_get_pitch(lib: MaLib, snd: HandleArg["sound"]) -> Float32:
+    return lib.call["ma_shim_sound_get_pitch", Float32](snd.raw)
 
 
-def sound_set_looping(lib: MaLib, snd: COpaquePtr, looping: Bool) -> MaResult:
+def sound_set_looping(lib: MaLib, snd: HandleArg["sound"], looping: Bool) -> MaResult:
     return MaResult(
         lib.call["ma_shim_sound_set_looping", Int32](
-            snd, Int32(1) if looping else Int32(0)
+            snd.raw, Int32(1) if looping else Int32(0)
         )
     )
 
 
-def sound_is_looping(lib: MaLib, snd: COpaquePtr) -> Int:
-    return Int(lib.call["ma_shim_sound_is_looping", Int32](snd))
+def sound_is_looping(lib: MaLib, snd: HandleArg["sound"]) -> Int:
+    return Int(lib.call["ma_shim_sound_is_looping", Int32](snd.raw))
 
 
-def sound_is_playing(lib: MaLib, snd: COpaquePtr) -> Int:
-    return Int(lib.call["ma_shim_sound_is_playing", Int32](snd))
+def sound_is_playing(lib: MaLib, snd: HandleArg["sound"]) -> Int:
+    return Int(lib.call["ma_shim_sound_is_playing", Int32](snd.raw))
 
 
-def sound_at_end(lib: MaLib, snd: COpaquePtr) -> Int:
-    return Int(lib.call["ma_shim_sound_at_end", Int32](snd))
+def sound_at_end(lib: MaLib, snd: HandleArg["sound"]) -> Int:
+    return Int(lib.call["ma_shim_sound_at_end", Int32](snd.raw))
 
 
 def sound_set_spatialization_enabled(
-    lib: MaLib, snd: COpaquePtr, enabled: Bool
+    lib: MaLib, snd: HandleArg["sound"], enabled: Bool
 ) -> MaResult:
     return MaResult(
         lib.call["ma_shim_sound_set_spatialization_enabled", Int32](
-            snd, Int32(1) if enabled else Int32(0)
+            snd.raw, Int32(1) if enabled else Int32(0)
         )
     )
 
 
 def sound_is_spatialization_enabled(
-    lib: MaLib, snd: COpaquePtr
+    lib: MaLib, snd: HandleArg["sound"]
 ) -> Int:
-    return Int(lib.call["ma_shim_sound_is_spatialization_enabled", Int32](snd))
+    return Int(lib.call["ma_shim_sound_is_spatialization_enabled", Int32](snd.raw))
 
 
 def sound_seek_to_pcm_frame(
-    lib: MaLib, snd: COpaquePtr, frame_index: UInt64
+    lib: MaLib, snd: HandleArg["sound"], frame_index: UInt64
 ) -> MaResult:
     return MaResult(
-        lib.call["ma_shim_sound_seek_to_pcm_frame", Int32](snd, frame_index)
+        lib.call["ma_shim_sound_seek_to_pcm_frame", Int32](snd.raw, frame_index)
     )
 
 
 def sound_get_cursor_in_pcm_frames(
-    lib: MaLib, snd: COpaquePtr
+    lib: MaLib, snd: HandleArg["sound"]
 ) -> MaCount:
     var holder = [UInt64(0)]
     var code = MaResult(
         lib.call["ma_shim_sound_get_cursor_in_pcm_frames", Int32](
-            snd, nullable(holder.unsafe_ptr())
+            snd.raw, nullable(holder.unsafe_ptr())
         )
     )
     return MaCount(code, holder[0])
 
 
 def sound_get_length_in_pcm_frames(
-    lib: MaLib, snd: COpaquePtr
+    lib: MaLib, snd: HandleArg["sound"]
 ) -> MaCount:
     var holder = [UInt64(0)]
     var code = MaResult(
         lib.call["ma_shim_sound_get_length_in_pcm_frames", Int32](
-            snd, nullable(holder.unsafe_ptr())
+            snd.raw, nullable(holder.unsafe_ptr())
         )
     )
     return MaCount(code, holder[0])
 
 
 def sound_seek_to_second(
-    lib: MaLib, snd: COpaquePtr, seek_point: Float32
+    lib: MaLib, snd: HandleArg["sound"], seek_point: Float32
 ) -> MaResult:
     return MaResult(
-        lib.call["ma_shim_sound_seek_to_second", Int32](snd, seek_point)
+        lib.call["ma_shim_sound_seek_to_second", Int32](snd.raw, seek_point)
     )
 
 
 def sound_get_cursor_in_seconds(
-    lib: MaLib, snd: COpaquePtr
+    lib: MaLib, snd: HandleArg["sound"]
 ) -> MaSeconds:
     var holder = [Float32(0)]
     var code = MaResult(
         lib.call["ma_shim_sound_get_cursor_in_seconds", Int32](
-            snd, nullable(holder.unsafe_ptr())
+            snd.raw, nullable(holder.unsafe_ptr())
         )
     )
     return MaSeconds(code, holder[0])
 
 
 def sound_get_length_in_seconds(
-    lib: MaLib, snd: COpaquePtr
+    lib: MaLib, snd: HandleArg["sound"]
 ) -> MaSeconds:
     var holder = [Float32(0)]
     var code = MaResult(
         lib.call["ma_shim_sound_get_length_in_seconds", Int32](
-            snd, nullable(holder.unsafe_ptr())
+            snd.raw, nullable(holder.unsafe_ptr())
         )
     )
     return MaSeconds(code, holder[0])
 
 
 def sound_get_data_format(
-    lib: MaLib, snd: COpaquePtr
+    lib: MaLib, snd: HandleArg["sound"]
 ) -> MaDataFormat:
     var fmt = [Int32(0)]
     var ch = [UInt32(0)]
     var sr = [UInt32(0)]
     var code = MaResult(
         lib.call["ma_shim_sound_get_data_format", Int32](
-            snd, nullable(fmt.unsafe_ptr()), nullable(ch.unsafe_ptr()), nullable(sr.unsafe_ptr())
+            snd.raw, nullable(fmt.unsafe_ptr()), nullable(ch.unsafe_ptr()), nullable(sr.unsafe_ptr())
         )
     )
     return MaDataFormat(code, Int(fmt[0]), ch[0], sr[0])
@@ -229,219 +229,219 @@ def sound_get_data_format(
 
 
 def sound_set_position(
-    lib: MaLib, snd: COpaquePtr, x: Float32, y: Float32, z: Float32
+    lib: MaLib, snd: HandleArg["sound"], x: Float32, y: Float32, z: Float32
 ):
-    lib.call["ma_shim_sound_set_position", NoneType](snd, x, y, z)
+    lib.call["ma_shim_sound_set_position", NoneType](snd.raw, x, y, z)
 
 
-def sound_get_position(lib: MaLib, snd: COpaquePtr) -> Vec3:
+def sound_get_position(lib: MaLib, snd: HandleArg["sound"]) -> Vec3:
     var xs = [Float32(0)]
     var ys = [Float32(0)]
     var zs = [Float32(0)]
     lib.call["ma_shim_sound_get_position", NoneType](
-        snd, nullable(xs.unsafe_ptr()), nullable(ys.unsafe_ptr()), nullable(zs.unsafe_ptr())
+        snd.raw, nullable(xs.unsafe_ptr()), nullable(ys.unsafe_ptr()), nullable(zs.unsafe_ptr())
     )
     return Vec3(xs[0], ys[0], zs[0])
 
 
 def sound_set_direction(
-    lib: MaLib, snd: COpaquePtr, x: Float32, y: Float32, z: Float32
+    lib: MaLib, snd: HandleArg["sound"], x: Float32, y: Float32, z: Float32
 ):
-    lib.call["ma_shim_sound_set_direction", NoneType](snd, x, y, z)
+    lib.call["ma_shim_sound_set_direction", NoneType](snd.raw, x, y, z)
 
 
-def sound_get_direction(lib: MaLib, snd: COpaquePtr) -> Vec3:
+def sound_get_direction(lib: MaLib, snd: HandleArg["sound"]) -> Vec3:
     var xs = [Float32(0)]
     var ys = [Float32(0)]
     var zs = [Float32(0)]
     lib.call["ma_shim_sound_get_direction", NoneType](
-        snd, nullable(xs.unsafe_ptr()), nullable(ys.unsafe_ptr()), nullable(zs.unsafe_ptr())
+        snd.raw, nullable(xs.unsafe_ptr()), nullable(ys.unsafe_ptr()), nullable(zs.unsafe_ptr())
     )
     return Vec3(xs[0], ys[0], zs[0])
 
 
 def sound_get_direction_to_listener(
-    lib: MaLib, snd: COpaquePtr
+    lib: MaLib, snd: HandleArg["sound"]
 ) -> Vec3:
     var xs = [Float32(0)]
     var ys = [Float32(0)]
     var zs = [Float32(0)]
     lib.call["ma_shim_sound_get_direction_to_listener", NoneType](
-        snd, nullable(xs.unsafe_ptr()), nullable(ys.unsafe_ptr()), nullable(zs.unsafe_ptr())
+        snd.raw, nullable(xs.unsafe_ptr()), nullable(ys.unsafe_ptr()), nullable(zs.unsafe_ptr())
     )
     return Vec3(xs[0], ys[0], zs[0])
 
 
 def sound_set_velocity(
-    lib: MaLib, snd: COpaquePtr, x: Float32, y: Float32, z: Float32
+    lib: MaLib, snd: HandleArg["sound"], x: Float32, y: Float32, z: Float32
 ):
-    lib.call["ma_shim_sound_set_velocity", NoneType](snd, x, y, z)
+    lib.call["ma_shim_sound_set_velocity", NoneType](snd.raw, x, y, z)
 
 
-def sound_get_velocity(lib: MaLib, snd: COpaquePtr) -> Vec3:
+def sound_get_velocity(lib: MaLib, snd: HandleArg["sound"]) -> Vec3:
     var xs = [Float32(0)]
     var ys = [Float32(0)]
     var zs = [Float32(0)]
     lib.call["ma_shim_sound_get_velocity", NoneType](
-        snd, nullable(xs.unsafe_ptr()), nullable(ys.unsafe_ptr()), nullable(zs.unsafe_ptr())
+        snd.raw, nullable(xs.unsafe_ptr()), nullable(ys.unsafe_ptr()), nullable(zs.unsafe_ptr())
     )
     return Vec3(xs[0], ys[0], zs[0])
 
 
 def sound_set_attenuation_model(
-    lib: MaLib, snd: COpaquePtr, model: UInt32
+    lib: MaLib, snd: HandleArg["sound"], model: UInt32
 ):
-    lib.call["ma_shim_sound_set_attenuation_model", NoneType](snd, model)
+    lib.call["ma_shim_sound_set_attenuation_model", NoneType](snd.raw, model)
 
 
 def sound_get_attenuation_model(
-    lib: MaLib, snd: COpaquePtr
+    lib: MaLib, snd: HandleArg["sound"]
 ) -> UInt32:
-    return lib.call["ma_shim_sound_get_attenuation_model", UInt32](snd)
+    return lib.call["ma_shim_sound_get_attenuation_model", UInt32](snd.raw)
 
 
 def sound_set_positioning(
-    lib: MaLib, snd: COpaquePtr, positioning: UInt32
+    lib: MaLib, snd: HandleArg["sound"], positioning: UInt32
 ):
-    lib.call["ma_shim_sound_set_positioning", NoneType](snd, positioning)
+    lib.call["ma_shim_sound_set_positioning", NoneType](snd.raw, positioning)
 
 
 def sound_get_positioning(
-    lib: MaLib, snd: COpaquePtr
+    lib: MaLib, snd: HandleArg["sound"]
 ) -> UInt32:
-    return lib.call["ma_shim_sound_get_positioning", UInt32](snd)
+    return lib.call["ma_shim_sound_get_positioning", UInt32](snd.raw)
 
 
 def sound_set_rolloff(
-    lib: MaLib, snd: COpaquePtr, rolloff: Float32
+    lib: MaLib, snd: HandleArg["sound"], rolloff: Float32
 ):
-    lib.call["ma_shim_sound_set_rolloff", NoneType](snd, rolloff)
+    lib.call["ma_shim_sound_set_rolloff", NoneType](snd.raw, rolloff)
 
 
-def sound_get_rolloff(lib: MaLib, snd: COpaquePtr) -> Float32:
-    return lib.call["ma_shim_sound_get_rolloff", Float32](snd)
+def sound_get_rolloff(lib: MaLib, snd: HandleArg["sound"]) -> Float32:
+    return lib.call["ma_shim_sound_get_rolloff", Float32](snd.raw)
 
 
 def sound_set_min_gain(
-    lib: MaLib, snd: COpaquePtr, min_gain: Float32
+    lib: MaLib, snd: HandleArg["sound"], min_gain: Float32
 ):
-    lib.call["ma_shim_sound_set_min_gain", NoneType](snd, min_gain)
+    lib.call["ma_shim_sound_set_min_gain", NoneType](snd.raw, min_gain)
 
 
-def sound_get_min_gain(lib: MaLib, snd: COpaquePtr) -> Float32:
-    return lib.call["ma_shim_sound_get_min_gain", Float32](snd)
+def sound_get_min_gain(lib: MaLib, snd: HandleArg["sound"]) -> Float32:
+    return lib.call["ma_shim_sound_get_min_gain", Float32](snd.raw)
 
 
 def sound_set_max_gain(
-    lib: MaLib, snd: COpaquePtr, max_gain: Float32
+    lib: MaLib, snd: HandleArg["sound"], max_gain: Float32
 ):
-    lib.call["ma_shim_sound_set_max_gain", NoneType](snd, max_gain)
+    lib.call["ma_shim_sound_set_max_gain", NoneType](snd.raw, max_gain)
 
 
-def sound_get_max_gain(lib: MaLib, snd: COpaquePtr) -> Float32:
-    return lib.call["ma_shim_sound_get_max_gain", Float32](snd)
+def sound_get_max_gain(lib: MaLib, snd: HandleArg["sound"]) -> Float32:
+    return lib.call["ma_shim_sound_get_max_gain", Float32](snd.raw)
 
 
 def sound_set_min_distance(
-    lib: MaLib, snd: COpaquePtr, min_distance: Float32
+    lib: MaLib, snd: HandleArg["sound"], min_distance: Float32
 ):
-    lib.call["ma_shim_sound_set_min_distance", NoneType](snd, min_distance)
+    lib.call["ma_shim_sound_set_min_distance", NoneType](snd.raw, min_distance)
 
 
 def sound_get_min_distance(
-    lib: MaLib, snd: COpaquePtr
+    lib: MaLib, snd: HandleArg["sound"]
 ) -> Float32:
-    return lib.call["ma_shim_sound_get_min_distance", Float32](snd)
+    return lib.call["ma_shim_sound_get_min_distance", Float32](snd.raw)
 
 
 def sound_set_max_distance(
-    lib: MaLib, snd: COpaquePtr, max_distance: Float32
+    lib: MaLib, snd: HandleArg["sound"], max_distance: Float32
 ):
-    lib.call["ma_shim_sound_set_max_distance", NoneType](snd, max_distance)
+    lib.call["ma_shim_sound_set_max_distance", NoneType](snd.raw, max_distance)
 
 
 def sound_get_max_distance(
-    lib: MaLib, snd: COpaquePtr
+    lib: MaLib, snd: HandleArg["sound"]
 ) -> Float32:
-    return lib.call["ma_shim_sound_get_max_distance", Float32](snd)
+    return lib.call["ma_shim_sound_get_max_distance", Float32](snd.raw)
 
 
 def sound_set_cone(
     lib: MaLib,
-    snd: COpaquePtr,
+    snd: HandleArg["sound"],
     inner_angle: Float32,
     outer_angle: Float32,
     outer_gain: Float32,
 ):
     lib.call["ma_shim_sound_set_cone", NoneType](
-        snd, inner_angle, outer_angle, outer_gain
+        snd.raw, inner_angle, outer_angle, outer_gain
     )
 
 
-def sound_get_cone(lib: MaLib, snd: COpaquePtr) -> MaCone:
+def sound_get_cone(lib: MaLib, snd: HandleArg["sound"]) -> MaCone:
     var inner = [Float32(0)]
     var outer = [Float32(0)]
     var gain = [Float32(0)]
     lib.call["ma_shim_sound_get_cone", NoneType](
-        snd, nullable(inner.unsafe_ptr()), nullable(outer.unsafe_ptr()), nullable(gain.unsafe_ptr())
+        snd.raw, nullable(inner.unsafe_ptr()), nullable(outer.unsafe_ptr()), nullable(gain.unsafe_ptr())
     )
     return MaCone(inner[0], outer[0], gain[0])
 
 
 def sound_set_doppler_factor(
-    lib: MaLib, snd: COpaquePtr, factor: Float32
+    lib: MaLib, snd: HandleArg["sound"], factor: Float32
 ):
-    lib.call["ma_shim_sound_set_doppler_factor", NoneType](snd, factor)
+    lib.call["ma_shim_sound_set_doppler_factor", NoneType](snd.raw, factor)
 
 
 def sound_get_doppler_factor(
-    lib: MaLib, snd: COpaquePtr
+    lib: MaLib, snd: HandleArg["sound"]
 ) -> Float32:
-    return lib.call["ma_shim_sound_get_doppler_factor", Float32](snd)
+    return lib.call["ma_shim_sound_get_doppler_factor", Float32](snd.raw)
 
 
 def sound_set_directional_attenuation_factor(
-    lib: MaLib, snd: COpaquePtr, factor: Float32
+    lib: MaLib, snd: HandleArg["sound"], factor: Float32
 ):
     lib.call["ma_shim_sound_set_directional_attenuation_factor", NoneType](
-        snd, factor
+        snd.raw, factor
     )
 
 
 def sound_get_directional_attenuation_factor(
-    lib: MaLib, snd: COpaquePtr
+    lib: MaLib, snd: HandleArg["sound"]
 ) -> Float32:
     return lib.call[
         "ma_shim_sound_get_directional_attenuation_factor", Float32
-    ](snd)
+    ](snd.raw)
 
 
 def sound_set_pan_mode(
-    lib: MaLib, snd: COpaquePtr, pan_mode: UInt32
+    lib: MaLib, snd: HandleArg["sound"], pan_mode: UInt32
 ):
-    lib.call["ma_shim_sound_set_pan_mode", NoneType](snd, pan_mode)
+    lib.call["ma_shim_sound_set_pan_mode", NoneType](snd.raw, pan_mode)
 
 
-def sound_get_pan_mode(lib: MaLib, snd: COpaquePtr) -> UInt32:
-    return lib.call["ma_shim_sound_get_pan_mode", UInt32](snd)
+def sound_get_pan_mode(lib: MaLib, snd: HandleArg["sound"]) -> UInt32:
+    return lib.call["ma_shim_sound_get_pan_mode", UInt32](snd.raw)
 
 
 def sound_set_pinned_listener_index(
-    lib: MaLib, snd: COpaquePtr, index: UInt32
+    lib: MaLib, snd: HandleArg["sound"], index: UInt32
 ):
-    lib.call["ma_shim_sound_set_pinned_listener_index", NoneType](snd, index)
+    lib.call["ma_shim_sound_set_pinned_listener_index", NoneType](snd.raw, index)
 
 
 def sound_get_pinned_listener_index(
-    lib: MaLib, snd: COpaquePtr
+    lib: MaLib, snd: HandleArg["sound"]
 ) -> UInt32:
-    return lib.call["ma_shim_sound_get_pinned_listener_index", UInt32](snd)
+    return lib.call["ma_shim_sound_get_pinned_listener_index", UInt32](snd.raw)
 
 
 def sound_get_listener_index(
-    lib: MaLib, snd: COpaquePtr
+    lib: MaLib, snd: HandleArg["sound"]
 ) -> UInt32:
-    return lib.call["ma_shim_sound_get_listener_index", UInt32](snd)
+    return lib.call["ma_shim_sound_get_listener_index", UInt32](snd.raw)
 
 
 # ---- fade ----
@@ -449,177 +449,177 @@ def sound_get_listener_index(
 
 def sound_set_fade_in_pcm_frames(
     lib: MaLib,
-    snd: COpaquePtr,
+    snd: HandleArg["sound"],
     vol_beg: Float32,
     vol_end: Float32,
     len_frames: UInt64,
 ):
     lib.call["ma_shim_sound_set_fade_in_pcm_frames", NoneType](
-        snd, vol_beg, vol_end, len_frames
+        snd.raw, vol_beg, vol_end, len_frames
     )
 
 
 def sound_set_fade_in_milliseconds(
     lib: MaLib,
-    snd: COpaquePtr,
+    snd: HandleArg["sound"],
     vol_beg: Float32,
     vol_end: Float32,
     len_ms: UInt64,
 ):
     lib.call["ma_shim_sound_set_fade_in_milliseconds", NoneType](
-        snd, vol_beg, vol_end, len_ms
+        snd.raw, vol_beg, vol_end, len_ms
     )
 
 
 def sound_set_fade_start_in_pcm_frames(
     lib: MaLib,
-    snd: COpaquePtr,
+    snd: HandleArg["sound"],
     vol_beg: Float32,
     vol_end: Float32,
     len_frames: UInt64,
     abs_time_frames: UInt64,
 ):
     lib.call["ma_shim_sound_set_fade_start_in_pcm_frames", NoneType](
-        snd, vol_beg, vol_end, len_frames, abs_time_frames
+        snd.raw, vol_beg, vol_end, len_frames, abs_time_frames
     )
 
 
 def sound_set_fade_start_in_milliseconds(
     lib: MaLib,
-    snd: COpaquePtr,
+    snd: HandleArg["sound"],
     vol_beg: Float32,
     vol_end: Float32,
     len_ms: UInt64,
     abs_time_ms: UInt64,
 ):
     lib.call["ma_shim_sound_set_fade_start_in_milliseconds", NoneType](
-        snd, vol_beg, vol_end, len_ms, abs_time_ms
+        snd.raw, vol_beg, vol_end, len_ms, abs_time_ms
     )
 
 
 def sound_get_current_fade_volume(
-    lib: MaLib, snd: COpaquePtr
+    lib: MaLib, snd: HandleArg["sound"]
 ) -> Float32:
-    return lib.call["ma_shim_sound_get_current_fade_volume", Float32](snd)
+    return lib.call["ma_shim_sound_get_current_fade_volume", Float32](snd.raw)
 
 
-def sound_reset_fade(lib: MaLib, snd: COpaquePtr):
-    lib.call["ma_shim_sound_reset_fade", NoneType](snd)
+def sound_reset_fade(lib: MaLib, snd: HandleArg["sound"]):
+    lib.call["ma_shim_sound_reset_fade", NoneType](snd.raw)
 
 
 # ---- start/stop time scheduling ----
 
 
 def sound_set_start_time_in_pcm_frames(
-    lib: MaLib, snd: COpaquePtr, abs_time: UInt64
+    lib: MaLib, snd: HandleArg["sound"], abs_time: UInt64
 ):
     lib.call["ma_shim_sound_set_start_time_in_pcm_frames", NoneType](
-        snd, abs_time
+        snd.raw, abs_time
     )
 
 
 def sound_set_start_time_in_milliseconds(
-    lib: MaLib, snd: COpaquePtr, abs_time: UInt64
+    lib: MaLib, snd: HandleArg["sound"], abs_time: UInt64
 ):
     lib.call["ma_shim_sound_set_start_time_in_milliseconds", NoneType](
-        snd, abs_time
+        snd.raw, abs_time
     )
 
 
 def sound_set_stop_time_in_pcm_frames(
-    lib: MaLib, snd: COpaquePtr, abs_time: UInt64
+    lib: MaLib, snd: HandleArg["sound"], abs_time: UInt64
 ):
     lib.call["ma_shim_sound_set_stop_time_in_pcm_frames", NoneType](
-        snd, abs_time
+        snd.raw, abs_time
     )
 
 
 def sound_set_stop_time_in_milliseconds(
-    lib: MaLib, snd: COpaquePtr, abs_time: UInt64
+    lib: MaLib, snd: HandleArg["sound"], abs_time: UInt64
 ):
     lib.call["ma_shim_sound_set_stop_time_in_milliseconds", NoneType](
-        snd, abs_time
+        snd.raw, abs_time
     )
 
 
 def sound_set_stop_time_with_fade_in_pcm_frames(
     lib: MaLib,
-    snd: COpaquePtr,
+    snd: HandleArg["sound"],
     stop_time: UInt64,
     fade_len: UInt64,
 ):
     lib.call["ma_shim_sound_set_stop_time_with_fade_in_pcm_frames", NoneType](
-        snd, stop_time, fade_len
+        snd.raw, stop_time, fade_len
     )
 
 
 def sound_set_stop_time_with_fade_in_milliseconds(
     lib: MaLib,
-    snd: COpaquePtr,
+    snd: HandleArg["sound"],
     stop_time: UInt64,
     fade_len: UInt64,
 ):
     lib.call[
         "ma_shim_sound_set_stop_time_with_fade_in_milliseconds", NoneType
-    ](snd, stop_time, fade_len)
+    ](snd.raw, stop_time, fade_len)
 
 
 def sound_stop_with_fade_in_pcm_frames(
-    lib: MaLib, snd: COpaquePtr, fade_len: UInt64
+    lib: MaLib, snd: HandleArg["sound"], fade_len: UInt64
 ) -> MaResult:
     return MaResult(
         lib.call["ma_shim_sound_stop_with_fade_in_pcm_frames", Int32](
-            snd, fade_len
+            snd.raw, fade_len
         )
     )
 
 
 def sound_stop_with_fade_in_milliseconds(
-    lib: MaLib, snd: COpaquePtr, fade_len: UInt64
+    lib: MaLib, snd: HandleArg["sound"], fade_len: UInt64
 ) -> MaResult:
     return MaResult(
         lib.call["ma_shim_sound_stop_with_fade_in_milliseconds", Int32](
-            snd, fade_len
+            snd.raw, fade_len
         )
     )
 
 
-def sound_reset_start_time(lib: MaLib, snd: COpaquePtr):
-    lib.call["ma_shim_sound_reset_start_time", NoneType](snd)
+def sound_reset_start_time(lib: MaLib, snd: HandleArg["sound"]):
+    lib.call["ma_shim_sound_reset_start_time", NoneType](snd.raw)
 
 
-def sound_reset_stop_time(lib: MaLib, snd: COpaquePtr):
-    lib.call["ma_shim_sound_reset_stop_time", NoneType](snd)
+def sound_reset_stop_time(lib: MaLib, snd: HandleArg["sound"]):
+    lib.call["ma_shim_sound_reset_stop_time", NoneType](snd.raw)
 
 
 def sound_reset_stop_time_and_fade(
-    lib: MaLib, snd: COpaquePtr
+    lib: MaLib, snd: HandleArg["sound"]
 ):
-    lib.call["ma_shim_sound_reset_stop_time_and_fade", NoneType](snd)
+    lib.call["ma_shim_sound_reset_stop_time_and_fade", NoneType](snd.raw)
 
 
 def sound_get_time_in_pcm_frames(
-    lib: MaLib, snd: COpaquePtr
+    lib: MaLib, snd: HandleArg["sound"]
 ) -> UInt64:
-    return lib.call["ma_shim_sound_get_time_in_pcm_frames", UInt64](snd)
+    return lib.call["ma_shim_sound_get_time_in_pcm_frames", UInt64](snd.raw)
 
 
 def sound_get_time_in_milliseconds(
-    lib: MaLib, snd: COpaquePtr
+    lib: MaLib, snd: HandleArg["sound"]
 ) -> UInt64:
-    return lib.call["ma_shim_sound_get_time_in_milliseconds", UInt64](snd)
+    return lib.call["ma_shim_sound_get_time_in_milliseconds", UInt64](snd.raw)
 
 
 def sound_init_copy(
     lib: MaLib,
-    snd: COpaquePtr,
-    engine: COpaquePtr,
-    existing: COpaquePtr,
+    snd: HandleArg["sound"],
+    engine: HandleArg["engine"],
+    existing: HandleArg["sound"],
     flags: UInt32,
 ) -> MaResult:
     return MaResult(
         lib.call["ma_shim_sound_init_copy", Int32](
-            snd, engine, existing, flags
+            snd.raw, engine.raw, existing.raw, flags
         )
     )
 
@@ -629,191 +629,189 @@ def sound_init_copy(
 
 def sound_init_from_data_source(
     lib: MaLib,
-    snd: COpaquePtr,
-    engine: COpaquePtr,
-    data_source: COpaquePtr,
+    snd: HandleArg["sound"],
+    engine: HandleArg["engine"],
+    data_source: HandleArg["data_source"],
     flags: UInt32,
 ) -> MaResult:
     """The data source must outlive the sound; a borrowed view is refused."""
     return MaResult(
         lib.call["ma_shim_sound_init_from_data_source", Int32](
-            snd, engine, data_source, flags
+            snd.raw, engine.raw, data_source.raw, flags
         )
     )
 
 
 def sound_get_engine(
-    lib: MaLib, snd: COpaquePtr
-) -> COpaquePtr:
+    lib: MaLib, snd: HandleArg["sound"]
+) -> Optional[Handle["engine"]]:
     """The shim handle of the engine the sound belongs to (null if not initialised)."""
-    return lib.call[
-        "ma_shim_sound_get_engine", COpaquePtr
-    ](snd)
+    return live["engine"](lib.call["ma_shim_sound_get_engine", COpaquePtr](snd.raw))
 
 
 # ---- ma_sound_config behind a handle ----
 
 
-def sound_config_alloc(lib: MaLib) -> COpaquePtr:
-    return lib.call[
+def sound_config_alloc(lib: MaLib) -> Optional[Handle["sound_config"]]:
+    return live["sound_config"](lib.call[
         "ma_shim_sound_config_alloc", COpaquePtr
-    ]()
+    ]())
 
 
-def sound_config_free(lib: MaLib, cfg: COpaquePtr):
-    lib.call["ma_shim_sound_config_free", NoneType](cfg)
+def sound_config_free(lib: MaLib, cfg: HandleArg["sound_config"]):
+    lib.call["ma_shim_sound_config_free", NoneType](cfg.raw)
 
 
-def sound_config_init(lib: MaLib, cfg: COpaquePtr) -> MaResult:
-    return MaResult(lib.call["ma_shim_sound_config_init", Int32](cfg))
+def sound_config_init(lib: MaLib, cfg: HandleArg["sound_config"]) -> MaResult:
+    return MaResult(lib.call["ma_shim_sound_config_init", Int32](cfg.raw))
 
 
 def sound_config_init_for_engine(
     lib: MaLib,
-    cfg: COpaquePtr,
-    engine: COpaquePtr,
+    cfg: HandleArg["sound_config"],
+    engine: HandleArg["engine"],
 ) -> MaResult:
     return MaResult(
-        lib.call["ma_shim_sound_config_init_for_engine", Int32](cfg, engine)
+        lib.call["ma_shim_sound_config_init_for_engine", Int32](cfg.raw, engine.raw)
     )
 
 
 def sound_config_set_file_path(
-    lib: MaLib, cfg: COpaquePtr, path: String
+    lib: MaLib, cfg: HandleArg["sound_config"], path: String
 ) -> MaResult:
     var path_c = path + "\x00"
     return MaResult(
         lib.call["ma_shim_sound_config_set_file_path", Int32](
-            cfg, nullable(path_c.as_bytes().unsafe_ptr())
+            cfg.raw, nullable(path_c.as_bytes().unsafe_ptr())
         )
     )
 
 
 def sound_config_clear_file_path(
-    lib: MaLib, cfg: COpaquePtr
+    lib: MaLib, cfg: HandleArg["sound_config"]
 ) -> MaResult:
     return MaResult(
         lib.call["ma_shim_sound_config_set_file_path", Int32](
-            cfg, NULL
+            cfg.raw, NULL
         )
     )
 
 
 def sound_config_set_data_source(
     lib: MaLib,
-    cfg: COpaquePtr,
-    data_source: COpaquePtr,
+    cfg: HandleArg["sound_config"],
+    data_source: HandleArg["data_source"],
 ) -> MaResult:
     """A null data source clears it; a borrowed view is refused."""
     return MaResult(
         lib.call["ma_shim_sound_config_set_data_source", Int32](
-            cfg, data_source
+            cfg.raw, data_source.raw
         )
     )
 
 
 def sound_config_set_initial_attachment_group(
     lib: MaLib,
-    cfg: COpaquePtr,
-    group: COpaquePtr,
+    cfg: HandleArg["sound_config"],
+    group: HandleArg["sound_group"],
     input_bus: UInt32,
 ) -> MaResult:
     """Attach the new sound to a sound group's input bus (null group clears)."""
     return MaResult(
         lib.call["ma_shim_sound_config_set_initial_attachment_group", Int32](
-            cfg, group, input_bus
+            cfg.raw, group.raw, input_bus
         )
     )
 
 
 def sound_config_set_initial_attachment_node(
     lib: MaLib,
-    cfg: COpaquePtr,
-    node: COpaquePtr,
+    cfg: HandleArg["sound_config"],
+    node: AnyNodeArg,
     input_bus: UInt32,
 ) -> MaResult:
     """Attach the new sound to any shim node's input bus (null node clears)."""
     return MaResult(
         lib.call["ma_shim_sound_config_set_initial_attachment_node", Int32](
-            cfg, node, input_bus
+            cfg.raw, node.raw, input_bus
         )
     )
 
 
 def sound_config_set_flags(
-    lib: MaLib, cfg: COpaquePtr, flags: UInt32
+    lib: MaLib, cfg: HandleArg["sound_config"], flags: UInt32
 ) -> MaResult:
-    return MaResult(lib.call["ma_shim_sound_config_set_flags", Int32](cfg, flags))
+    return MaResult(lib.call["ma_shim_sound_config_set_flags", Int32](cfg.raw, flags))
 
 
 def sound_config_set_channels(
     lib: MaLib,
-    cfg: COpaquePtr,
+    cfg: HandleArg["sound_config"],
     channels_in: UInt32,
     channels_out: UInt32,
 ) -> MaResult:
     return MaResult(
         lib.call["ma_shim_sound_config_set_channels", Int32](
-            cfg, channels_in, channels_out
+            cfg.raw, channels_in, channels_out
         )
     )
 
 
 def sound_config_set_volume_smooth_time(
-    lib: MaLib, cfg: COpaquePtr, frames: UInt32
+    lib: MaLib, cfg: HandleArg["sound_config"], frames: UInt32
 ) -> MaResult:
     return MaResult(
         lib.call["ma_shim_sound_config_set_volume_smooth_time", Int32](
-            cfg, frames
+            cfg.raw, frames
         )
     )
 
 
 def sound_config_set_mono_expansion_mode(
-    lib: MaLib, cfg: COpaquePtr, mode: Int
+    lib: MaLib, cfg: HandleArg["sound_config"], mode: Int
 ) -> MaResult:
     return MaResult(
         lib.call["ma_shim_sound_config_set_mono_expansion_mode", Int32](
-            cfg, Int32(mode)
+            cfg.raw, Int32(mode)
         )
     )
 
 
 def sound_config_set_initial_seek_point(
-    lib: MaLib, cfg: COpaquePtr, frame: UInt64
+    lib: MaLib, cfg: HandleArg["sound_config"], frame: UInt64
 ) -> MaResult:
     return MaResult(
         lib.call["ma_shim_sound_config_set_initial_seek_point", Int32](
-            cfg, frame
+            cfg.raw, frame
         )
     )
 
 
 def sound_config_set_range(
-    lib: MaLib, cfg: COpaquePtr, beg: UInt64, end: UInt64
+    lib: MaLib, cfg: HandleArg["sound_config"], beg: UInt64, end: UInt64
 ) -> MaResult:
     return MaResult(
-        lib.call["ma_shim_sound_config_set_range", Int32](cfg, beg, end)
+        lib.call["ma_shim_sound_config_set_range", Int32](cfg.raw, beg, end)
     )
 
 
 def sound_config_set_loop_point(
-    lib: MaLib, cfg: COpaquePtr, beg: UInt64, end: UInt64
+    lib: MaLib, cfg: HandleArg["sound_config"], beg: UInt64, end: UInt64
 ) -> MaResult:
     return MaResult(
-        lib.call["ma_shim_sound_config_set_loop_point", Int32](cfg, beg, end)
+        lib.call["ma_shim_sound_config_set_loop_point", Int32](cfg.raw, beg, end)
     )
 
 
 def sound_init_ex(
     lib: MaLib,
-    snd: COpaquePtr,
-    engine: COpaquePtr,
-    cfg: COpaquePtr,
+    snd: HandleArg["sound"],
+    engine: HandleArg["engine"],
+    cfg: HandleArg["sound_config"],
 ) -> MaResult:
     """Init from a config (file path, data source, or neither: a group-like sound)."""
     return MaResult(
-        lib.call["ma_shim_sound_init_ex", Int32](snd, engine, cfg)
+        lib.call["ma_shim_sound_init_ex", Int32](snd.raw, engine.raw, cfg.raw)
     )
 
 
@@ -826,26 +824,26 @@ def sound_init_ex(
 # handler type `H`. Neither may raise.
 
 
-def sound_end_tramp[H: SoundEndHandler](user: Handle):
+def sound_end_tramp[H: SoundEndHandler](user: OpaquePtr):
     user.unsafe_bitcast[H]()[].on_end()
 
 
-def sound_end_drop[H: SoundEndHandler](user: Handle):
+def sound_end_drop[H: SoundEndHandler](user: OpaquePtr):
     stream_reclaim(user.unsafe_bitcast[H]())
 
 
 def sound_set_end_callback[H: SoundEndHandler](
-    lib: MaLib, snd: COpaquePtr, var handler: H
+    lib: MaLib, snd: HandleArg["sound"], var handler: H
 ) -> MaResult:
     """Moves `handler` to the heap and makes it the sound's end handler.
 
     On success the shim owns it (and destroys it, exactly once, when it is replaced
     or cleared or the sound goes away). On failure it is destroyed here.
     """
-    var user: Handle = stream_leak(handler^).unsafe_bitcast[NoneType]()
+    var user: OpaquePtr = stream_leak(handler^).unsafe_bitcast[NoneType]()
     var code = MaResult(
         lib.call["ma_shim_sound_set_end_callback", Int32](
-            snd, sound_end_tramp[H], sound_end_drop[H], user
+            snd.raw, sound_end_tramp[H], sound_end_drop[H], user
         )
     )
     if code != MaResult.SUCCESS:
@@ -853,5 +851,5 @@ def sound_set_end_callback[H: SoundEndHandler](
     return code
 
 
-def sound_clear_end_callback(lib: MaLib, snd: COpaquePtr) -> MaResult:
-    return MaResult(lib.call["ma_shim_sound_clear_end_callback", Int32](snd))
+def sound_clear_end_callback(lib: MaLib, snd: HandleArg["sound"]) -> MaResult:
+    return MaResult(lib.call["ma_shim_sound_clear_end_callback", Int32](snd.raw))

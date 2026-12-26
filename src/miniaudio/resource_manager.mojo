@@ -58,11 +58,11 @@ struct ResourceManager(Movable):
     """
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["resource_manager"]
     var _owner: Optional[ArcPointer[Engine]]  # set for a borrowed view of an engine's manager
 
     def __init__(
-        out self, var lib: ArcPointer[MaLib], ptr: Handle
+        out self, var lib: ArcPointer[MaLib], ptr: Handle["resource_manager"]
     ):
         self._lib = lib^
         self._ptr = ptr
@@ -200,14 +200,14 @@ struct ResourceDataBuffer(Movable):
 
     var _lib: ArcPointer[MaLib]
     var _manager: ArcPointer[ResourceManager]
-    var _ptr: Handle
+    var _ptr: Handle["rm_data_buffer"]
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
         var manager: ArcPointer[ResourceManager],
-        ptr: Handle,
+        ptr: Handle["rm_data_buffer"],
         channels: UInt32,
     ):
         self._lib = lib^
@@ -324,14 +324,14 @@ struct ResourceDataStream(Movable):
 
     var _lib: ArcPointer[MaLib]
     var _manager: ArcPointer[ResourceManager]
-    var _ptr: Handle
+    var _ptr: Handle["rm_data_stream"]
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
         var manager: ArcPointer[ResourceManager],
-        ptr: Handle,
+        ptr: Handle["rm_data_stream"],
         channels: UInt32,
     ):
         self._lib = lib^
@@ -433,14 +433,14 @@ struct ResourceDataSource(Movable):
 
     var _lib: ArcPointer[MaLib]
     var _manager: ArcPointer[ResourceManager]
-    var _ptr: Handle
+    var _ptr: Handle["rm_data_source"]
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
         var manager: ArcPointer[ResourceManager],
-        ptr: Handle,
+        ptr: Handle["rm_data_source"],
         channels: UInt32,
     ):
         self._lib = lib^
