@@ -22,14 +22,15 @@ from std.memory import ArcPointer
 
 from miniaudio._lib import MaLib
 from miniaudio.engine import Engine
+from miniaudio._modes import JobQueueFlags, LogLevel
 from miniaudio.result import MaResult, MaError, MA_SUCCESS, MA_INVALID_ARGS
 import miniaudio._ffi.sync_raw as raw
 
 
-comptime LOG_LEVEL_ERROR = UInt32(1)
-comptime LOG_LEVEL_WARNING = UInt32(2)
-comptime LOG_LEVEL_INFO = UInt32(3)
-comptime LOG_LEVEL_DEBUG = UInt32(4)
+comptime LOG_LEVEL_ERROR = LogLevel.ERROR
+comptime LOG_LEVEL_WARNING = LogLevel.WARNING
+comptime LOG_LEVEL_INFO = LogLevel.INFO
+comptime LOG_LEVEL_DEBUG = LogLevel.DEBUG
 
 
 struct Mutex(Movable):
@@ -303,9 +304,9 @@ struct JobQueue(Movable):
 
     @staticmethod
     def heap_size(
-        lib: ArcPointer[MaLib], *, flags: UInt32 = 0, capacity: UInt32 = 16
+        lib: ArcPointer[MaLib], *, flags: JobQueueFlags = JobQueueFlags(), capacity: UInt32 = 16
     ) raises MaError -> UInt64:
-        var rc = raw.job_queue_get_heap_size(lib[], flags, capacity)
+        var rc = raw.job_queue_get_heap_size(lib[], flags.bits, capacity)
         lib[].check("job queue heap size failed", rc.result)
         return rc.value
 
@@ -313,7 +314,7 @@ struct JobQueue(Movable):
     def create(
         lib: ArcPointer[MaLib],
         *,
-        flags: UInt32 = 0,
+        flags: JobQueueFlags = JobQueueFlags(),
         capacity: UInt32 = 16,
         preallocated: Bool = False,
     ) raises MaError -> Self:
@@ -322,9 +323,9 @@ struct JobQueue(Movable):
 
         var code: MaResult
         if preallocated:
-            code = raw.job_queue_init_preallocated(lib[], ptr, flags, capacity)
+            code = raw.job_queue_init_preallocated(lib[], ptr, flags.bits, capacity)
         else:
-            code = raw.job_queue_init(lib[], ptr, flags, capacity)
+            code = raw.job_queue_init(lib[], ptr, flags.bits, capacity)
         if code != MA_SUCCESS:
             raw.job_queue_free(lib[], ptr)
             raise lib[].error("job queue init failed", code)
@@ -406,28 +407,28 @@ struct Log(Movable):
         return view^
 
     @staticmethod
-    def level_name(lib: ArcPointer[MaLib], level: UInt32) raises MaError -> String:
+    def level_name(lib: ArcPointer[MaLib], level: LogLevel) raises MaError -> String:
         """miniaudio's own name for a log level."""
-        var rc = raw.log_level_to_string(lib[], level)
+        var rc = raw.log_level_to_string(lib[], level.code())
         lib[].check("log level_to_string failed", rc.result)
         return rc.value
 
-    def post(mut self, message: String, *, level: UInt32 = LOG_LEVEL_INFO) raises MaError:
-        var code = raw.log_post(self._lib[], self._ptr, level, message)
+    def post(mut self, message: String, *, level: LogLevel = LOG_LEVEL_INFO) raises MaError:
+        var code = raw.log_post(self._lib[], self._ptr, level.code(), message)
         self._lib[].check("log post failed", code)
 
     def postf(
-        mut self, format: String, arg: String, *, level: UInt32 = LOG_LEVEL_INFO
+        mut self, format: String, arg: String, *, level: LogLevel = LOG_LEVEL_INFO
     ) raises MaError:
         """`format` takes exactly one %s, filled with `arg`."""
-        var code = raw.log_postf(self._lib[], self._ptr, level, format, arg)
+        var code = raw.log_postf(self._lib[], self._ptr, level.code(), format, arg)
         self._lib[].check("log postf failed", code)
 
     def postv(
-        mut self, format: String, arg: String, *, level: UInt32 = LOG_LEVEL_INFO
+        mut self, format: String, arg: String, *, level: LogLevel = LOG_LEVEL_INFO
     ) raises MaError:
         """The va_list form; the shim builds the va_list on the C side."""
-        var code = raw.log_postv(self._lib[], self._ptr, level, format, arg)
+        var code = raw.log_postv(self._lib[], self._ptr, level.code(), format, arg)
         self._lib[].check("log postv failed", code)
 
     def register_callback(mut self) raises MaError:

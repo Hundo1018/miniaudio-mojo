@@ -111,17 +111,6 @@ comptime PAN_MODE_BALANCE = PanMode.BALANCE
 comptime PAN_MODE_PAN = PanMode.PAN
 
 
-# ---- ma_sound_flags: OR them together for `flags=` ----
-comptime SOUND_FLAG_STREAM = UInt32(0x00000001)
-comptime SOUND_FLAG_DECODE = UInt32(0x00000002)
-comptime SOUND_FLAG_ASYNC = UInt32(0x00000004)
-comptime SOUND_FLAG_WAIT_INIT = UInt32(0x00000008)
-comptime SOUND_FLAG_UNKNOWN_LENGTH = UInt32(0x00000010)
-comptime SOUND_FLAG_LOOPING = UInt32(0x00000020)
-comptime SOUND_FLAG_NO_DEFAULT_ATTACHMENT = UInt32(0x00001000)
-comptime SOUND_FLAG_NO_PITCH = UInt32(0x00002000)
-comptime SOUND_FLAG_NO_SPATIALIZATION = UInt32(0x00004000)
-
 # ---- sentinels used by ma_sound_config ----
 # `channels_out` value meaning "use the data source's channel count".
 comptime SOUND_SOURCE_CHANNEL_COUNT = UInt32(0xFFFFFFFF)

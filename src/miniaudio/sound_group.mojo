@@ -14,6 +14,7 @@ from miniaudio._cptr import Handle
 from std.memory import ArcPointer
 
 from miniaudio._lib import MaLib
+from miniaudio._modes import SoundFlags
 from miniaudio.result import MaResult, MaError, MA_SUCCESS
 from miniaudio.engine import Engine
 from miniaudio._sound_types import AttenuationModel, Positioning, PanMode
@@ -37,11 +38,11 @@ struct SoundGroup(Movable):
         self._ptr = ptr
 
     @staticmethod
-    def create(engine: ArcPointer[Engine], *, flags: UInt32 = 0) raises MaError -> Self:
+    def create(engine: ArcPointer[Engine], *, flags: SoundFlags = SoundFlags()) raises MaError -> Self:
         var lib = engine[]._lib.copy()
         guard case .some(ptr) = raw.sound_group_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "sound_group_alloc failed (out of memory)")
-        var code = raw.sound_group_init(lib[], ptr, engine[]._ptr, flags)
+        var code = raw.sound_group_init(lib[], ptr, engine[]._ptr, flags.bits)
         if code != MA_SUCCESS:
             raw.sound_group_free(lib[], ptr)
             raise lib[].error("sound group init failed", code)
@@ -315,9 +316,9 @@ struct SoundGroupConfig(Movable):
             raise lib[].error("sound group config init for engine failed", code)
         return Self(lib^, ptr)
 
-    def set_flags(mut self, flags: UInt32) raises MaError:
+    def set_flags(mut self, flags: SoundFlags) raises MaError:
         """`SOUND_FLAG_*` values OR-ed together."""
-        var code = raw.sound_group_config_set_flags(self._lib[], self._ptr, flags)
+        var code = raw.sound_group_config_set_flags(self._lib[], self._ptr, flags.bits)
         self._lib[].check("sound group config set_flags failed", code)
 
     def set_parent(

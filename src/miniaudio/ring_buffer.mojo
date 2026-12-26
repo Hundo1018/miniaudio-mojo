@@ -20,6 +20,7 @@ from miniaudio._cptr import Handle
 from std.memory import ArcPointer
 
 from miniaudio._lib import MaLib
+from miniaudio.decoder import SampleFormat, SAMPLE_FORMAT_F32
 from miniaudio.result import MaResult, MaError, MA_SUCCESS
 import miniaudio._ffi.ring_buffer_raw as raw
 
@@ -28,7 +29,7 @@ import miniaudio._ffi.ring_buffer_raw as raw
 struct PcmRingBufferFormat(Copyable, Movable):
     """The (format, channels, sample_rate) a PcmRingBuffer was configured with."""
 
-    var format: Int
+    var format: SampleFormat
     var channels: UInt32
     var sample_rate: UInt32
 
@@ -183,15 +184,15 @@ struct PcmRingBuffer(Movable):
     def create(
         lib: ArcPointer[MaLib],
         *,
-        format: Int = 5,
+        format: SampleFormat = SAMPLE_FORMAT_F32,
         channels: UInt32 = 1,
         buffer_size_in_frames: UInt32,
     ) raises MaError -> Self:
-        """Create a single-subbuffer PCM ring buffer. format 5 = f32."""
+        """Create a single-subbuffer PCM ring buffer."""
         guard case .some(ptr) = raw.pcm_rb_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "pcm_rb_alloc failed (out of memory)")
         var code = raw.pcm_rb_init(
-            lib[], ptr, format, channels, buffer_size_in_frames
+            lib[], ptr, format.code(), channels, buffer_size_in_frames
         )
         if code != MA_SUCCESS:
             raw.pcm_rb_free(lib[], ptr)
@@ -202,7 +203,7 @@ struct PcmRingBuffer(Movable):
     def create_ex(
         lib: ArcPointer[MaLib],
         *,
-        format: Int = 5,
+        format: SampleFormat = SAMPLE_FORMAT_F32,
         channels: UInt32 = 1,
         subbuffer_size_in_frames: UInt32,
         subbuffer_count: UInt32 = 1,
@@ -215,7 +216,7 @@ struct PcmRingBuffer(Movable):
         var code = raw.pcm_rb_init_ex(
             lib[],
             ptr,
-            format,
+            format.code(),
             channels,
             subbuffer_size_in_frames,
             subbuffer_count,
@@ -317,7 +318,7 @@ struct PcmRingBuffer(Movable):
         self._lib[].check(
                     "pcm ring buffer data_format failed", rc.result
                 )
-        return PcmRingBufferFormat(rc.format, rc.channels, rc.sample_rate)
+        return PcmRingBufferFormat(SampleFormat.from_code(rc.format), rc.channels, rc.sample_rate)
 
     def set_sample_rate(mut self, sample_rate: UInt32) raises MaError:
         var code = raw.pcm_rb_set_sample_rate(self._lib[], self._ptr, sample_rate)

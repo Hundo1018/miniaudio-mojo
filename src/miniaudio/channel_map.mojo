@@ -21,17 +21,18 @@ valid. Quirks of miniaudio 0.11.25 pinned by the tests:
 from std.memory import ArcPointer
 
 from miniaudio._lib import MaLib
+from miniaudio._modes import StandardChannelMap
 from miniaudio.result import MaResult, MaError
 import miniaudio._ffi.channel_map_raw as raw
 
-comptime StandardMapDefault: Int = raw.STANDARD_MAP_DEFAULT
-comptime StandardMapMicrosoft: Int = raw.STANDARD_MAP_MICROSOFT
-comptime StandardMapAlsa: Int = raw.STANDARD_MAP_ALSA
-comptime StandardMapRfc3551: Int = raw.STANDARD_MAP_RFC3551
-comptime StandardMapFlac: Int = raw.STANDARD_MAP_FLAC
-comptime StandardMapVorbis: Int = raw.STANDARD_MAP_VORBIS
-comptime StandardMapSound4: Int = raw.STANDARD_MAP_SOUND4
-comptime StandardMapSndio: Int = raw.STANDARD_MAP_SNDIO
+comptime StandardMapDefault = StandardChannelMap.MICROSOFT
+comptime StandardMapMicrosoft = StandardChannelMap.MICROSOFT
+comptime StandardMapAlsa = StandardChannelMap.ALSA
+comptime StandardMapRfc3551 = StandardChannelMap.RFC3551
+comptime StandardMapFlac = StandardChannelMap.FLAC
+comptime StandardMapVorbis = StandardChannelMap.VORBIS
+comptime StandardMapSound4 = StandardChannelMap.SOUND4
+comptime StandardMapSndio = StandardChannelMap.SNDIO
 
 comptime ChannelNone: UInt8 = raw.CHANNEL_NONE
 comptime ChannelMono: UInt8 = raw.CHANNEL_MONO
@@ -78,12 +79,12 @@ struct ChannelMap(Movable):
 
     @staticmethod
     def standard(
-        lib: ArcPointer[MaLib], channels: UInt32, standard: Int = StandardMapDefault
+        lib: ArcPointer[MaLib], channels: UInt32, standard: StandardChannelMap = StandardMapDefault
     ) raises MaError -> Self:
         """One of miniaudio's standard layouts for that many channels."""
         var positions = List[UInt8]()
         positions.resize(Int(channels), UInt8(0))
-        var code = raw.channel_map_init_standard(lib[], standard, positions, channels)
+        var code = raw.channel_map_init_standard(lib[], standard.code(), positions, channels)
         lib[].check("channel_map init_standard failed", code)
         return Self(lib.copy(), positions^)
 

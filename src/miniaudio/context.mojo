@@ -20,16 +20,15 @@ from miniaudio._cptr import Handle
 from std.memory import ArcPointer
 
 from miniaudio._lib import MaLib
+from miniaudio._modes import DeviceType, OpenMode, OPEN_MODE_READ, OPEN_MODE_WRITE, SeekOrigin
 from miniaudio.result import MaResult, MaError, MA_SUCCESS
 import miniaudio._ffi.context_raw as raw
 
 
-comptime OPEN_MODE_READ = UInt32(1)
-comptime OPEN_MODE_WRITE = UInt32(2)
 
-comptime SEEK_ORIGIN_START = Int(0)
-comptime SEEK_ORIGIN_CURRENT = Int(1)
-comptime SEEK_ORIGIN_END = Int(2)
+comptime SEEK_ORIGIN_START = SeekOrigin.START
+comptime SEEK_ORIGIN_CURRENT = SeekOrigin.CURRENT
+comptime SEEK_ORIGIN_END = SeekOrigin.END
 
 
 @fieldwise_init
@@ -99,9 +98,9 @@ struct Context(Movable):
         self._lib[].check("context get_devices failed", rc.result)
         return DeviceCounts(rc.playback, rc.capture)
 
-    def default_device(mut self, device_type: Int) raises MaError -> DeviceSummary:
+    def default_device(mut self, device_type: DeviceType) raises MaError -> DeviceSummary:
         """Summarise the backend's default device of that type."""
-        var rc = raw.context_get_device_info(self._lib[], self._ptr, device_type)
+        var rc = raw.context_get_device_info(self._lib[], self._ptr, device_type.code())
         self._lib[].check("context device info failed", rc.result)
         return DeviceSummary(rc.name_length, rc.native_format_count)
 
@@ -142,8 +141,8 @@ struct Vfs(Movable):
             raise lib[].error("default vfs init failed", code)
         return Self(lib.copy(), ptr)
 
-    def open(mut self, path: String, *, mode: UInt32 = OPEN_MODE_READ) raises MaError:
-        var code = raw.vfs_open(self._lib[], self._ptr, path, mode)
+    def open(mut self, path: String, *, mode: OpenMode = OPEN_MODE_READ) raises MaError:
+        var code = raw.vfs_open(self._lib[], self._ptr, path, mode.bits)
         self._lib[].check("vfs open failed", code)
 
     def close(mut self) raises MaError:
@@ -164,8 +163,8 @@ struct Vfs(Movable):
         self._lib[].check("vfs write failed", rc.result)
         return rc.value
 
-    def seek(mut self, offset: Int64, *, origin: Int = SEEK_ORIGIN_START) raises MaError:
-        var code = raw.vfs_seek(self._lib[], self._ptr, offset, origin)
+    def seek(mut self, offset: Int64, *, origin: SeekOrigin = SEEK_ORIGIN_START) raises MaError:
+        var code = raw.vfs_seek(self._lib[], self._ptr, offset, origin.code())
         self._lib[].check("vfs seek failed", code)
 
     def tell(mut self) raises MaError -> Int64:
@@ -186,10 +185,10 @@ struct Vfs(Movable):
         return rc.value
 
     def open_via_default(
-        mut self, path: String, *, mode: UInt32 = OPEN_MODE_READ
+        mut self, path: String, *, mode: OpenMode = OPEN_MODE_READ
     ) raises MaError:
         """Open through the fallback path, which takes no VFS at all."""
-        var code = raw.vfs_or_default_open(self._lib[], self._ptr, path, mode)
+        var code = raw.vfs_or_default_open(self._lib[], self._ptr, path, mode.bits)
         self._lib[].check("vfs or_default open failed", code)
 
     def close_via_default(mut self) raises MaError:
@@ -210,9 +209,9 @@ struct Vfs(Movable):
         return rc.value
 
     def seek_via_default(
-        mut self, offset: Int64, *, origin: Int = SEEK_ORIGIN_START
+        mut self, offset: Int64, *, origin: SeekOrigin = SEEK_ORIGIN_START
     ) raises MaError:
-        var code = raw.vfs_or_default_seek(self._lib[], self._ptr, offset, origin)
+        var code = raw.vfs_or_default_seek(self._lib[], self._ptr, offset, origin.code())
         self._lib[].check("vfs or_default seek failed", code)
 
     def tell_via_default(mut self) raises MaError -> Int64:

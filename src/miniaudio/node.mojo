@@ -45,14 +45,15 @@ from std.memory import ArcPointer
 
 from miniaudio._lib import MaLib
 from miniaudio.engine import Engine
+from miniaudio._modes import NodeState, SoundFlags
 from miniaudio.result import MaResult, MaError, MA_SUCCESS
 from miniaudio.processor import NodeProcessor
 from miniaudio._ffi.stream_raw import stream_leak, stream_reclaim
 import miniaudio._ffi.node_raw as raw
 
 
-comptime NODE_STATE_STARTED = Int(0)
-comptime NODE_STATE_STOPPED = Int(1)
+comptime NODE_STATE_STARTED = NodeState.STARTED
+comptime NODE_STATE_STOPPED = NodeState.STOPPED
 
 
 struct NodeGraph(Movable):
@@ -338,41 +339,41 @@ struct OffsetNode(Movable):
         self._lib[].check("node output channels failed", rc.result)
         return rc.value
 
-    def set_state(mut self, state: Int) raises MaError:
+    def set_state(mut self, state: NodeState) raises MaError:
         """NODE_STATE_STARTED or NODE_STATE_STOPPED."""
-        var code = raw.node_set_state(self._lib[], self._ptr, state)
+        var code = raw.node_set_state(self._lib[], self._ptr, state.code())
         self._lib[].check("node set state failed", code)
 
-    def state(self) raises MaError -> Int:
+    def state(self) raises MaError -> NodeState:
         var rc = raw.node_get_state(self._lib[], self._ptr)
         self._lib[].check("node state failed", rc.result)
-        return rc.value
+        return NodeState.from_code(rc.value)
 
-    def set_state_time(mut self, state: Int, global_time: UInt64) raises MaError:
+    def set_state_time(mut self, state: NodeState, global_time: UInt64) raises MaError:
         """Schedule `state` to take effect at a global time."""
         var code = raw.node_set_state_time(
-            self._lib[], self._ptr, state, global_time
+            self._lib[], self._ptr, state.code(), global_time
         )
         self._lib[].check("node set state time failed", code)
 
-    def state_time(self, state: Int) raises MaError -> UInt64:
-        var rc = raw.node_get_state_time(self._lib[], self._ptr, state)
+    def state_time(self, state: NodeState) raises MaError -> UInt64:
+        var rc = raw.node_get_state_time(self._lib[], self._ptr, state.code())
         self._lib[].check("node state time failed", rc.result)
         return rc.value
 
-    def state_at(self, global_time: UInt64) raises MaError -> Int:
+    def state_at(self, global_time: UInt64) raises MaError -> NodeState:
         """What the node's state will be at a given global time."""
         var rc = raw.node_get_state_by_time(self._lib[], self._ptr, global_time)
         self._lib[].check("node state at failed", rc.result)
-        return rc.value
+        return NodeState.from_code(rc.value)
 
-    def state_in_range(self, begin: UInt64, end: UInt64) raises MaError -> Int:
+    def state_in_range(self, begin: UInt64, end: UInt64) raises MaError -> NodeState:
         """The node's state across a span of global time."""
         var rc = raw.node_get_state_by_time_range(
             self._lib[], self._ptr, begin, end
         )
         self._lib[].check("node state in range failed", rc.result)
-        return rc.value
+        return NodeState.from_code(rc.value)
 
     def time(self) raises MaError -> UInt64:
         """The node's local time, in frames."""
@@ -519,15 +520,15 @@ struct UserNode[P: NodeProcessor](Movable):
         self._lib[].check("node output channels failed", rc.result)
         return rc.value
 
-    def set_state(mut self, state: Int) raises MaError:
+    def set_state(mut self, state: NodeState) raises MaError:
         """NODE_STATE_STARTED or NODE_STATE_STOPPED."""
-        var code = raw.node_set_state(self._lib[], self._ptr, state)
+        var code = raw.node_set_state(self._lib[], self._ptr, state.code())
         self._lib[].check("node set state failed", code)
 
-    def state(self) raises MaError -> Int:
+    def state(self) raises MaError -> NodeState:
         var rc = raw.node_get_state(self._lib[], self._ptr)
         self._lib[].check("node state failed", rc.result)
-        return rc.value
+        return NodeState.from_code(rc.value)
 
     def uninit(mut self) raises MaError:
         """Detach and release the node early, destroying the processor."""
@@ -762,10 +763,10 @@ struct EndpointNode(Movable):
         self._lib[].check("endpoint output channels failed", rc.result)
         return rc.value
 
-    def state(self) raises MaError -> Int:
+    def state(self) raises MaError -> NodeState:
         var rc = raw.node_get_state(self._lib[], self._ptr)
         self._lib[].check("endpoint state failed", rc.result)
-        return rc.value
+        return NodeState.from_code(rc.value)
 
     def time(self) raises MaError -> UInt64:
         """The endpoint's local time, in frames."""
@@ -820,7 +821,7 @@ struct EngineNode(Movable):
     def heap_size(
         engine: ArcPointer[Engine],
         *,
-        flags: UInt32 = 0,
+        flags: SoundFlags = SoundFlags(),
         channels_in: UInt32 = 0,
         channels_out: UInt32 = 0,
         volume_smooth_time: UInt32 = 0,
@@ -828,7 +829,7 @@ struct EngineNode(Movable):
         """Working-heap bytes for an engine node of this shape, without building one."""
         var lib = engine[]._lib.copy()
         var rc = raw.engine_node_get_heap_size(
-            lib[], engine[]._ptr, flags, channels_in, channels_out, volume_smooth_time
+            lib[], engine[]._ptr, flags.bits, channels_in, channels_out, volume_smooth_time
         )
         lib[].check("engine node heap size failed", rc.result)
         return rc.value
@@ -837,7 +838,7 @@ struct EngineNode(Movable):
     def create(
         engine: ArcPointer[Engine],
         *,
-        flags: UInt32 = 0,
+        flags: SoundFlags = SoundFlags(),
         channels_in: UInt32 = 0,
         channels_out: UInt32 = 0,
         volume_smooth_time: UInt32 = 0,
@@ -859,12 +860,12 @@ struct EngineNode(Movable):
         var code: MaResult
         if preallocated:
             code = raw.engine_node_init_preallocated(
-                lib[], ptr, engine[]._ptr, flags, channels_in, channels_out,
+                lib[], ptr, engine[]._ptr, flags.bits, channels_in, channels_out,
                 volume_smooth_time, pinned_listener_index,
             )
         else:
             code = raw.engine_node_init(
-                lib[], ptr, engine[]._ptr, flags, channels_in, channels_out,
+                lib[], ptr, engine[]._ptr, flags.bits, channels_in, channels_out,
                 volume_smooth_time, pinned_listener_index,
             )
         if code != MA_SUCCESS:
@@ -946,15 +947,15 @@ struct EngineNode(Movable):
         self._lib[].check("engine node output channels failed", rc.result)
         return rc.value
 
-    def set_state(mut self, state: Int) raises MaError:
+    def set_state(mut self, state: NodeState) raises MaError:
         """NODE_STATE_STARTED or NODE_STATE_STOPPED."""
-        var code = raw.node_set_state(self._lib[], self._ptr, state)
+        var code = raw.node_set_state(self._lib[], self._ptr, state.code())
         self._lib[].check("engine node set state failed", code)
 
-    def state(self) raises MaError -> Int:
+    def state(self) raises MaError -> NodeState:
         var rc = raw.node_get_state(self._lib[], self._ptr)
         self._lib[].check("engine node state failed", rc.result)
-        return rc.value
+        return NodeState.from_code(rc.value)
 
     def belongs_to(self, graph: ArcPointer[NodeGraph]) raises MaError -> Bool:
         """Whether this node lives in that graph."""

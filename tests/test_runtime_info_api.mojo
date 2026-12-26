@@ -3,7 +3,7 @@
 from std.testing import assert_equal, assert_true, assert_false, TestSuite
 from std.memory import ArcPointer
 
-from miniaudio import MaLib
+from miniaudio import Backend, MaLib
 import miniaudio.util as u
 from miniaudio.format_util import enabled_backends
 
@@ -38,12 +38,9 @@ def test_backend_availability_on_this_build() raises:
 def test_enabled_backends_agree_with_the_enabled_list() raises:
     var lib = _lib()
     var listed = enabled_backends(lib)
-    for backend in range(u.BackendNull + 1):
-        var in_list = False
-        for b in listed:
-            if Int(b) == backend:
-                in_list = True
-        assert_equal(u.is_backend_enabled(lib, backend), in_list)
+    for code in range(15):
+        var backend = Backend.from_code(code)
+        assert_equal(u.is_backend_enabled(lib, backend), backend in listed)
 
 
 def test_only_wasapi_can_capture_loopback() raises:
@@ -53,22 +50,6 @@ def test_only_wasapi_can_capture_loopback() raises:
     assert_false(u.is_loopback_supported(lib, u.BackendAlsa))
     assert_false(u.is_loopback_supported(lib, u.BackendPulseaudio))
     assert_false(u.is_loopback_supported(lib, u.BackendJack))
-
-
-def test_an_unknown_backend_code_raises() raises:
-    var lib = _lib()
-    var raised = False
-    try:
-        _ = u.is_backend_enabled(lib, 99)
-    except:
-        raised = True
-    assert_true(raised)
-    raised = False
-    try:
-        _ = u.is_loopback_supported(lib, -1)
-    except:
-        raised = True
-    assert_true(raised)
 
 
 def main() raises:

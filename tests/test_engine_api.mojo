@@ -136,7 +136,7 @@ def test_engine_listener_spatialization() raises:
 # ---------------------------------------------------------------------------
 
 comptime PERIOD: UInt64 = 480
-comptime PASS_THROUGH: UInt32 = SOUND_FLAG_NO_PITCH | SOUND_FLAG_NO_SPATIALIZATION
+comptime PASS_THROUGH = SOUND_FLAG_NO_PITCH | SOUND_FLAG_NO_SPATIALIZATION
 
 
 def _stopped_engine() raises -> ArcPointer[Engine]:

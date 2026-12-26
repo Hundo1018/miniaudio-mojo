@@ -22,6 +22,7 @@ from miniaudio._cptr import OpaquePtr
 from std.memory import alloc, Layout, Allocation, dealloc
 from std.reflection import reflect
 
+from miniaudio._modes import SeekOrigin
 from miniaudio.stream import ReadSeekStream, ReadSeekTellStream, WriteSeekStream
 from miniaudio.result import MA_SUCCESS, MA_AT_END, MA_IO_ERROR, MA_BAD_SEEK
 
@@ -112,8 +113,10 @@ def stream_read_tramp[
 def stream_seek_tramp[
     S: ReadSeekStream
 ](user: OpaquePtr, offset: Int64, origin: Int32) -> Int32:
+    if not 0 <= origin <= 2:  # SeekOrigin.from_code would abort
+        return MA_BAD_SEEK.code
     try:
-        user.unsafe_bitcast[S]()[].seek(offset, Int(origin))
+        user.unsafe_bitcast[S]()[].seek(offset, SeekOrigin.from_code(Int(origin)))
         return MA_SUCCESS.code
     except:
         return MA_BAD_SEEK.code
@@ -165,8 +168,10 @@ def sink_write_tramp[
 def sink_seek_tramp[
     S: WriteSeekStream
 ](user: OpaquePtr, offset: Int64, origin: Int32) -> Int32:
+    if not 0 <= origin <= 2:  # SeekOrigin.from_code would abort
+        return MA_BAD_SEEK.code
     try:
-        user.unsafe_bitcast[S]()[].seek(offset, Int(origin))
+        user.unsafe_bitcast[S]()[].seek(offset, SeekOrigin.from_code(Int(origin)))
         return MA_SUCCESS.code
     except:
         return MA_BAD_SEEK.code

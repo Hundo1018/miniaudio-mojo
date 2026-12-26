@@ -10,13 +10,15 @@ from miniaudio._cptr import Handle
 from std.memory import ArcPointer
 
 from miniaudio._lib import MaLib
+from miniaudio._modes import WaveformType
+from miniaudio.decoder import SampleFormat, SAMPLE_FORMAT_F32
 from miniaudio.result import MaResult, MaError, MA_SUCCESS
 import miniaudio._ffi.waveform_raw as raw
 
-comptime WaveformTypeSine: Int = raw.WAVEFORM_TYPE_SINE
-comptime WaveformTypeSquare: Int = raw.WAVEFORM_TYPE_SQUARE
-comptime WaveformTypeTriangle: Int = raw.WAVEFORM_TYPE_TRIANGLE
-comptime WaveformTypeSawtooth: Int = raw.WAVEFORM_TYPE_SAWTOOTH
+comptime WaveformTypeSine = WaveformType.SINE
+comptime WaveformTypeSquare = WaveformType.SQUARE
+comptime WaveformTypeTriangle = WaveformType.TRIANGLE
+comptime WaveformTypeSawtooth = WaveformType.SAWTOOTH
 
 
 struct Waveform(Movable):
@@ -40,24 +42,24 @@ struct Waveform(Movable):
     def create(
         lib: ArcPointer[MaLib],
         *,
-        format: Int = 5,
+        format: SampleFormat = SAMPLE_FORMAT_F32,
         channels: UInt32 = 1,
         sample_rate: UInt32 = 44100,
-        waveform_type: Int = raw.WAVEFORM_TYPE_SINE,
+        waveform_type: WaveformType = WaveformType.SINE,
         amplitude: Float64 = 1.0,
         frequency: Float64 = 440.0,
     ) raises MaError -> Self:
         """Create and initialise a waveform generator.
 
-        format: ma_format code (5 = f32). channels: output channel count.
+        format: sample format. channels: output channel count.
         sample_rate: output sample rate in Hz. waveform_type: one of
-        WaveformTypeSine / Square / Triangle / Sawtooth. amplitude: 0.0–1.0.
+        SINE, SQUARE, TRIANGLE or SAWTOOTH. amplitude: 0.0–1.0.
         frequency: pitch in Hz.
         """
         guard case .some(ptr) = raw.waveform_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "waveform_alloc failed (out of memory)")
         var code = raw.waveform_init(
-            lib[], ptr, format, channels, sample_rate, waveform_type, amplitude, frequency
+            lib[], ptr, format.code(), channels, sample_rate, waveform_type.code(), amplitude, frequency
         )
         if code != MA_SUCCESS:
             raw.waveform_free(lib[], ptr)
@@ -85,8 +87,8 @@ struct Waveform(Movable):
         if raw.waveform_set_frequency(self._lib[], self._ptr, frequency) != MA_SUCCESS:
             raise MaError(MaResult.INVALID_OPERATION, "waveform set_frequency on uninitialized waveform")
 
-    def set_type(mut self, waveform_type: Int) raises MaError:
-        if raw.waveform_set_type(self._lib[], self._ptr, waveform_type) != MA_SUCCESS:
+    def set_type(mut self, waveform_type: WaveformType) raises MaError:
+        if raw.waveform_set_type(self._lib[], self._ptr, waveform_type.code()) != MA_SUCCESS:
             raise MaError(MaResult.INVALID_OPERATION, "waveform set_type on uninitialized waveform")
 
     def set_sample_rate(mut self, sample_rate: UInt32) raises MaError:

@@ -35,15 +35,19 @@ from std.memory import ArcPointer
 from miniaudio._lib import MaLib
 from miniaudio.decoder import SampleFormat, DataFormat, SAMPLE_FORMAT_F32
 from miniaudio.engine import Engine
+from miniaudio._modes import (
+    ResourceFlags,
+    RESOURCE_FLAG_STREAM,
+    RESOURCE_FLAG_DECODE,
+    RESOURCE_FLAG_ASYNC,
+    RESOURCE_FLAG_WAIT_INIT,
+    RESOURCE_FLAG_UNKNOWN_LENGTH,
+    RESOURCE_FLAG_LOOPING,
+)
 from miniaudio.result import MaResult, MaError, MA_SUCCESS, MA_AT_END
 import miniaudio._ffi.resource_manager_raw as raw
 
 
-comptime RESOURCE_FLAG_STREAM = UInt32(1)
-comptime RESOURCE_FLAG_DECODE = UInt32(2)
-comptime RESOURCE_FLAG_ASYNC = UInt32(4)
-comptime RESOURCE_FLAG_WAIT_INIT = UInt32(8)
-comptime RESOURCE_FLAG_LOOPING = UInt32(16)
 
 
 struct ResourceManager(Movable):
@@ -106,10 +110,10 @@ struct ResourceManager(Movable):
         self._lib[].check("resource manager log failed", rc.result)
         return rc.value
 
-    def register_file(mut self, path: String, *, flags: UInt32 = 0) raises MaError:
+    def register_file(mut self, path: String, *, flags: ResourceFlags = ResourceFlags()) raises MaError:
         """Preload a file into the cache under its own path."""
         var code = raw.resource_manager_register_file(
-            self._lib[], self._ptr, path, flags
+            self._lib[], self._ptr, path, flags.bits
         )
         self._lib[].check("register_file failed", code)
 
@@ -220,7 +224,7 @@ struct ResourceDataBuffer(Movable):
         manager: ArcPointer[ResourceManager],
         path: String,
         *,
-        flags: UInt32 = 0,
+        flags: ResourceFlags = ResourceFlags(),
         through_config: Bool = False,
     ) raises MaError -> Self:
         """`through_config` takes miniaudio's config + notifications init path."""
@@ -230,9 +234,9 @@ struct ResourceDataBuffer(Movable):
 
         var code: MaResult
         if through_config:
-            code = raw.rm_data_buffer_init_ex(lib[], ptr, manager[]._ptr, path, flags)
+            code = raw.rm_data_buffer_init_ex(lib[], ptr, manager[]._ptr, path, flags.bits)
         else:
-            code = raw.rm_data_buffer_init(lib[], ptr, manager[]._ptr, path, flags)
+            code = raw.rm_data_buffer_init(lib[], ptr, manager[]._ptr, path, flags.bits)
         if code != MA_SUCCESS:
             raw.rm_data_buffer_free(lib[], ptr)
             raise lib[].error("rm_data_buffer init failed", code)
@@ -344,7 +348,7 @@ struct ResourceDataStream(Movable):
         manager: ArcPointer[ResourceManager],
         path: String,
         *,
-        flags: UInt32 = 0,
+        flags: ResourceFlags = ResourceFlags(),
         through_config: Bool = False,
     ) raises MaError -> Self:
         """`through_config` takes miniaudio's config + notifications init path."""
@@ -354,9 +358,9 @@ struct ResourceDataStream(Movable):
 
         var code: MaResult
         if through_config:
-            code = raw.rm_data_stream_init_ex(lib[], ptr, manager[]._ptr, path, flags)
+            code = raw.rm_data_stream_init_ex(lib[], ptr, manager[]._ptr, path, flags.bits)
         else:
-            code = raw.rm_data_stream_init(lib[], ptr, manager[]._ptr, path, flags)
+            code = raw.rm_data_stream_init(lib[], ptr, manager[]._ptr, path, flags.bits)
         if code != MA_SUCCESS:
             raw.rm_data_stream_free(lib[], ptr)
             raise lib[].error("rm_data_stream init failed", code)
@@ -453,7 +457,7 @@ struct ResourceDataSource(Movable):
         manager: ArcPointer[ResourceManager],
         path: String,
         *,
-        flags: UInt32 = 0,
+        flags: ResourceFlags = ResourceFlags(),
         through_config: Bool = False,
     ) raises MaError -> Self:
         """`through_config` takes miniaudio's config + notifications init path."""
@@ -463,9 +467,9 @@ struct ResourceDataSource(Movable):
 
         var code: MaResult
         if through_config:
-            code = raw.rm_data_source_init_ex(lib[], ptr, manager[]._ptr, path, flags)
+            code = raw.rm_data_source_init_ex(lib[], ptr, manager[]._ptr, path, flags.bits)
         else:
-            code = raw.rm_data_source_init(lib[], ptr, manager[]._ptr, path, flags)
+            code = raw.rm_data_source_init(lib[], ptr, manager[]._ptr, path, flags.bits)
         if code != MA_SUCCESS:
             raw.rm_data_source_free(lib[], ptr)
             raise lib[].error("rm_data_source init failed", code)

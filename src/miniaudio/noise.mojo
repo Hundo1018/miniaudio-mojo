@@ -10,12 +10,14 @@ from miniaudio._cptr import Handle
 from std.memory import ArcPointer
 
 from miniaudio._lib import MaLib
+from miniaudio._modes import NoiseType
+from miniaudio.decoder import SampleFormat, SAMPLE_FORMAT_F32
 from miniaudio.result import MaResult, MaError, MA_SUCCESS
 import miniaudio._ffi.noise_raw as raw
 
-comptime NoiseTypeWhite: Int = raw.NOISE_TYPE_WHITE
-comptime NoiseTypePink: Int = raw.NOISE_TYPE_PINK
-comptime NoiseTypeBrownian: Int = raw.NOISE_TYPE_BROWNIAN
+comptime NoiseTypeWhite = NoiseType.WHITE
+comptime NoiseTypePink = NoiseType.PINK
+comptime NoiseTypeBrownian = NoiseType.BROWNIAN
 
 
 struct Noise(Movable):
@@ -39,16 +41,16 @@ struct Noise(Movable):
     def heap_size(
         lib: ArcPointer[MaLib],
         *,
-        format: Int = 5,
+        format: SampleFormat = SAMPLE_FORMAT_F32,
         channels: UInt32 = 1,
-        noise_type: Int = raw.NOISE_TYPE_WHITE,
+        noise_type: NoiseType = NoiseType.WHITE,
     ) raises MaError -> UInt64:
         """Working-heap bytes a generator of this shape needs, without building one.
 
         White noise keeps no per-channel state, so its heap is 0; pink and
         brownian noise scale with the channel count.
         """
-        var rc = raw.noise_get_heap_size(lib[], format, channels, noise_type)
+        var rc = raw.noise_get_heap_size(lib[], format.code(), channels, noise_type.code())
         lib[].check("noise heap_size failed", rc.result)
         return rc.value
 
@@ -56,17 +58,17 @@ struct Noise(Movable):
     def create(
         lib: ArcPointer[MaLib],
         *,
-        format: Int = 5,
+        format: SampleFormat = SAMPLE_FORMAT_F32,
         channels: UInt32 = 1,
-        noise_type: Int = raw.NOISE_TYPE_WHITE,
+        noise_type: NoiseType = NoiseType.WHITE,
         seed: Int32 = Int32(0),
         amplitude: Float64 = 1.0,
         preallocated: Bool = False,
     ) raises MaError -> Self:
         """Create and initialise a noise generator.
 
-        format: ma_format code (5 = f32). channels: output channel count.
-        noise_type: one of NoiseTypeWhite / Pink / Brownian.
+        format: sample format. channels: output channel count.
+        noise_type: WHITE, PINK or BROWNIAN.
         seed: random seed (0 = default). amplitude: 0.0–1.0.
         preallocated: route init through miniaudio's get_heap_size +
         init_preallocated path with a shim-owned heap (same output either way).
@@ -76,11 +78,11 @@ struct Noise(Movable):
         var code: MaResult
         if preallocated:
             code = raw.noise_init_preallocated(
-                lib[], ptr, format, channels, noise_type, seed, amplitude
+                lib[], ptr, format.code(), channels, noise_type.code(), seed, amplitude
             )
         else:
             code = raw.noise_init(
-                lib[], ptr, format, channels, noise_type, seed, amplitude
+                lib[], ptr, format.code(), channels, noise_type.code(), seed, amplitude
             )
         if code != MA_SUCCESS:
             raw.noise_free(lib[], ptr)

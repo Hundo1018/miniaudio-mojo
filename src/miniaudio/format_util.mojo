@@ -13,12 +13,13 @@ from std.memory import ArcPointer
 
 from miniaudio._lib import MaLib
 from miniaudio.decoder import SampleFormat, SAMPLE_FORMAT_F32
+from miniaudio._modes import Backend, PerformanceProfile
 from miniaudio.result import MaResult, MaError
 import miniaudio._ffi.format_util_raw as raw
 
 
-comptime PERFORMANCE_PROFILE_LOW_LATENCY = Int(0)
-comptime PERFORMANCE_PROFILE_CONSERVATIVE = Int(1)
+comptime PERFORMANCE_PROFILE_LOW_LATENCY = PerformanceProfile.LOW_LATENCY
+comptime PERFORMANCE_PROFILE_CONSERVATIVE = PerformanceProfile.CONSERVATIVE
 
 
 def apply_volume(lib: ArcPointer[MaLib], mut samples: List[Float32], factor: Float32) raises MaError:
@@ -230,7 +231,7 @@ def frames_from_descriptor(
     period_size_in_frames: UInt32 = 0,
     period_size_in_milliseconds: UInt32 = 0,
     format: SampleFormat = SAMPLE_FORMAT_F32,
-    performance_profile: Int = PERFORMANCE_PROFILE_LOW_LATENCY,
+    performance_profile: PerformanceProfile = PERFORMANCE_PROFILE_LOW_LATENCY,
 ) raises MaError -> UInt32:
     """Period size miniaudio would pick for a device described this way."""
     var rc = raw.calculate_buffer_size_in_frames_from_descriptor(
@@ -241,7 +242,7 @@ def frames_from_descriptor(
         period_size_in_frames,
         period_size_in_milliseconds,
         native_sample_rate,
-        performance_profile,
+        performance_profile.code(),
     )
     lib[].check("frames from descriptor failed", rc.result)
     return rc.value
@@ -266,21 +267,21 @@ def format_priority_index(lib: ArcPointer[MaLib], format: SampleFormat) raises M
     return rc.value
 
 
-def backend_name(lib: ArcPointer[MaLib], backend: Int) raises MaError -> String:
-    var rc = raw.get_backend_name(lib[], backend)
+def backend_name(lib: ArcPointer[MaLib], backend: Backend) raises MaError -> String:
+    var rc = raw.get_backend_name(lib[], backend.code())
     lib[].check("backend name failed", rc.result)
     return rc.value
 
 
-def backend_from_name(lib: ArcPointer[MaLib], name: String) raises MaError -> UInt32:
-    """The backend code miniaudio maps that name to."""
+def backend_from_name(lib: ArcPointer[MaLib], name: String) raises MaError -> Backend:
+    """The backend miniaudio maps that name to."""
     var rc = raw.get_backend_from_name(lib[], name)
     lib[].check("backend from name failed", rc.result)
-    return rc.value
+    return Backend.from_code(Int(rc.value))
 
 
-def enabled_backends(lib: ArcPointer[MaLib]) raises MaError -> List[Int32]:
+def enabled_backends(lib: ArcPointer[MaLib]) raises MaError -> List[Backend]:
     """The backends this build of miniaudio was compiled with."""
     var rc = raw.get_enabled_backends(lib[])
     lib[].check("enabled backends failed", rc.result)
-    return rc.value.copy()
+    return [Backend.from_code(Int(code)) for code in rc.value]

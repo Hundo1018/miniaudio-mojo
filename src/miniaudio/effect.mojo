@@ -19,11 +19,10 @@ from miniaudio._cptr import Handle
 from std.memory import ArcPointer
 
 from miniaudio._lib import MaLib
+from miniaudio._sound_types import PanMode, PAN_MODE_BALANCE
 from miniaudio.result import MaResult, MaError, MA_SUCCESS
 import miniaudio._ffi.effect_raw as raw
 
-comptime PanModeBalance: Int = raw.PAN_MODE_BALANCE
-comptime PanModePan: Int = raw.PAN_MODE_PAN
 
 comptime _FORMAT_F32: Int = 5
 
@@ -222,12 +221,12 @@ struct Panner(Movable):
         lib: ArcPointer[MaLib],
         *,
         channels: UInt32 = 2,
-        mode: Int = PanModeBalance,
+        mode: PanMode = PAN_MODE_BALANCE,
         pan: Float32 = 0.0,
     ) raises MaError -> Self:
         guard case .some(ptr) = raw.panner_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "panner_alloc failed (out of memory)")
-        var code = raw.panner_init(lib[], ptr, _FORMAT_F32, channels, mode, pan)
+        var code = raw.panner_init(lib[], ptr, _FORMAT_F32, channels, Int(mode.code()), pan)
         if code != MA_SUCCESS:
             raw.panner_free(lib[], ptr)
             raise lib[].error("panner init failed", code)
@@ -241,14 +240,14 @@ struct Panner(Movable):
         self._lib[].check("panner process failed", code)
         return buf^
 
-    def set_mode(mut self, mode: Int) raises MaError:
-        var code = raw.panner_set_mode(self._lib[], self._ptr, mode)
+    def set_mode(mut self, mode: PanMode) raises MaError:
+        var code = raw.panner_set_mode(self._lib[], self._ptr, Int(mode.code()))
         self._lib[].check("panner set_mode failed", code)
 
-    def mode(self) raises MaError -> Int:
+    def mode(self) raises MaError -> PanMode:
         var rc = raw.panner_get_mode(self._lib[], self._ptr)
         self._lib[].check("panner mode failed", rc.result)
-        return Int(rc.value)
+        return PanMode.from_code(UInt32(rc.value))
 
     def set_pan(mut self, pan: Float32) raises MaError:
         var code = raw.panner_set_pan(self._lib[], self._ptr, pan)

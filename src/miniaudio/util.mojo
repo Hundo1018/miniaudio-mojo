@@ -33,18 +33,19 @@ from miniaudio._cptr import Handle, OpaquePtr
 from std.memory import ArcPointer
 
 from miniaudio._lib import MaLib
+from miniaudio._modes import Backend
 from miniaudio.result import MaResult, MaError, MA_SUCCESS
 import miniaudio._ffi.util_raw as raw
 
 comptime ERRNO_EINVAL: Int = raw.ERRNO_EINVAL
 comptime ERRNO_ERANGE: Int = raw.ERRNO_ERANGE
 
-comptime BackendWasapi: Int = raw.BACKEND_WASAPI
-comptime BackendPulseaudio: Int = raw.BACKEND_PULSEAUDIO
-comptime BackendAlsa: Int = raw.BACKEND_ALSA
-comptime BackendJack: Int = raw.BACKEND_JACK
-comptime BackendCustom: Int = raw.BACKEND_CUSTOM
-comptime BackendNull: Int = raw.BACKEND_NULL
+comptime BackendWasapi = Backend.WASAPI
+comptime BackendPulseaudio = Backend.PULSEAUDIO
+comptime BackendAlsa = Backend.ALSA
+comptime BackendJack = Backend.JACK
+comptime BackendCustom = Backend.CUSTOM
+comptime BackendNull = Backend.NULL
 
 comptime _FORMAT_F32: Int = 5
 comptime _TRUNCATE: UInt64 = UInt64.max  # miniaudio's _TRUNCATE (size_t)-1
@@ -498,15 +499,15 @@ def version(lib: ArcPointer[MaLib]) raises MaError -> Version:
     return Version(rc.major, rc.minor, rc.revision)
 
 
-def is_backend_enabled(lib: ArcPointer[MaLib], backend: Int) raises MaError -> Bool:
-    """Whether this build includes that backend (a ma_backend code, 0..14)."""
-    var rc = raw.runtime_is_backend_enabled(lib[], backend)
+def is_backend_enabled(lib: ArcPointer[MaLib], backend: Backend) raises MaError -> Bool:
+    """Whether this build includes that backend."""
+    var rc = raw.runtime_is_backend_enabled(lib[], backend.code())
     lib[].check("is_backend_enabled failed", rc.result)
     return rc.value
 
 
-def is_loopback_supported(lib: ArcPointer[MaLib], backend: Int) raises MaError -> Bool:
+def is_loopback_supported(lib: ArcPointer[MaLib], backend: Backend) raises MaError -> Bool:
     """Whether that backend can capture what is being played. Only WASAPI can."""
-    var rc = raw.runtime_is_loopback_supported(lib[], backend)
+    var rc = raw.runtime_is_loopback_supported(lib[], backend.code())
     lib[].check("is_loopback_supported failed", rc.result)
     return rc.value

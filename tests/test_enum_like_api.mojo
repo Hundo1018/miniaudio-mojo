@@ -41,6 +41,28 @@ from miniaudio.sound import (
     PAN_MODE_BALANCE,
     PAN_MODE_PAN,
 )
+from miniaudio import (
+    Backend,
+    DeviceState,
+    DeviceType,
+    DitherMode,
+    LogLevel,
+    MonoExpansionMode,
+    NodeState,
+    NoiseType,
+    PerformanceProfile,
+    ResourceFlags,
+    SeekOrigin,
+    SoundFlags,
+    StandardChannelMap,
+    WaveformType,
+    RESOURCE_FLAG_DECODE,
+    RESOURCE_FLAG_LOOPING,
+    RESOURCE_FLAG_STREAM,
+    SOUND_FLAG_LOOPING,
+    SOUND_FLAG_NO_SPATIALIZATION,
+    SOUND_FLAG_STREAM,
+)
 from miniaudio.pcm_convert import bytes_per_sample, clip_source_bytes_per_sample
 
 
@@ -85,6 +107,40 @@ def test_codes_round_trip() raises:
         assert_equal(Int(ChannelMixMode.from_code(i).code()), i)
     for i in range(4):
         assert_equal(Int(AttenuationModel.from_code(UInt32(i)).code()), i)
+
+
+def test_mode_codes_round_trip() raises:
+    for i in range(15):
+        assert_equal(Backend.from_code(i).code(), i)
+    for i in range(7):
+        assert_equal(StandardChannelMap.from_code(i).code(), i)
+    for i in range(5):
+        assert_equal(DeviceState.from_code(i).code(), i)
+    for i in range(4):
+        assert_equal(WaveformType.from_code(i).code(), i)
+        assert_equal(DeviceType.from_code(i + 1).code(), i + 1)
+        assert_equal(LogLevel.from_code(UInt32(i + 1)).code(), UInt32(i + 1))
+    for i in range(3):
+        assert_equal(SeekOrigin.from_code(i).code(), i)
+        assert_equal(DitherMode.from_code(i).code(), i)
+        assert_equal(MonoExpansionMode.from_code(i).code(), i)
+        assert_equal(NoiseType.from_code(i).code(), i)
+    for i in range(2):
+        assert_equal(NodeState.from_code(i).code(), i)
+        assert_equal(PerformanceProfile.from_code(i).code(), i)
+
+
+def test_flag_sets() raises:
+    var set = SOUND_FLAG_STREAM | SOUND_FLAG_NO_SPATIALIZATION
+    assert_equal(set.bits, UInt32(0x4001))
+    assert_true(SOUND_FLAG_STREAM in set)
+    assert_false(SOUND_FLAG_LOOPING in set)
+    assert_false(SOUND_FLAG_STREAM | SOUND_FLAG_LOOPING in set)  # one of the two is missing
+    assert_true(SoundFlags() in set)
+    assert_equal(SoundFlags().bits, UInt32(0))
+    assert_equal(set | SOUND_FLAG_STREAM, set)
+    assert_equal(ResourceFlags(3), RESOURCE_FLAG_STREAM | RESOURCE_FLAG_DECODE)
+    assert_equal(RESOURCE_FLAG_LOOPING.bits, UInt32(0x20))
 
 
 def test_module_constants_are_the_cases() raises:

@@ -40,13 +40,14 @@ from std.sys import size_of
 
 from miniaudio._lib import MaLib
 from miniaudio.decoder import SampleFormat
+from miniaudio._modes import DitherMode
 from miniaudio.result import MaResult, MaError
 import miniaudio._ffi.pcm_convert_raw as raw
 
 
-comptime DITHER_MODE_NONE = Int(0)
-comptime DITHER_MODE_RECTANGLE = Int(1)
-comptime DITHER_MODE_TRIANGLE = Int(2)
+comptime DITHER_MODE_NONE = DitherMode.NONE
+comptime DITHER_MODE_RECTANGLE = DitherMode.RECTANGLE
+comptime DITHER_MODE_TRIANGLE = DitherMode.TRIANGLE
 
 
 # ---- helpers -------------------------------------------------------------------
@@ -163,12 +164,12 @@ def convert_u8_to_u8(
     lib: ArcPointer[MaLib],
     src: List[UInt8],
     *,
-    dither_mode: Int = DITHER_MODE_NONE,
+    dither_mode: DitherMode = DITHER_MODE_NONE,
 ) raises MaError -> List[UInt8]:
     """Convert u8 samples to u8."""
     var sample_count = len(src)
     var dst = List[UInt8](unsafe_uninit_length=sample_count)
-    var code = raw.pcm_u8_to_u8(lib[], dst, src, UInt64(sample_count), dither_mode)
+    var code = raw.pcm_u8_to_u8(lib[], dst, src, UInt64(sample_count), dither_mode.code())
     lib[].check("pcm_u8_to_u8 failed", code)
     return dst^
 
@@ -177,12 +178,12 @@ def convert_u8_to_s16(
     lib: ArcPointer[MaLib],
     src: List[UInt8],
     *,
-    dither_mode: Int = DITHER_MODE_NONE,
+    dither_mode: DitherMode = DITHER_MODE_NONE,
 ) raises MaError -> List[Int16]:
     """Convert u8 samples to s16."""
     var sample_count = len(src)
     var dst = List[Int16](unsafe_uninit_length=sample_count)
-    var code = raw.pcm_u8_to_s16(lib[], dst, src, UInt64(sample_count), dither_mode)
+    var code = raw.pcm_u8_to_s16(lib[], dst, src, UInt64(sample_count), dither_mode.code())
     lib[].check("pcm_u8_to_s16 failed", code)
     return dst^
 
@@ -191,12 +192,12 @@ def convert_u8_to_s24(
     lib: ArcPointer[MaLib],
     src: List[UInt8],
     *,
-    dither_mode: Int = DITHER_MODE_NONE,
+    dither_mode: DitherMode = DITHER_MODE_NONE,
 ) raises MaError -> List[UInt8]:
     """Convert u8 samples to s24."""
     var sample_count = len(src)
     var dst = List[UInt8](unsafe_uninit_length=sample_count * 3)
-    var code = raw.pcm_u8_to_s24(lib[], dst, src, UInt64(sample_count), dither_mode)
+    var code = raw.pcm_u8_to_s24(lib[], dst, src, UInt64(sample_count), dither_mode.code())
     lib[].check("pcm_u8_to_s24 failed", code)
     return dst^
 
@@ -205,12 +206,12 @@ def convert_u8_to_s32(
     lib: ArcPointer[MaLib],
     src: List[UInt8],
     *,
-    dither_mode: Int = DITHER_MODE_NONE,
+    dither_mode: DitherMode = DITHER_MODE_NONE,
 ) raises MaError -> List[Int32]:
     """Convert u8 samples to s32."""
     var sample_count = len(src)
     var dst = List[Int32](unsafe_uninit_length=sample_count)
-    var code = raw.pcm_u8_to_s32(lib[], dst, src, UInt64(sample_count), dither_mode)
+    var code = raw.pcm_u8_to_s32(lib[], dst, src, UInt64(sample_count), dither_mode.code())
     lib[].check("pcm_u8_to_s32 failed", code)
     return dst^
 
@@ -219,12 +220,12 @@ def convert_u8_to_f32(
     lib: ArcPointer[MaLib],
     src: List[UInt8],
     *,
-    dither_mode: Int = DITHER_MODE_NONE,
+    dither_mode: DitherMode = DITHER_MODE_NONE,
 ) raises MaError -> List[Float32]:
     """Convert u8 samples to f32."""
     var sample_count = len(src)
     var dst = List[Float32](unsafe_uninit_length=sample_count)
-    var code = raw.pcm_u8_to_f32(lib[], dst, src, UInt64(sample_count), dither_mode)
+    var code = raw.pcm_u8_to_f32(lib[], dst, src, UInt64(sample_count), dither_mode.code())
     lib[].check("pcm_u8_to_f32 failed", code)
     return dst^
 
@@ -233,12 +234,12 @@ def convert_s16_to_u8(
     lib: ArcPointer[MaLib],
     src: List[Int16],
     *,
-    dither_mode: Int = DITHER_MODE_NONE,
+    dither_mode: DitherMode = DITHER_MODE_NONE,
 ) raises MaError -> List[UInt8]:
     """Convert s16 samples to u8."""
     var sample_count = len(src)
     var dst = List[UInt8](unsafe_uninit_length=sample_count)
-    var code = raw.pcm_s16_to_u8(lib[], dst, src, UInt64(sample_count), dither_mode)
+    var code = raw.pcm_s16_to_u8(lib[], dst, src, UInt64(sample_count), dither_mode.code())
     lib[].check("pcm_s16_to_u8 failed", code)
     return dst^
 
@@ -247,12 +248,12 @@ def convert_s16_to_s16(
     lib: ArcPointer[MaLib],
     src: List[Int16],
     *,
-    dither_mode: Int = DITHER_MODE_NONE,
+    dither_mode: DitherMode = DITHER_MODE_NONE,
 ) raises MaError -> List[Int16]:
     """Convert s16 samples to s16."""
     var sample_count = len(src)
     var dst = List[Int16](unsafe_uninit_length=sample_count)
-    var code = raw.pcm_s16_to_s16(lib[], dst, src, UInt64(sample_count), dither_mode)
+    var code = raw.pcm_s16_to_s16(lib[], dst, src, UInt64(sample_count), dither_mode.code())
     lib[].check("pcm_s16_to_s16 failed", code)
     return dst^
 
@@ -261,12 +262,12 @@ def convert_s16_to_s24(
     lib: ArcPointer[MaLib],
     src: List[Int16],
     *,
-    dither_mode: Int = DITHER_MODE_NONE,
+    dither_mode: DitherMode = DITHER_MODE_NONE,
 ) raises MaError -> List[UInt8]:
     """Convert s16 samples to s24."""
     var sample_count = len(src)
     var dst = List[UInt8](unsafe_uninit_length=sample_count * 3)
-    var code = raw.pcm_s16_to_s24(lib[], dst, src, UInt64(sample_count), dither_mode)
+    var code = raw.pcm_s16_to_s24(lib[], dst, src, UInt64(sample_count), dither_mode.code())
     lib[].check("pcm_s16_to_s24 failed", code)
     return dst^
 
@@ -275,12 +276,12 @@ def convert_s16_to_s32(
     lib: ArcPointer[MaLib],
     src: List[Int16],
     *,
-    dither_mode: Int = DITHER_MODE_NONE,
+    dither_mode: DitherMode = DITHER_MODE_NONE,
 ) raises MaError -> List[Int32]:
     """Convert s16 samples to s32."""
     var sample_count = len(src)
     var dst = List[Int32](unsafe_uninit_length=sample_count)
-    var code = raw.pcm_s16_to_s32(lib[], dst, src, UInt64(sample_count), dither_mode)
+    var code = raw.pcm_s16_to_s32(lib[], dst, src, UInt64(sample_count), dither_mode.code())
     lib[].check("pcm_s16_to_s32 failed", code)
     return dst^
 
@@ -289,12 +290,12 @@ def convert_s16_to_f32(
     lib: ArcPointer[MaLib],
     src: List[Int16],
     *,
-    dither_mode: Int = DITHER_MODE_NONE,
+    dither_mode: DitherMode = DITHER_MODE_NONE,
 ) raises MaError -> List[Float32]:
     """Convert s16 samples to f32."""
     var sample_count = len(src)
     var dst = List[Float32](unsafe_uninit_length=sample_count)
-    var code = raw.pcm_s16_to_f32(lib[], dst, src, UInt64(sample_count), dither_mode)
+    var code = raw.pcm_s16_to_f32(lib[], dst, src, UInt64(sample_count), dither_mode.code())
     lib[].check("pcm_s16_to_f32 failed", code)
     return dst^
 
@@ -303,12 +304,12 @@ def convert_s24_to_u8(
     lib: ArcPointer[MaLib],
     src: List[UInt8],
     *,
-    dither_mode: Int = DITHER_MODE_NONE,
+    dither_mode: DitherMode = DITHER_MODE_NONE,
 ) raises MaError -> List[UInt8]:
     """Convert s24 samples to u8."""
     var sample_count = _whole(len(src), 3, "convert_s24_to_u8")
     var dst = List[UInt8](unsafe_uninit_length=sample_count)
-    var code = raw.pcm_s24_to_u8(lib[], dst, src, UInt64(sample_count), dither_mode)
+    var code = raw.pcm_s24_to_u8(lib[], dst, src, UInt64(sample_count), dither_mode.code())
     lib[].check("pcm_s24_to_u8 failed", code)
     return dst^
 
@@ -317,12 +318,12 @@ def convert_s24_to_s16(
     lib: ArcPointer[MaLib],
     src: List[UInt8],
     *,
-    dither_mode: Int = DITHER_MODE_NONE,
+    dither_mode: DitherMode = DITHER_MODE_NONE,
 ) raises MaError -> List[Int16]:
     """Convert s24 samples to s16."""
     var sample_count = _whole(len(src), 3, "convert_s24_to_s16")
     var dst = List[Int16](unsafe_uninit_length=sample_count)
-    var code = raw.pcm_s24_to_s16(lib[], dst, src, UInt64(sample_count), dither_mode)
+    var code = raw.pcm_s24_to_s16(lib[], dst, src, UInt64(sample_count), dither_mode.code())
     lib[].check("pcm_s24_to_s16 failed", code)
     return dst^
 
@@ -331,12 +332,12 @@ def convert_s24_to_s24(
     lib: ArcPointer[MaLib],
     src: List[UInt8],
     *,
-    dither_mode: Int = DITHER_MODE_NONE,
+    dither_mode: DitherMode = DITHER_MODE_NONE,
 ) raises MaError -> List[UInt8]:
     """Convert s24 samples to s24."""
     var sample_count = _whole(len(src), 3, "convert_s24_to_s24")
     var dst = List[UInt8](unsafe_uninit_length=sample_count * 3)
-    var code = raw.pcm_s24_to_s24(lib[], dst, src, UInt64(sample_count), dither_mode)
+    var code = raw.pcm_s24_to_s24(lib[], dst, src, UInt64(sample_count), dither_mode.code())
     lib[].check("pcm_s24_to_s24 failed", code)
     return dst^
 
@@ -345,12 +346,12 @@ def convert_s24_to_s32(
     lib: ArcPointer[MaLib],
     src: List[UInt8],
     *,
-    dither_mode: Int = DITHER_MODE_NONE,
+    dither_mode: DitherMode = DITHER_MODE_NONE,
 ) raises MaError -> List[Int32]:
     """Convert s24 samples to s32."""
     var sample_count = _whole(len(src), 3, "convert_s24_to_s32")
     var dst = List[Int32](unsafe_uninit_length=sample_count)
-    var code = raw.pcm_s24_to_s32(lib[], dst, src, UInt64(sample_count), dither_mode)
+    var code = raw.pcm_s24_to_s32(lib[], dst, src, UInt64(sample_count), dither_mode.code())
     lib[].check("pcm_s24_to_s32 failed", code)
     return dst^
 
@@ -359,12 +360,12 @@ def convert_s24_to_f32(
     lib: ArcPointer[MaLib],
     src: List[UInt8],
     *,
-    dither_mode: Int = DITHER_MODE_NONE,
+    dither_mode: DitherMode = DITHER_MODE_NONE,
 ) raises MaError -> List[Float32]:
     """Convert s24 samples to f32."""
     var sample_count = _whole(len(src), 3, "convert_s24_to_f32")
     var dst = List[Float32](unsafe_uninit_length=sample_count)
-    var code = raw.pcm_s24_to_f32(lib[], dst, src, UInt64(sample_count), dither_mode)
+    var code = raw.pcm_s24_to_f32(lib[], dst, src, UInt64(sample_count), dither_mode.code())
     lib[].check("pcm_s24_to_f32 failed", code)
     return dst^
 
@@ -373,12 +374,12 @@ def convert_s32_to_u8(
     lib: ArcPointer[MaLib],
     src: List[Int32],
     *,
-    dither_mode: Int = DITHER_MODE_NONE,
+    dither_mode: DitherMode = DITHER_MODE_NONE,
 ) raises MaError -> List[UInt8]:
     """Convert s32 samples to u8."""
     var sample_count = len(src)
     var dst = List[UInt8](unsafe_uninit_length=sample_count)
-    var code = raw.pcm_s32_to_u8(lib[], dst, src, UInt64(sample_count), dither_mode)
+    var code = raw.pcm_s32_to_u8(lib[], dst, src, UInt64(sample_count), dither_mode.code())
     lib[].check("pcm_s32_to_u8 failed", code)
     return dst^
 
@@ -387,12 +388,12 @@ def convert_s32_to_s16(
     lib: ArcPointer[MaLib],
     src: List[Int32],
     *,
-    dither_mode: Int = DITHER_MODE_NONE,
+    dither_mode: DitherMode = DITHER_MODE_NONE,
 ) raises MaError -> List[Int16]:
     """Convert s32 samples to s16."""
     var sample_count = len(src)
     var dst = List[Int16](unsafe_uninit_length=sample_count)
-    var code = raw.pcm_s32_to_s16(lib[], dst, src, UInt64(sample_count), dither_mode)
+    var code = raw.pcm_s32_to_s16(lib[], dst, src, UInt64(sample_count), dither_mode.code())
     lib[].check("pcm_s32_to_s16 failed", code)
     return dst^
 
@@ -401,12 +402,12 @@ def convert_s32_to_s24(
     lib: ArcPointer[MaLib],
     src: List[Int32],
     *,
-    dither_mode: Int = DITHER_MODE_NONE,
+    dither_mode: DitherMode = DITHER_MODE_NONE,
 ) raises MaError -> List[UInt8]:
     """Convert s32 samples to s24."""
     var sample_count = len(src)
     var dst = List[UInt8](unsafe_uninit_length=sample_count * 3)
-    var code = raw.pcm_s32_to_s24(lib[], dst, src, UInt64(sample_count), dither_mode)
+    var code = raw.pcm_s32_to_s24(lib[], dst, src, UInt64(sample_count), dither_mode.code())
     lib[].check("pcm_s32_to_s24 failed", code)
     return dst^
 
@@ -415,12 +416,12 @@ def convert_s32_to_s32(
     lib: ArcPointer[MaLib],
     src: List[Int32],
     *,
-    dither_mode: Int = DITHER_MODE_NONE,
+    dither_mode: DitherMode = DITHER_MODE_NONE,
 ) raises MaError -> List[Int32]:
     """Convert s32 samples to s32."""
     var sample_count = len(src)
     var dst = List[Int32](unsafe_uninit_length=sample_count)
-    var code = raw.pcm_s32_to_s32(lib[], dst, src, UInt64(sample_count), dither_mode)
+    var code = raw.pcm_s32_to_s32(lib[], dst, src, UInt64(sample_count), dither_mode.code())
     lib[].check("pcm_s32_to_s32 failed", code)
     return dst^
 
@@ -429,12 +430,12 @@ def convert_s32_to_f32(
     lib: ArcPointer[MaLib],
     src: List[Int32],
     *,
-    dither_mode: Int = DITHER_MODE_NONE,
+    dither_mode: DitherMode = DITHER_MODE_NONE,
 ) raises MaError -> List[Float32]:
     """Convert s32 samples to f32."""
     var sample_count = len(src)
     var dst = List[Float32](unsafe_uninit_length=sample_count)
-    var code = raw.pcm_s32_to_f32(lib[], dst, src, UInt64(sample_count), dither_mode)
+    var code = raw.pcm_s32_to_f32(lib[], dst, src, UInt64(sample_count), dither_mode.code())
     lib[].check("pcm_s32_to_f32 failed", code)
     return dst^
 
@@ -443,12 +444,12 @@ def convert_f32_to_u8(
     lib: ArcPointer[MaLib],
     src: List[Float32],
     *,
-    dither_mode: Int = DITHER_MODE_NONE,
+    dither_mode: DitherMode = DITHER_MODE_NONE,
 ) raises MaError -> List[UInt8]:
     """Convert f32 samples to u8."""
     var sample_count = len(src)
     var dst = List[UInt8](unsafe_uninit_length=sample_count)
-    var code = raw.pcm_f32_to_u8(lib[], dst, src, UInt64(sample_count), dither_mode)
+    var code = raw.pcm_f32_to_u8(lib[], dst, src, UInt64(sample_count), dither_mode.code())
     lib[].check("pcm_f32_to_u8 failed", code)
     return dst^
 
@@ -457,12 +458,12 @@ def convert_f32_to_s16(
     lib: ArcPointer[MaLib],
     src: List[Float32],
     *,
-    dither_mode: Int = DITHER_MODE_NONE,
+    dither_mode: DitherMode = DITHER_MODE_NONE,
 ) raises MaError -> List[Int16]:
     """Convert f32 samples to s16."""
     var sample_count = len(src)
     var dst = List[Int16](unsafe_uninit_length=sample_count)
-    var code = raw.pcm_f32_to_s16(lib[], dst, src, UInt64(sample_count), dither_mode)
+    var code = raw.pcm_f32_to_s16(lib[], dst, src, UInt64(sample_count), dither_mode.code())
     lib[].check("pcm_f32_to_s16 failed", code)
     return dst^
 
@@ -471,12 +472,12 @@ def convert_f32_to_s24(
     lib: ArcPointer[MaLib],
     src: List[Float32],
     *,
-    dither_mode: Int = DITHER_MODE_NONE,
+    dither_mode: DitherMode = DITHER_MODE_NONE,
 ) raises MaError -> List[UInt8]:
     """Convert f32 samples to s24."""
     var sample_count = len(src)
     var dst = List[UInt8](unsafe_uninit_length=sample_count * 3)
-    var code = raw.pcm_f32_to_s24(lib[], dst, src, UInt64(sample_count), dither_mode)
+    var code = raw.pcm_f32_to_s24(lib[], dst, src, UInt64(sample_count), dither_mode.code())
     lib[].check("pcm_f32_to_s24 failed", code)
     return dst^
 
@@ -485,12 +486,12 @@ def convert_f32_to_s32(
     lib: ArcPointer[MaLib],
     src: List[Float32],
     *,
-    dither_mode: Int = DITHER_MODE_NONE,
+    dither_mode: DitherMode = DITHER_MODE_NONE,
 ) raises MaError -> List[Int32]:
     """Convert f32 samples to s32."""
     var sample_count = len(src)
     var dst = List[Int32](unsafe_uninit_length=sample_count)
-    var code = raw.pcm_f32_to_s32(lib[], dst, src, UInt64(sample_count), dither_mode)
+    var code = raw.pcm_f32_to_s32(lib[], dst, src, UInt64(sample_count), dither_mode.code())
     lib[].check("pcm_f32_to_s32 failed", code)
     return dst^
 
@@ -499,12 +500,12 @@ def convert_f32_to_f32(
     lib: ArcPointer[MaLib],
     src: List[Float32],
     *,
-    dither_mode: Int = DITHER_MODE_NONE,
+    dither_mode: DitherMode = DITHER_MODE_NONE,
 ) raises MaError -> List[Float32]:
     """Convert f32 samples to f32."""
     var sample_count = len(src)
     var dst = List[Float32](unsafe_uninit_length=sample_count)
-    var code = raw.pcm_f32_to_f32(lib[], dst, src, UInt64(sample_count), dither_mode)
+    var code = raw.pcm_f32_to_f32(lib[], dst, src, UInt64(sample_count), dither_mode.code())
     lib[].check("pcm_f32_to_f32 failed", code)
     return dst^
 
@@ -671,14 +672,14 @@ def convert_samples(
     *,
     format_in: SampleFormat,
     format_out: SampleFormat,
-    dither_mode: Int = DITHER_MODE_NONE,
+    dither_mode: DitherMode = DITHER_MODE_NONE,
 ) raises MaError -> List[UInt8]:
     """Convert a buffer of `format_in` samples to `format_out`; both are raw bytes."""
     var sample_count = _whole(len(src), bytes_per_sample(format_in), "convert_samples")
     var dst = List[UInt8](unsafe_uninit_length=sample_count * bytes_per_sample(format_out))
     var code = raw.pcm_convert(
         lib[], dst, format_out.code(), src, format_in.code(), UInt64(sample_count),
-        dither_mode,
+        dither_mode.code(),
     )
     lib[].check("pcm_convert failed", code)
     return dst^
@@ -691,7 +692,7 @@ def convert_frames_format(
     channels: UInt32 = 1,
     format_in: SampleFormat,
     format_out: SampleFormat,
-    dither_mode: Int = DITHER_MODE_NONE,
+    dither_mode: DitherMode = DITHER_MODE_NONE,
 ) raises MaError -> List[UInt8]:
     """The same dispatch, counted in frames rather than samples."""
     _require_channels(channels)
@@ -701,7 +702,7 @@ def convert_frames_format(
     var dst = List[UInt8](unsafe_uninit_length=frame_count * Int(channels) * bytes_per_sample(format_out))
     var code = raw.convert_pcm_frames_format(
         lib[], dst, format_out.code(), src, format_in.code(), UInt64(frame_count),
-        channels, dither_mode,
+        channels, dither_mode.code(),
     )
     lib[].check("convert_pcm_frames_format failed", code)
     return dst^
@@ -782,7 +783,7 @@ def convert_frames_ex(
     format_out: SampleFormat,
     channels_out: UInt32,
     sample_rate_out: UInt32,
-    dither_mode: Int = DITHER_MODE_NONE,
+    dither_mode: DitherMode = DITHER_MODE_NONE,
     lpf_order: UInt32 = 1,
 ) raises MaError -> ConvertedFrames:
     """`convert_frames` through a data converter config, so dither and the
@@ -794,7 +795,7 @@ def convert_frames_ex(
     )
     var measured = raw.convert_frames_ex_measure(
         lib[], frame_count_in, format_in.code(), format_out.code(), channels_in,
-        channels_out, sample_rate_in, sample_rate_out, dither_mode, lpf_order,
+        channels_out, sample_rate_in, sample_rate_out, dither_mode.code(), lpf_order,
     )
     lib[].check("convert_frames_ex (measure) failed", measured.result)
     var bytes_per_frame = Int(channels_out) * bytes_per_sample(format_out)
@@ -802,7 +803,7 @@ def convert_frames_ex(
     var rc = raw.convert_frames_ex(
         lib[], dst, measured.value, src, frame_count_in, format_in.code(),
         format_out.code(), channels_in, channels_out, sample_rate_in, sample_rate_out,
-        dither_mode, lpf_order,
+        dither_mode.code(), lpf_order,
     )
     lib[].check("convert_frames_ex failed", rc.result)
     dst.resize(Int(rc.value) * bytes_per_frame, UInt8(0))

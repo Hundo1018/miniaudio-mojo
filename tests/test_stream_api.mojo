@@ -19,6 +19,7 @@ from std.testing import assert_equal, assert_true, assert_false, assert_raises, 
 from std.time import sleep
 from std.memory import ArcPointer
 
+from miniaudio._modes import SeekOrigin
 from miniaudio import (
     MaLib,
     Decoder,
@@ -89,9 +90,9 @@ struct Spooled(ReadSeekTellStream):
         self.pos += n
         return n
 
-    def seek(mut self, offset: Int64, origin: Int) raises:
+    def seek(mut self, offset: Int64, origin: SeekOrigin) raises:
         self.stats.unsafe_offset(SEEKS)[] += 1
-        self.seek_log.append(origin)
+        self.seek_log.append(origin.code())
         self.seek_log.append(Int(offset))
         var target = seek_target(origin, offset, self.pos, len(self.data))
         if target > len(self.data):
@@ -128,7 +129,7 @@ struct Capture(WriteSeekStream):
         self.pos = end
         return len(data)
 
-    def seek(mut self, offset: Int64, origin: Int) raises:
+    def seek(mut self, offset: Int64, origin: SeekOrigin) raises:
         self.stats.unsafe_offset(SEEKS)[] += 1
         self.pos = seek_target(origin, offset, self.pos, len(self.data))
 

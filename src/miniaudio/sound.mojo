@@ -19,6 +19,19 @@ from miniaudio._cptr import Handle
 from std.memory import ArcPointer
 
 from miniaudio._lib import MaLib
+from miniaudio._modes import (
+    MonoExpansionMode,
+    SoundFlags,
+    SOUND_FLAG_STREAM,
+    SOUND_FLAG_DECODE,
+    SOUND_FLAG_ASYNC,
+    SOUND_FLAG_WAIT_INIT,
+    SOUND_FLAG_UNKNOWN_LENGTH,
+    SOUND_FLAG_LOOPING,
+    SOUND_FLAG_NO_DEFAULT_ATTACHMENT,
+    SOUND_FLAG_NO_PITCH,
+    SOUND_FLAG_NO_SPATIALIZATION,
+)
 from miniaudio.result import MaResult, MaError, MA_SUCCESS
 from miniaudio.decoder import SampleFormat, DataFormat
 from miniaudio.engine import Engine
@@ -37,15 +50,6 @@ from miniaudio._sound_types import (
     POSITIONING_RELATIVE,
     PAN_MODE_BALANCE,
     PAN_MODE_PAN,
-    SOUND_FLAG_STREAM,
-    SOUND_FLAG_DECODE,
-    SOUND_FLAG_ASYNC,
-    SOUND_FLAG_WAIT_INIT,
-    SOUND_FLAG_UNKNOWN_LENGTH,
-    SOUND_FLAG_LOOPING,
-    SOUND_FLAG_NO_DEFAULT_ATTACHMENT,
-    SOUND_FLAG_NO_PITCH,
-    SOUND_FLAG_NO_SPATIALIZATION,
     SOUND_SOURCE_CHANNEL_COUNT,
     FRAME_RANGE_END,
     SoundEndHandler,
@@ -78,12 +82,12 @@ struct Sound(Movable):
 
     @staticmethod
     def from_file(
-        engine: ArcPointer[Engine], path: String, *, flags: UInt32 = 0
+        engine: ArcPointer[Engine], path: String, *, flags: SoundFlags = SoundFlags()
     ) raises MaError -> Self:
         var lib = engine[]._lib.copy()
         guard case .some(ptr) = raw.sound_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "sound_alloc failed (out of memory)")
-        var code = raw.sound_init_from_file(lib[], ptr, engine[]._ptr, path, flags)
+        var code = raw.sound_init_from_file(lib[], ptr, engine[]._ptr, path, flags.bits)
         if code != MA_SUCCESS:
             raw.sound_free(lib[], ptr)
             raise lib[].error("sound init from file failed", code)
@@ -94,7 +98,7 @@ struct Sound(Movable):
         engine: ArcPointer[Engine],
         source: ArcPointer[DataSource],
         *,
-        flags: UInt32 = 0,
+        flags: SoundFlags = SoundFlags(),
     ) raises MaError -> Self:
         """A sound that plays from a `DataSource` you built.
 
@@ -106,7 +110,7 @@ struct Sound(Movable):
         guard case .some(ptr) = raw.sound_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "sound_alloc failed (out of memory)")
         var code = raw.sound_init_from_data_source(
-            lib[], ptr, engine[]._ptr, source[]._ptr, flags
+            lib[], ptr, engine[]._ptr, source[]._ptr, flags.bits
         )
         if code != MA_SUCCESS:
             raw.sound_free(lib[], ptr)
@@ -496,13 +500,13 @@ struct Sound(Movable):
         return raw.sound_get_time_in_milliseconds(self._lib[], self._ptr)
 
     @staticmethod
-    def copy_of(existing: Sound, *, flags: UInt32 = 0) raises MaError -> Self:
+    def copy_of(existing: Sound, *, flags: SoundFlags = SoundFlags()) raises MaError -> Self:
         """Create an independent Sound that shares `existing`'s data source."""
         var lib = existing._lib.copy()
         guard case .some(ptr) = raw.sound_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "sound_alloc failed (out of memory)")
         var code = raw.sound_init_copy(
-            lib[], ptr, existing._engine[]._ptr, existing._ptr, flags
+            lib[], ptr, existing._engine[]._ptr, existing._ptr, flags.bits
         )
         if code != MA_SUCCESS:
             raw.sound_free(lib[], ptr)
@@ -635,9 +639,9 @@ struct SoundConfig(Movable):
         self._group = None
         self._node = None
 
-    def set_flags(mut self, flags: UInt32) raises MaError:
+    def set_flags(mut self, flags: SoundFlags) raises MaError:
         """`SOUND_FLAG_*` values OR-ed together."""
-        var code = raw.sound_config_set_flags(self._lib[], self._ptr, flags)
+        var code = raw.sound_config_set_flags(self._lib[], self._ptr, flags.bits)
         self._lib[].check("sound config set_flags failed", code)
 
     def set_channels(
@@ -655,9 +659,9 @@ struct SoundConfig(Movable):
         var code = raw.sound_config_set_volume_smooth_time(self._lib[], self._ptr, frames)
         self._lib[].check("sound config set_volume_smooth_time failed", code)
 
-    def set_mono_expansion_mode(mut self, mode: Int) raises MaError:
-        """An ma_mono_expansion_mode code (0 duplicate, 1 average, 2 stereo-only)."""
-        var code = raw.sound_config_set_mono_expansion_mode(self._lib[], self._ptr, mode)
+    def set_mono_expansion_mode(mut self, mode: MonoExpansionMode) raises MaError:
+        """Which channels a mono source goes to."""
+        var code = raw.sound_config_set_mono_expansion_mode(self._lib[], self._ptr, mode.code())
         self._lib[].check("sound config set_mono_expansion_mode failed", code)
 
     def set_initial_seek_point(mut self, frame: UInt64) raises MaError:

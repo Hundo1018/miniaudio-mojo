@@ -19,6 +19,7 @@ make every seek / tell raise. `chunk` caps the bytes one read hands back / one
 write takes, so the library has to ask again.
 """
 
+from miniaudio._modes import SeekOrigin
 from miniaudio.stream import ReadSeekTellStream, WriteSeekStream, seek_target
 
 comptime T_READS = 0
@@ -81,7 +82,7 @@ struct TallyBytes(ReadSeekTellStream):
         self.tally.unsafe_offset(T_BYTES)[] += n
         return n
 
-    def seek(mut self, offset: Int64, origin: Int) raises:
+    def seek(mut self, offset: Int64, origin: SeekOrigin) raises:
         self.tally.unsafe_offset(T_SEEKS)[] += 1
         if self.fail_seek:
             raise Error("injected seek failure")
@@ -130,7 +131,7 @@ struct TallySink(WriteSeekStream):
         self.tally.unsafe_offset(T_BYTES)[] += n
         return n
 
-    def seek(mut self, offset: Int64, origin: Int) raises:
+    def seek(mut self, offset: Int64, origin: SeekOrigin) raises:
         self.tally.unsafe_offset(T_SEEKS)[] += 1
         self.pos = seek_target(origin, offset, self.pos, len(self.data))
 

@@ -9,7 +9,7 @@ than the buffer drains and refills without losing or reordering frames.
 from std.testing import assert_equal, assert_true, assert_raises, TestSuite
 from std.memory import ArcPointer
 
-from miniaudio import MaLib
+from miniaudio import SAMPLE_FORMAT_F32, MaLib
 from miniaudio.ring_buffer import RingBuffer, PcmRingBuffer
 
 
@@ -171,7 +171,7 @@ def test_pcm_data_format_and_sample_rate() raises:
     """data_format reports the configured layout; set_sample_rate round-trips."""
     var rb = PcmRingBuffer.create(_lib(), channels=2, buffer_size_in_frames=UInt32(16))
     var fmt = rb.data_format()
-    assert_equal(fmt.format, 5)  # f32
+    assert_equal(fmt.format, SAMPLE_FORMAT_F32)
     assert_true(fmt.channels == UInt32(2))
     assert_true(fmt.sample_rate == UInt32(0))
 
