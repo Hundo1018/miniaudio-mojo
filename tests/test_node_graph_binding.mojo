@@ -5,7 +5,7 @@ no device and no engine, so reading from it is a pure computation. All 9 MA_API
 ma_node_graph functions are exercised here (positive and negative paths).
 """
 
-from miniaudio._cptr import COpaquePtr, NULL
+from miniaudio._cptr import Handle
 from std.testing import assert_equal, assert_true, assert_almost_equal, TestSuite
 
 from miniaudio._lib import MaLib
@@ -27,7 +27,7 @@ def _sink(n: Int) -> List[Float32]:
     return out^
 
 
-def _graph(lib: MaLib) raises -> COpaquePtr:
+def _graph(lib: MaLib) raises -> Optional[Handle["node_graph"]]:
     var g = raw.node_graph_alloc(lib)
     assert_equal(raw.node_graph_init(lib, g, STEREO), MA_SUCCESS)
     return g
@@ -119,9 +119,9 @@ def test_uninit_is_idempotent_and_null_safe() raises:
     assert_equal(raw.node_graph_uninit(lib, g), MA_SUCCESS)
     raw.node_graph_free(lib, g)
 
-    assert_equal(raw.node_graph_uninit(lib, NULL), MA_INVALID_ARGS)
-    assert_equal(raw.node_graph_init(lib, NULL, STEREO), MA_INVALID_ARGS)
-    raw.node_graph_free(lib, NULL)
+    assert_equal(raw.node_graph_uninit(lib, None), MA_INVALID_ARGS)
+    assert_equal(raw.node_graph_init(lib, None, STEREO), MA_INVALID_ARGS)
+    raw.node_graph_free(lib, None)
 
 
 def main() raises:

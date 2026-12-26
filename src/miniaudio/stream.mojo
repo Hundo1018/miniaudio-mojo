@@ -18,7 +18,7 @@ instance to `Decoder.from_stream`, `Encoder.to_stream`, `WavDecoder.from_stream`
             self.pos += n
             return n  # 0 means end of stream
 
-        def seek(mut self, offset: Int64, origin: Int) raises:
+        def seek(mut self, offset: Int64, origin: SeekOrigin) raises:
             self.pos = seek_target(origin, offset, self.pos, len(self.data))
 
         def tell(mut self) raises -> Int64:
@@ -39,11 +39,7 @@ in-memory streams.
 """
 
 from miniaudio.result import MaResult, MaError
-from miniaudio.context import (
-    SEEK_ORIGIN_START,
-    SEEK_ORIGIN_CURRENT,
-    SEEK_ORIGIN_END,
-)
+from miniaudio._modes import SeekOrigin
 
 
 trait ReadSeekStream(Movable, Deinitable):
@@ -64,9 +60,9 @@ trait ReadSeekStream(Movable, Deinitable):
         """
         ...
 
-    def seek(mut self, offset: Int64, origin: Int) raises:
-        """Moves the read position: `origin` is `SEEK_ORIGIN_START` (absolute),
-        `SEEK_ORIGIN_CURRENT` (relative) or `SEEK_ORIGIN_END` (relative to the
+    def seek(mut self, offset: Int64, origin: SeekOrigin) raises:
+        """Moves the read position: `origin` is `.START` (absolute),
+        `.CURRENT` (relative) or `.END` (relative to the
         end). Raise if the position is invalid or cannot be reached."""
         ...
 
@@ -95,27 +91,26 @@ trait WriteSeekStream(Movable, Deinitable):
         error."""
         ...
 
-    def seek(mut self, offset: Int64, origin: Int) raises:
+    def seek(mut self, offset: Int64, origin: SeekOrigin) raises:
         """As `ReadSeekStream.seek`."""
         ...
 
 
-def seek_target(origin: Int, offset: Int64, position: Int, size: Int) raises MaError -> Int:
+def seek_target(origin: SeekOrigin, offset: Int64, position: Int, size: Int) raises MaError -> Int:
     """The absolute position a seek lands on, for stream implementors.
 
     `position` is the current position and `size` the stream length. Raises if
-    `origin` is not one of the three seek origins, or the result is negative; the
+    the result is negative; the
     caller decides whether past-the-end is allowed.
     """
     var base: Int
-    if origin == SEEK_ORIGIN_START:
-        base = 0
-    elif origin == SEEK_ORIGIN_CURRENT:
-        base = position
-    elif origin == SEEK_ORIGIN_END:
-        base = size
-    else:
-        raise MaError(MaResult.INVALID_ARGS, "seek: unknown origin " + String(origin))
+    match origin:
+        case .START:
+            base = 0
+        case .CURRENT:
+            base = position
+        case .END:
+            base = size
     var target = base + Int(offset)
     if target < 0:
         raise MaError(MaResult.BAD_SEEK, "seek: position before the start of the stream")
@@ -140,7 +135,7 @@ struct MemoryReader(ReadSeekTellStream):
         self._pos += n
         return n
 
-    def seek(mut self, offset: Int64, origin: Int) raises:
+    def seek(mut self, offset: Int64, origin: SeekOrigin) raises:
         var target = seek_target(origin, offset, self._pos, len(self._data))
         if target > len(self._data):
             raise MaError(MaResult.BAD_SEEK, "seek: position past the end of the stream")
@@ -176,7 +171,7 @@ struct MemoryWriter(WriteSeekStream):
         self._pos = end
         return len(data)
 
-    def seek(mut self, offset: Int64, origin: Int) raises:
+    def seek(mut self, offset: Int64, origin: SeekOrigin) raises:
         self._pos = seek_target(origin, offset, self._pos, len(self._data))
 
     def position(self) -> Int:

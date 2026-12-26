@@ -11,7 +11,7 @@ bindings already return. `ma_atomic_vec3f` (a vector behind a spinlock) is an
 opaque shim handle.
 """
 
-from miniaudio._cptr import COpaquePtr, nullable
+from miniaudio._cptr import COpaquePtr, Handle, HandleArg, live, nullable
 from miniaudio._lib import MaLib
 from miniaudio.result import MaResult
 from miniaudio._ffi.sound_raw import Vec3
@@ -118,29 +118,29 @@ def vec3f_normalize(lib: MaLib, v: Vec3) -> MaVec3:
 # ---- ma_atomic_vec3f --------------------------------------------------------
 
 
-def atomic_vec3f_alloc(lib: MaLib) -> COpaquePtr:
-    return lib.call["ma_shim_atomic_vec3f_alloc", COpaquePtr]()
+def atomic_vec3f_alloc(lib: MaLib) -> Optional[Handle["atomic_vec3f"]]:
+    return live["atomic_vec3f"](lib.call["ma_shim_atomic_vec3f_alloc", COpaquePtr]())
 
 
-def atomic_vec3f_free(lib: MaLib, h: COpaquePtr):
-    lib.call["ma_shim_atomic_vec3f_free", NoneType](h)
+def atomic_vec3f_free(lib: MaLib, h: HandleArg["atomic_vec3f"]):
+    lib.call["ma_shim_atomic_vec3f_free", NoneType](h.raw)
 
 
-def atomic_vec3f_init(lib: MaLib, h: COpaquePtr, v: Vec3) -> MaResult:
-    return MaResult(lib.call["ma_shim_atomic_vec3f_init", Int32](h, v.x, v.y, v.z))
+def atomic_vec3f_init(lib: MaLib, h: HandleArg["atomic_vec3f"], v: Vec3) -> MaResult:
+    return MaResult(lib.call["ma_shim_atomic_vec3f_init", Int32](h.raw, v.x, v.y, v.z))
 
 
-def atomic_vec3f_set(lib: MaLib, h: COpaquePtr, v: Vec3) -> MaResult:
-    return MaResult(lib.call["ma_shim_atomic_vec3f_set", Int32](h, v.x, v.y, v.z))
+def atomic_vec3f_set(lib: MaLib, h: HandleArg["atomic_vec3f"], v: Vec3) -> MaResult:
+    return MaResult(lib.call["ma_shim_atomic_vec3f_set", Int32](h.raw, v.x, v.y, v.z))
 
 
-def atomic_vec3f_get(lib: MaLib, h: COpaquePtr) -> MaVec3:
+def atomic_vec3f_get(lib: MaLib, h: HandleArg["atomic_vec3f"]) -> MaVec3:
     var ox = [Float32(0)]
     var oy = [Float32(0)]
     var oz = [Float32(0)]
     var code = MaResult(
         lib.call["ma_shim_atomic_vec3f_get", Int32](
-            h, nullable(ox.unsafe_ptr()), nullable(oy.unsafe_ptr()), nullable(oz.unsafe_ptr())
+            h.raw, nullable(ox.unsafe_ptr()), nullable(oy.unsafe_ptr()), nullable(oz.unsafe_ptr())
         )
     )
     return MaVec3(code, Vec3(ox[0], oy[0], oz[0]))

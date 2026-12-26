@@ -11,7 +11,6 @@ alternating every frame — the highest frequency representable — is strongly
 attenuated.
 """
 
-from miniaudio._cptr import NULL
 from std.testing import assert_equal, assert_true, assert_almost_equal, TestSuite
 
 from miniaudio._lib import MaLib
@@ -163,15 +162,15 @@ def test_lpf1_rejects_an_uninitialised_or_null_handle() raises:
     assert_equal(raw.lpf1_uninit(lib, f), MA_SUCCESS)
     raw.lpf1_free(lib, f)
 
-    assert_equal(raw.lpf1_uninit(lib, NULL), MA_INVALID_ARGS)
+    assert_equal(raw.lpf1_uninit(lib, None), MA_INVALID_ARGS)
     assert_equal(
-        raw.lpf1_init(lib, NULL, FMT_F32, MONO, RATE, CUTOFF), MA_INVALID_ARGS
+        raw.lpf1_init(lib, None, FMT_F32, MONO, RATE, CUTOFF), MA_INVALID_ARGS
     )
     assert_equal(
-        raw.lpf1_init_preallocated(lib, NULL, FMT_F32, MONO, RATE, CUTOFF),
+        raw.lpf1_init_preallocated(lib, None, FMT_F32, MONO, RATE, CUTOFF),
         MA_INVALID_ARGS,
     )
-    raw.lpf1_free(lib, NULL)
+    raw.lpf1_free(lib, None)
 
 
 # ---- ma_lpf2 — second order --------------------------------------------------
@@ -241,16 +240,16 @@ def test_lpf2_rejects_an_uninitialised_or_null_handle() raises:
     assert_equal(raw.lpf2_uninit(lib, f), MA_SUCCESS)
     raw.lpf2_free(lib, f)
 
-    assert_equal(raw.lpf2_uninit(lib, NULL), MA_INVALID_ARGS)
+    assert_equal(raw.lpf2_uninit(lib, None), MA_INVALID_ARGS)
     assert_equal(
-        raw.lpf2_init(lib, NULL, FMT_F32, MONO, RATE, CUTOFF, Q),
+        raw.lpf2_init(lib, None, FMT_F32, MONO, RATE, CUTOFF, Q),
         MA_INVALID_ARGS,
     )
     assert_equal(
-        raw.lpf2_init_preallocated(lib, NULL, FMT_F32, MONO, RATE, CUTOFF, Q),
+        raw.lpf2_init_preallocated(lib, None, FMT_F32, MONO, RATE, CUTOFF, Q),
         MA_INVALID_ARGS,
     )
-    raw.lpf2_free(lib, NULL)
+    raw.lpf2_free(lib, None)
 
 
 # ---- ma_lpf — compound -------------------------------------------------------
@@ -341,18 +340,18 @@ def test_lpf_rejects_an_uninitialised_or_null_handle() raises:
     assert_equal(raw.lpf_uninit(lib, f), MA_SUCCESS)
     raw.lpf_free(lib, f)
 
-    assert_equal(raw.lpf_uninit(lib, NULL), MA_INVALID_ARGS)
+    assert_equal(raw.lpf_uninit(lib, None), MA_INVALID_ARGS)
     assert_equal(
-        raw.lpf_init(lib, NULL, FMT_F32, MONO, RATE, CUTOFF, UInt32(2)),
+        raw.lpf_init(lib, None, FMT_F32, MONO, RATE, CUTOFF, UInt32(2)),
         MA_INVALID_ARGS,
     )
     assert_equal(
         raw.lpf_init_preallocated(
-            lib, NULL, FMT_F32, MONO, RATE, CUTOFF, UInt32(2)
+            lib, None, FMT_F32, MONO, RATE, CUTOFF, UInt32(2)
         ),
         MA_INVALID_ARGS,
     )
-    raw.lpf_free(lib, NULL)
+    raw.lpf_free(lib, None)
 
 
 # ---- ma_lpf_node -------------------------------------------------------------
@@ -385,7 +384,7 @@ def test_lpf_node_rejects_a_missing_engine() raises:
     var node = raw.lpf_node_alloc(lib)
 
     assert_equal(
-        raw.lpf_node_init(lib, node, NULL, STEREO, RATE, CUTOFF, UInt32(2)),
+        raw.lpf_node_init(lib, node, None, STEREO, RATE, CUTOFF, UInt32(2)),
         MA_INVALID_ARGS,
     )
     assert_equal(
@@ -395,7 +394,7 @@ def test_lpf_node_rejects_a_missing_engine() raises:
     assert_equal(raw.lpf_node_uninit(lib, node), MA_SUCCESS)
 
     raw.lpf_node_free(lib, node)
-    raw.lpf_node_free(lib, NULL)
+    raw.lpf_node_free(lib, None)
 
 
 def main() raises:

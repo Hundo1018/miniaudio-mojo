@@ -4,7 +4,6 @@ Deterministic and hardware-independent. All 7 MA_API slot allocator functions
 are exercised here (positive and negative paths).
 """
 
-from miniaudio._cptr import NULL
 from std.testing import assert_equal, assert_true, TestSuite
 
 from miniaudio._lib import MaLib
@@ -73,13 +72,13 @@ def test_operations_before_init_are_invalid() raises:
 
     raw.slot_allocator_free(lib, a)
     assert_equal(
-        raw.slot_allocator_init(lib, NULL, CAPACITY), MA_INVALID_ARGS
+        raw.slot_allocator_init(lib, None, CAPACITY), MA_INVALID_ARGS
     )
     assert_equal(
-        raw.slot_allocator_init_preallocated(lib, NULL, CAPACITY),
+        raw.slot_allocator_init_preallocated(lib, None, CAPACITY),
         MA_INVALID_ARGS,
     )
-    raw.slot_allocator_free(lib, NULL)
+    raw.slot_allocator_free(lib, None)
 
 
 def main() raises:

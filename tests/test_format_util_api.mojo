@@ -126,10 +126,10 @@ def test_a_backend_name_maps_back_to_its_backend() raises:
     var backends = fu.enabled_backends(lib)
     assert_true(len(backends) > 0)
 
-    var first = Int(backends[0])
+    var first = backends[0]
     var name = fu.backend_name(lib, first)
     assert_true(name.byte_length() > 0)
-    assert_equal(Int(fu.backend_from_name(lib, name)), first)
+    assert_equal(fu.backend_from_name(lib, name), first)
 
 
 def test_an_unknown_backend_name_raises() raises:

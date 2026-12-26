@@ -10,7 +10,7 @@ The sound used is the generated test WAV, so the pixi task runs gen-test-wav
 first.
 """
 
-from miniaudio._cptr import COpaquePtr, NULL
+from miniaudio._cptr import Handle, HandleArg
 from std.testing import assert_equal, assert_true, TestSuite
 
 from miniaudio._lib import MaLib
@@ -42,14 +42,14 @@ def _sink(n: Int) -> List[Float32]:
     return out^
 
 
-def _manager(lib: MaLib) raises -> COpaquePtr:
+def _manager(lib: MaLib) raises -> Optional[Handle["resource_manager"]]:
     var rm = raw.resource_manager_alloc(lib)
     assert_true(Bool(rm))
     assert_equal(raw.resource_manager_init(lib, rm), MA_SUCCESS)
     return rm
 
 
-def _threaded_manager(lib: MaLib) raises -> COpaquePtr:
+def _threaded_manager(lib: MaLib) raises -> Optional[Handle["resource_manager"]]:
     """A manager with a worker thread, which streams require.
 
     Note the non-blocking flag has to come off: miniaudio only accepts it with a
@@ -72,7 +72,7 @@ def _threaded_manager(lib: MaLib) raises -> COpaquePtr:
     return rm
 
 
-def _pump(lib: MaLib, rm: COpaquePtr):
+def _pump(lib: MaLib, rm: HandleArg["resource_manager"]):
     """Run queued jobs until the queue is empty. Nothing else will."""
     for _ in range(64):
         var code = raw.resource_manager_process_next_job(lib, rm)
@@ -226,9 +226,9 @@ def test_manager_uninit_is_idempotent_and_null_safe() raises:
     assert_equal(raw.resource_manager_uninit(lib, rm), MA_SUCCESS)
     raw.resource_manager_free(lib, rm)
 
-    assert_equal(raw.resource_manager_uninit(lib, NULL), MA_INVALID_ARGS)
-    assert_equal(raw.resource_manager_init(lib, NULL), MA_INVALID_ARGS)
-    raw.resource_manager_free(lib, NULL)
+    assert_equal(raw.resource_manager_uninit(lib, None), MA_INVALID_ARGS)
+    assert_equal(raw.resource_manager_init(lib, None), MA_INVALID_ARGS)
+    raw.resource_manager_free(lib, None)
 
 
 # ---- data buffer -------------------------------------------------------------
@@ -315,7 +315,7 @@ def test_data_buffer_operations_before_init_are_invalid() raises:
     assert_equal(raw.rm_data_buffer_uninit(lib, b), MA_SUCCESS)
 
     raw.rm_data_buffer_free(lib, b)
-    raw.rm_data_buffer_free(lib, NULL)
+    raw.rm_data_buffer_free(lib, None)
 
 
 # ---- data stream -------------------------------------------------------------
@@ -386,7 +386,7 @@ def test_data_stream_operations_before_init_are_invalid() raises:
     assert_equal(raw.rm_data_stream_uninit(lib, s), MA_SUCCESS)
 
     raw.rm_data_stream_free(lib, s)
-    raw.rm_data_stream_free(lib, NULL)
+    raw.rm_data_stream_free(lib, None)
 
 
 # ---- the unified data source -------------------------------------------------
@@ -496,7 +496,7 @@ def test_data_source_operations_before_init_are_invalid() raises:
     assert_equal(raw.rm_data_source_uninit(lib, d), MA_SUCCESS)
 
     raw.rm_data_source_free(lib, d)
-    raw.rm_data_source_free(lib, NULL)
+    raw.rm_data_source_free(lib, None)
 
 
 def main() raises:

@@ -5,7 +5,6 @@ in-memory. All bound MA_API noise functions are exercised here (positive and
 negative paths).
 """
 
-from miniaudio._cptr import NULL
 from std.testing import assert_equal, assert_true, TestSuite
 
 from miniaudio._lib import MaLib
@@ -78,12 +77,12 @@ def test_null_handle_ops_invalid_args() raises:
     """All ops on a null handle return MA_INVALID_ARGS."""
     var lib = _lib()
     assert_equal(
-        raw.noise_init(lib, NULL, FMT_F32, CHANNELS, 0, Int32(0), 1.0),
+        raw.noise_init(lib, None, FMT_F32, CHANNELS, 0, Int32(0), 1.0),
         MA_INVALID_ARGS,
     )
-    assert_equal(raw.noise_uninit(lib, NULL), MA_INVALID_ARGS)
-    assert_equal(raw.noise_set_amplitude(lib, NULL, 0.5), MA_INVALID_ARGS)
-    assert_equal(raw.noise_set_seed(lib, NULL, Int32(0)), MA_INVALID_ARGS)
+    assert_equal(raw.noise_uninit(lib, None), MA_INVALID_ARGS)
+    assert_equal(raw.noise_set_amplitude(lib, None, 0.5), MA_INVALID_ARGS)
+    assert_equal(raw.noise_set_seed(lib, None, Int32(0)), MA_INVALID_ARGS)
 
 
 def test_ops_before_init_invalid_args() raises:
@@ -107,7 +106,7 @@ def test_uninit_uninitialized_is_success() raises:
 def test_free_null_handle_is_noop() raises:
     """Free(null) must not crash."""
     var lib = _lib()
-    raw.noise_free(lib, NULL)
+    raw.noise_free(lib, None)
 
 
 def test_reinit_same_handle() raises:
@@ -213,7 +212,7 @@ def test_preallocated_negative_paths() raises:
     var lib = _lib()
     assert_equal(
         raw.noise_init_preallocated(
-            lib, NULL, FMT_F32, CHANNELS, raw.NOISE_TYPE_WHITE, Int32(0), 1.0
+            lib, None, FMT_F32, CHANNELS, raw.NOISE_TYPE_WHITE, Int32(0), 1.0
         ),
         MA_INVALID_ARGS,
     )
@@ -234,7 +233,7 @@ def test_read_from_a_handle_that_is_not_ready_reports_nothing() raises:
     var buf = List[Float32]()
     buf.resize(16, Float32(0))
 
-    var none = raw.noise_read_pcm_frames(lib, NULL, buf, UInt64(8))
+    var none = raw.noise_read_pcm_frames(lib, None, buf, UInt64(8))
     assert_equal(none.result, MA_INVALID_ARGS)
     assert_equal(none.value, UInt64(0))
 

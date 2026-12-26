@@ -19,7 +19,7 @@ from miniaudio._cptr import COpaquePtr, NULL
 from std.memory import ArcPointer
 
 from miniaudio._lib import MaLib
-from miniaudio.result import MaResult, MaError, MA_SUCCESS
+from miniaudio.result import MaResult, MaError
 from miniaudio.decoder import SampleFormat, SAMPLE_FORMAT_F32, SAMPLE_FORMAT_S16
 from miniaudio.context import Vfs
 import miniaudio._ffi.decode_util_raw as raw
@@ -41,8 +41,7 @@ def decoding_backend_config(
     var c = raw.decoding_backend_config_init(
         lib[], preferred_format.code(), seek_point_count
     )
-    if c.result != MA_SUCCESS:
-        raise lib[].error("decoding backend config init failed", c.result)
+    lib[].check("decoding backend config init failed", c.result)
     return DecodingBackendConfig(SampleFormat.from_code(c.preferred_format), c.seek_point_count)
 
 
@@ -85,7 +84,7 @@ struct DecodedAudio(Movable):
         if case .some(frames) = self._frames:
             var src = frames.unsafe_bitcast[Float32]()
             for i in range(n):
-                out[i] = src[unsafe_offset=i]
+                out[i] = src.unsafe_offset(i)[]
         return out^
 
     def samples_s16(self) raises MaError -> List[Int16]:
@@ -97,7 +96,7 @@ struct DecodedAudio(Movable):
         if case .some(frames) = self._frames:
             var src = frames.unsafe_bitcast[Int16]()
             for i in range(n):
-                out[i] = src[unsafe_offset=i]
+                out[i] = src.unsafe_offset(i)[]
         return out^
 
     def __deinit__(deinit self):
@@ -107,8 +106,7 @@ struct DecodedAudio(Movable):
 def _wrap(
     lib: ArcPointer[MaLib], d: raw.MaDecoded, what: String
 ) raises MaError -> DecodedAudio:
-    if d.result != MA_SUCCESS:
-        raise lib[].error(what, d.result)
+    lib[].check(what, d.result)
     return DecodedAudio(
         lib.copy(), d.frames, d.frame_count, SampleFormat.from_code(d.format), d.channels, d.sample_rate
     )
@@ -162,5 +160,5 @@ def decode_from_default_vfs(
     sample_rate: UInt32 = 0,
 ) raises MaError -> DecodedAudio:
     """Decodes a file through miniaudio's default (stdio) file system."""
-    var d = raw.decode_from_vfs(lib[], NULL, path, format.code(), channels, sample_rate)
+    var d = raw.decode_from_vfs(lib[], None, path, format.code(), channels, sample_rate)
     return _wrap(lib, d, "decode from default vfs failed")

@@ -12,7 +12,7 @@ point, chaining) reachable from Mojo with no device, engine, or file involved.
 node is alive; `__deinit__` uninits the node first.
 """
 
-from miniaudio._cptr import Handle, NULL
+from miniaudio._cptr import Handle
 from std.memory import ArcPointer
 
 from miniaudio._lib import MaLib
@@ -46,13 +46,13 @@ struct DataSource(Movable):
     """
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["data_source"]
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: Handle,
+        ptr: Handle["data_source"],
         channels: UInt32,
     ):
         self._lib = lib^
@@ -147,8 +147,7 @@ struct DataSource(Movable):
         var code = raw.data_source_seek_to_pcm_frame(
             self._lib[], self._ptr, frame_index
         )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("data source seek failed", code)
+        self._lib[].check("data source seek failed", code)
 
     def seek_frames(mut self, frame_count: UInt64) raises MaError -> UInt64:
         """Forward-only relative seek. Returns the number of frames skipped."""
@@ -172,47 +171,40 @@ struct DataSource(Movable):
         var code = raw.data_source_seek_to_second(
             self._lib[], self._ptr, seek_point
         )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("data source seek_to_second failed", code)
+        self._lib[].check("data source seek_to_second failed", code)
 
     # ---- queries ------------------------------------------------------------
 
     def data_format(self) raises MaError -> DataFormat:
         var rc = raw.data_source_get_data_format(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("data source data_format failed", rc.result)
+        self._lib[].check("data source data_format failed", rc.result)
         return DataFormat(SampleFormat.from_code(rc.format), rc.channels, rc.sample_rate)
 
     def cursor_frames(self) raises MaError -> UInt64:
         var rc = raw.data_source_get_cursor_in_pcm_frames(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("data source cursor failed", rc.result)
+        self._lib[].check("data source cursor failed", rc.result)
         return rc.value
 
     def length_frames(self) raises MaError -> UInt64:
         var rc = raw.data_source_get_length_in_pcm_frames(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("data source length failed", rc.result)
+        self._lib[].check("data source length failed", rc.result)
         return rc.value
 
     def cursor_seconds(self) raises MaError -> Float32:
         var rc = raw.data_source_get_cursor_in_seconds(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("data source cursor_seconds failed", rc.result)
+        self._lib[].check("data source cursor_seconds failed", rc.result)
         return rc.value
 
     def length_seconds(self) raises MaError -> Float32:
         var rc = raw.data_source_get_length_in_seconds(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("data source length_seconds failed", rc.result)
+        self._lib[].check("data source length_seconds failed", rc.result)
         return rc.value
 
     # ---- looping ------------------------------------------------------------
 
     def set_looping(mut self, is_looping: Bool) raises MaError:
         var code = raw.data_source_set_looping(self._lib[], self._ptr, is_looping)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("data source set_looping failed", code)
+        self._lib[].check("data source set_looping failed", code)
 
     def is_looping(self) -> Bool:
         return raw.data_source_is_looping(self._lib[], self._ptr)
@@ -224,13 +216,11 @@ struct DataSource(Movable):
         var code = raw.data_source_set_range_in_pcm_frames(
             self._lib[], self._ptr, beg, end
         )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("data source set_range failed", code)
+        self._lib[].check("data source set_range failed", code)
 
     def range(self) raises MaError -> FrameRange:
         var rc = raw.data_source_get_range_in_pcm_frames(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("data source range failed", rc.result)
+        self._lib[].check("data source range failed", rc.result)
         return FrameRange(rc.beg, rc.end)
 
     def set_loop_point(mut self, beg: UInt64, end: UInt64) raises MaError:
@@ -238,15 +228,13 @@ struct DataSource(Movable):
         var code = raw.data_source_set_loop_point_in_pcm_frames(
             self._lib[], self._ptr, beg, end
         )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("data source set_loop_point failed", code)
+        self._lib[].check("data source set_loop_point failed", code)
 
     def loop_point(self) raises MaError -> FrameRange:
         var rc = raw.data_source_get_loop_point_in_pcm_frames(
             self._lib[], self._ptr
         )
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("data source loop_point failed", rc.result)
+        self._lib[].check("data source loop_point failed", rc.result)
         return FrameRange(rc.beg, rc.end)
 
     # ---- chaining -----------------------------------------------------------
@@ -256,8 +244,7 @@ struct DataSource(Movable):
         var code = raw.data_source_set_current(
             self._lib[], self._ptr, other._ptr
         )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("data source set_current failed", code)
+        self._lib[].check("data source set_current failed", code)
 
     def reset_current(mut self) raises MaError:
         """Restore the post-init default of reading from self.
@@ -266,44 +253,37 @@ struct DataSource(Movable):
         current as "no current source", not as "read from self".
         """
         var code = raw.data_source_set_current(self._lib[], self._ptr, self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("data source reset_current failed", code)
+        self._lib[].check("data source reset_current failed", code)
 
     def current_is(self, ref other: DataSource) raises MaError -> Bool:
         """Whether the current source is `other` (identity comparison)."""
         var rc = raw.data_source_current_is(self._lib[], self._ptr, other._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("data source current_is failed", rc.result)
+        self._lib[].check("data source current_is failed", rc.result)
         return rc.value
 
     def current_is_self(self) raises MaError -> Bool:
         var rc = raw.data_source_current_is(self._lib[], self._ptr, self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("data source current_is failed", rc.result)
+        self._lib[].check("data source current_is failed", rc.result)
         return rc.value
 
     def set_next(mut self, ref other: DataSource) raises MaError:
         """Chain `other` to play after this source is exhausted."""
         var code = raw.data_source_set_next(self._lib[], self._ptr, other._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("data source set_next failed", code)
+        self._lib[].check("data source set_next failed", code)
 
     def clear_next(mut self) raises MaError:
-        var code = raw.data_source_set_next(self._lib[], self._ptr, NULL)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("data source clear_next failed", code)
+        var code = raw.data_source_set_next(self._lib[], self._ptr, None)
+        self._lib[].check("data source clear_next failed", code)
 
     def next_is(self, ref other: DataSource) raises MaError -> Bool:
         var rc = raw.data_source_next_is(self._lib[], self._ptr, other._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("data source next_is failed", rc.result)
+        self._lib[].check("data source next_is failed", rc.result)
         return rc.value
 
     def has_next(self) raises MaError -> Bool:
         """Whether a next source is chained (i.e. next is not null)."""
-        var rc = raw.data_source_next_is(self._lib[], self._ptr, NULL)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("data source next_is failed", rc.result)
+        var rc = raw.data_source_next_is(self._lib[], self._ptr, None)
+        self._lib[].check("data source next_is failed", rc.result)
         return not rc.value
 
     def set_next_callback(mut self, ref other: DataSource) raises MaError:
@@ -311,20 +291,17 @@ struct DataSource(Movable):
         var code = raw.data_source_set_next_callback(
             self._lib[], self._ptr, other._ptr
         )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("data source set_next_callback failed", code)
+        self._lib[].check("data source set_next_callback failed", code)
 
     def clear_next_callback(mut self) raises MaError:
         var code = raw.data_source_set_next_callback(
-            self._lib[], self._ptr, NULL
+            self._lib[], self._ptr, None
         )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("data source clear_next_callback failed", code)
+        self._lib[].check("data source clear_next_callback failed", code)
 
     def has_next_callback(self) raises MaError -> Bool:
         var rc = raw.data_source_has_next_callback(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error(
+        self._lib[].check(
                     "data source has_next_callback failed", rc.result
                 )
         return rc.value
@@ -336,8 +313,7 @@ struct DataSource(Movable):
         as the one the sound was built from.
         """
         var rc = raw.data_source_is_same(self._lib[], self._ptr, other._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("data source identity failed", rc.result)
+        self._lib[].check("data source identity failed", rc.result)
         return rc.value
 
     def __deinit__(deinit self):
@@ -353,14 +329,14 @@ struct DataSourceNode(Movable):
     var _lib: ArcPointer[MaLib]
     var _engine: ArcPointer[Engine]
     var _source: ArcPointer[DataSource]
-    var _ptr: Handle
+    var _ptr: Handle["data_source_node"]
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
         var engine: ArcPointer[Engine],
         var source: ArcPointer[DataSource],
-        ptr: Handle,
+        ptr: Handle["data_source_node"],
     ):
         self._lib = lib^
         self._engine = engine^
@@ -386,8 +362,7 @@ struct DataSourceNode(Movable):
         var code = raw.data_source_node_set_looping(
             self._lib[], self._ptr, is_looping
         )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("data source node set_looping failed", code)
+        self._lib[].check("data source node set_looping failed", code)
 
     def is_looping(self) -> Bool:
         return raw.data_source_node_is_looping(self._lib[], self._ptr)

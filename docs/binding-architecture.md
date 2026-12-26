@@ -57,10 +57,19 @@ Layer 0  Vendored miniaudio      vendor/miniaudio/*  (unchanged)
   `TestSuite.discover_tests[__functions_in_module()]().run()`); the removed
   `mojo test` CLI is not used.
 - C pointers (`_cptr.mojo`): a `T*` that may be NULL is `CPtr[T]` / `COpaquePtr`
-  (`Optional[Pointer]`, same size and C ABI). Raw functions take and return those;
-  the API layer unwraps once with `guard case .some(ptr) = raw.x_alloc(...) else:`
-  and keeps a non-null `Handle`. As a direct `lib.call[...]` argument write `NULL`:
+  (`Optional[Pointer]`, same size and C ABI). As a direct `lib.call[...]` argument write `NULL`:
   a bare `None` has no bytes, and `call` rejects it at compile time.
+- Shim objects have one handle type per kind: `ma_shim_x_alloc` returns
+  `Optional[Handle["x"]]`, the raw functions take `HandleArg["x"]` (a handle, its
+  `Optional`, or `None`, which reaches C as NULL), and the API layer unwraps once with
+  `guard case .some(ptr) = raw.x_alloc(...) else:`. Passing a sound where an engine is
+  expected does not compile. The generic node calls take `AnyNodeArg`: only the four
+  kinds the shim keeps in `ma_shim_any_node`.
+- Mode parameters of the API layer are enums and flag parameters are `Flags[kind]`
+  (`SoundFlags`, `ResourceFlags`, ...), in `_modes.mojo`; the C integer appears only in
+  the call into the raw layer. Job type codes stay `UInt16`: programs add their own.
+  `check-compile-fail` compiles `tests/compile_fail/*.mojo` and expects an error on each
+  `# expect-error` line.
 - C enums are Mojo `enum`s with `code()` and `from_code()` (the layout of `enum` is
   not a stable ABI, so it never crosses to C). `check-enum-values` compares both
   with miniaudio.h.

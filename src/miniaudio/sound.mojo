@@ -15,10 +15,23 @@ A sound can come from a file (`from_file`), from a `DataSource` you built
 to play, loop points, an initial seek position, a group or node to feed into.
 """
 
-from miniaudio._cptr import Handle, NULL
+from miniaudio._cptr import Handle
 from std.memory import ArcPointer
 
 from miniaudio._lib import MaLib
+from miniaudio._modes import (
+    MonoExpansionMode,
+    SoundFlags,
+    SOUND_FLAG_STREAM,
+    SOUND_FLAG_DECODE,
+    SOUND_FLAG_ASYNC,
+    SOUND_FLAG_WAIT_INIT,
+    SOUND_FLAG_UNKNOWN_LENGTH,
+    SOUND_FLAG_LOOPING,
+    SOUND_FLAG_NO_DEFAULT_ATTACHMENT,
+    SOUND_FLAG_NO_PITCH,
+    SOUND_FLAG_NO_SPATIALIZATION,
+)
 from miniaudio.result import MaResult, MaError, MA_SUCCESS
 from miniaudio.decoder import SampleFormat, DataFormat
 from miniaudio.engine import Engine
@@ -37,15 +50,6 @@ from miniaudio._sound_types import (
     POSITIONING_RELATIVE,
     PAN_MODE_BALANCE,
     PAN_MODE_PAN,
-    SOUND_FLAG_STREAM,
-    SOUND_FLAG_DECODE,
-    SOUND_FLAG_ASYNC,
-    SOUND_FLAG_WAIT_INIT,
-    SOUND_FLAG_UNKNOWN_LENGTH,
-    SOUND_FLAG_LOOPING,
-    SOUND_FLAG_NO_DEFAULT_ATTACHMENT,
-    SOUND_FLAG_NO_PITCH,
-    SOUND_FLAG_NO_SPATIALIZATION,
     SOUND_SOURCE_CHANNEL_COUNT,
     FRAME_RANGE_END,
     SoundEndHandler,
@@ -58,7 +62,7 @@ import miniaudio._ffi.data_source_raw as dsraw
 struct Sound(Movable):
     var _lib: ArcPointer[MaLib]
     var _engine: ArcPointer[Engine]  # keeps the owning engine alive
-    var _ptr: Handle
+    var _ptr: Handle["sound"]
     var _source: Optional[ArcPointer[DataSource]]  # keeps a caller-supplied source alive
     var _group: Optional[ArcPointer[SoundGroup]]  # keeps the group it feeds alive
     var _node: Optional[ArcPointer[EngineNode]]  # keeps the engine node it feeds alive
@@ -67,7 +71,7 @@ struct Sound(Movable):
         out self,
         var lib: ArcPointer[MaLib],
         var engine: ArcPointer[Engine],
-        ptr: Handle,
+        ptr: Handle["sound"],
     ):
         self._lib = lib^
         self._engine = engine^
@@ -78,12 +82,12 @@ struct Sound(Movable):
 
     @staticmethod
     def from_file(
-        engine: ArcPointer[Engine], path: String, *, flags: UInt32 = 0
+        engine: ArcPointer[Engine], path: String, *, flags: SoundFlags = SoundFlags()
     ) raises MaError -> Self:
         var lib = engine[]._lib.copy()
         guard case .some(ptr) = raw.sound_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "sound_alloc failed (out of memory)")
-        var code = raw.sound_init_from_file(lib[], ptr, engine[]._ptr, path, flags)
+        var code = raw.sound_init_from_file(lib[], ptr, engine[]._ptr, path, flags.bits)
         if code != MA_SUCCESS:
             raw.sound_free(lib[], ptr)
             raise lib[].error("sound init from file failed", code)
@@ -94,7 +98,7 @@ struct Sound(Movable):
         engine: ArcPointer[Engine],
         source: ArcPointer[DataSource],
         *,
-        flags: UInt32 = 0,
+        flags: SoundFlags = SoundFlags(),
     ) raises MaError -> Self:
         """A sound that plays from a `DataSource` you built.
 
@@ -106,7 +110,7 @@ struct Sound(Movable):
         guard case .some(ptr) = raw.sound_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "sound_alloc failed (out of memory)")
         var code = raw.sound_init_from_data_source(
-            lib[], ptr, engine[]._ptr, source[]._ptr, flags
+            lib[], ptr, engine[]._ptr, source[]._ptr, flags.bits
         )
         if code != MA_SUCCESS:
             raw.sound_free(lib[], ptr)
@@ -170,13 +174,11 @@ struct Sound(Movable):
 
     def start(mut self) raises MaError:
         var code = raw.sound_start(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("sound start failed", code)
+        self._lib[].check("sound start failed", code)
 
     def stop(mut self) raises MaError:
         var code = raw.sound_stop(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("sound stop failed", code)
+        self._lib[].check("sound stop failed", code)
 
     def set_volume(mut self, volume: Float32) raises MaError:
         if raw.sound_set_volume(self._lib[], self._ptr, volume) != MA_SUCCESS:
@@ -237,8 +239,7 @@ struct Sound(Movable):
         A `copy_of` sound starts without a handler.
         """
         var code = raw.sound_set_end_callback(self._lib[], self._ptr, handler^)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("sound set_end_callback failed", code)
+        self._lib[].check("sound set_end_callback failed", code)
 
     def clear_end_callback(mut self) raises MaError:
         """Detaches the end handler, if any, and destroys it before returning.
@@ -246,8 +247,7 @@ struct Sound(Movable):
         After this returns the handler is not running and never will again.
         """
         var code = raw.sound_clear_end_callback(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("sound clear_end_callback failed", code)
+        self._lib[].check("sound clear_end_callback failed", code)
 
     def set_spatialization_enabled(mut self, enabled: Bool) raises MaError:
         if (
@@ -261,44 +261,37 @@ struct Sound(Movable):
 
     def seek(mut self, frame_index: UInt64) raises MaError:
         var code = raw.sound_seek_to_pcm_frame(self._lib[], self._ptr, frame_index)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("sound seek failed", code)
+        self._lib[].check("sound seek failed", code)
 
     def cursor(self) raises MaError -> UInt64:
         var c = raw.sound_get_cursor_in_pcm_frames(self._lib[], self._ptr)
-        if c.result != MA_SUCCESS:
-            raise self._lib[].error("sound cursor query failed", c.result)
+        self._lib[].check("sound cursor query failed", c.result)
         return c.value
 
     def length_in_frames(self) raises MaError -> UInt64:
         var c = raw.sound_get_length_in_pcm_frames(self._lib[], self._ptr)
-        if c.result != MA_SUCCESS:
-            raise self._lib[].error("sound length query failed", c.result)
+        self._lib[].check("sound length query failed", c.result)
         return c.value
 
     # ---- seconds-based cursor / seek ----
 
     def seek_to_second(mut self, seek_point: Float32) raises MaError:
         var code = raw.sound_seek_to_second(self._lib[], self._ptr, seek_point)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("sound seek_to_second failed", code)
+        self._lib[].check("sound seek_to_second failed", code)
 
     def cursor_in_seconds(self) raises MaError -> Float32:
         var c = raw.sound_get_cursor_in_seconds(self._lib[], self._ptr)
-        if c.result != MA_SUCCESS:
-            raise self._lib[].error("sound cursor(s) query failed", c.result)
+        self._lib[].check("sound cursor(s) query failed", c.result)
         return c.value
 
     def length_in_seconds(self) raises MaError -> Float32:
         var c = raw.sound_get_length_in_seconds(self._lib[], self._ptr)
-        if c.result != MA_SUCCESS:
-            raise self._lib[].error("sound length(s) query failed", c.result)
+        self._lib[].check("sound length(s) query failed", c.result)
         return c.value
 
     def data_format(self) raises MaError -> DataFormat:
         var d = raw.sound_get_data_format(self._lib[], self._ptr)
-        if d.result != MA_SUCCESS:
-            raise self._lib[].error("sound data_format query failed", d.result)
+        self._lib[].check("sound data_format query failed", d.result)
         return DataFormat(SampleFormat.from_code(d.format), d.channels, d.sample_rate)
 
     # ---- spatialization: position / direction / velocity ----
@@ -483,15 +476,13 @@ struct Sound(Movable):
         var code = raw.sound_stop_with_fade_in_pcm_frames(
             self._lib[], self._ptr, fade_len
         )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("sound stop_with_fade failed", code)
+        self._lib[].check("sound stop_with_fade failed", code)
 
     def stop_with_fade_in_milliseconds(mut self, fade_len: UInt64) raises MaError:
         var code = raw.sound_stop_with_fade_in_milliseconds(
             self._lib[], self._ptr, fade_len
         )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("sound stop_with_fade(ms) failed", code)
+        self._lib[].check("sound stop_with_fade(ms) failed", code)
 
     def reset_start_time(mut self):
         raw.sound_reset_start_time(self._lib[], self._ptr)
@@ -509,13 +500,13 @@ struct Sound(Movable):
         return raw.sound_get_time_in_milliseconds(self._lib[], self._ptr)
 
     @staticmethod
-    def copy_of(existing: Sound, *, flags: UInt32 = 0) raises MaError -> Self:
+    def copy_of(existing: Sound, *, flags: SoundFlags = SoundFlags()) raises MaError -> Self:
         """Create an independent Sound that shares `existing`'s data source."""
         var lib = existing._lib.copy()
         guard case .some(ptr) = raw.sound_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "sound_alloc failed (out of memory)")
         var code = raw.sound_init_copy(
-            lib[], ptr, existing._engine[]._ptr, existing._ptr, flags
+            lib[], ptr, existing._engine[]._ptr, existing._ptr, flags.bits
         )
         if code != MA_SUCCESS:
             raw.sound_free(lib[], ptr)
@@ -556,13 +547,13 @@ struct SoundConfig(Movable):
     """
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["sound_config"]
     var _source: Optional[ArcPointer[DataSource]]
     var _group: Optional[ArcPointer[SoundGroup]]
     var _node: Optional[ArcPointer[EngineNode]]
 
     def __init__(
-        out self, var lib: ArcPointer[MaLib], ptr: Handle
+        out self, var lib: ArcPointer[MaLib], ptr: Handle["sound_config"]
     ):
         self._lib = lib^
         self._ptr = ptr
@@ -596,29 +587,25 @@ struct SoundConfig(Movable):
     def set_file_path(mut self, path: String) raises MaError:
         """Load the sound from a file through the engine's resource manager."""
         var code = raw.sound_config_set_file_path(self._lib[], self._ptr, path)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("sound config set_file_path failed", code)
+        self._lib[].check("sound config set_file_path failed", code)
 
     def clear_file_path(mut self) raises MaError:
         var code = raw.sound_config_clear_file_path(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("sound config clear_file_path failed", code)
+        self._lib[].check("sound config clear_file_path failed", code)
 
     def set_data_source(mut self, source: ArcPointer[DataSource]) raises MaError:
         """Play from a `DataSource` you built. A borrowed view is refused."""
         var code = raw.sound_config_set_data_source(
             self._lib[], self._ptr, source[]._ptr
         )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("sound config set_data_source failed", code)
+        self._lib[].check("sound config set_data_source failed", code)
         self._source = source.copy()
 
     def clear_data_source(mut self) raises MaError:
         var code = raw.sound_config_set_data_source(
-            self._lib[], self._ptr, NULL
+            self._lib[], self._ptr, None
         )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("sound config clear_data_source failed", code)
+        self._lib[].check("sound config clear_data_source failed", code)
         self._source = None
 
     def set_group(
@@ -628,8 +615,7 @@ struct SoundConfig(Movable):
         var code = raw.sound_config_set_initial_attachment_group(
             self._lib[], self._ptr, group[]._ptr, input_bus
         )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("sound config set_group failed", code)
+        self._lib[].check("sound config set_group failed", code)
         self._group = group.copy()
         self._node = None
 
@@ -640,26 +626,23 @@ struct SoundConfig(Movable):
         var code = raw.sound_config_set_initial_attachment_node(
             self._lib[], self._ptr, node[]._ptr, input_bus
         )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("sound config set_engine_node failed", code)
+        self._lib[].check("sound config set_engine_node failed", code)
         self._node = node.copy()
         self._group = None
 
     def clear_attachment(mut self) raises MaError:
         """Back to the default: attach straight to the engine's endpoint."""
         var code = raw.sound_config_set_initial_attachment_node(
-            self._lib[], self._ptr, NULL, UInt32(0)
+            self._lib[], self._ptr, None, UInt32(0)
         )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("sound config clear_attachment failed", code)
+        self._lib[].check("sound config clear_attachment failed", code)
         self._group = None
         self._node = None
 
-    def set_flags(mut self, flags: UInt32) raises MaError:
+    def set_flags(mut self, flags: SoundFlags) raises MaError:
         """`SOUND_FLAG_*` values OR-ed together."""
-        var code = raw.sound_config_set_flags(self._lib[], self._ptr, flags)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("sound config set_flags failed", code)
+        var code = raw.sound_config_set_flags(self._lib[], self._ptr, flags.bits)
+        self._lib[].check("sound config set_flags failed", code)
 
     def set_channels(
         mut self, channels_in: UInt32, channels_out: UInt32 = UInt32(0)
@@ -669,38 +652,32 @@ struct SoundConfig(Movable):
         var code = raw.sound_config_set_channels(
             self._lib[], self._ptr, channels_in, channels_out
         )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("sound config set_channels failed", code)
+        self._lib[].check("sound config set_channels failed", code)
 
     def set_volume_smooth_time(mut self, frames: UInt32) raises MaError:
         """Frames over which volume changes are smoothed (0 for none)."""
         var code = raw.sound_config_set_volume_smooth_time(self._lib[], self._ptr, frames)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("sound config set_volume_smooth_time failed", code)
+        self._lib[].check("sound config set_volume_smooth_time failed", code)
 
-    def set_mono_expansion_mode(mut self, mode: Int) raises MaError:
-        """An ma_mono_expansion_mode code (0 duplicate, 1 average, 2 stereo-only)."""
-        var code = raw.sound_config_set_mono_expansion_mode(self._lib[], self._ptr, mode)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("sound config set_mono_expansion_mode failed", code)
+    def set_mono_expansion_mode(mut self, mode: MonoExpansionMode) raises MaError:
+        """Which channels a mono source goes to."""
+        var code = raw.sound_config_set_mono_expansion_mode(self._lib[], self._ptr, mode.code())
+        self._lib[].check("sound config set_mono_expansion_mode failed", code)
 
     def set_initial_seek_point(mut self, frame: UInt64) raises MaError:
         """Where in the source (in frames) playback starts."""
         var code = raw.sound_config_set_initial_seek_point(self._lib[], self._ptr, frame)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("sound config set_initial_seek_point failed", code)
+        self._lib[].check("sound config set_initial_seek_point failed", code)
 
     def set_range(mut self, beg: UInt64, end: UInt64 = FRAME_RANGE_END) raises MaError:
         """The slice of the source to play; `end` defaults to the end of the source."""
         var code = raw.sound_config_set_range(self._lib[], self._ptr, beg, end)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("sound config set_range failed", code)
+        self._lib[].check("sound config set_range failed", code)
 
     def set_loop_point(mut self, beg: UInt64, end: UInt64 = FRAME_RANGE_END) raises MaError:
         """Where a looping sound jumps back from (`end`) and to (`beg`)."""
         var code = raw.sound_config_set_loop_point(self._lib[], self._ptr, beg, end)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("sound config set_loop_point failed", code)
+        self._lib[].check("sound config set_loop_point failed", code)
 
     def __deinit__(deinit self):
         raw.sound_config_free(self._lib[], self._ptr)

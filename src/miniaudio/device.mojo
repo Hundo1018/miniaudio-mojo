@@ -17,38 +17,39 @@ from miniaudio._cptr import Handle
 from std.memory import ArcPointer
 
 from miniaudio._lib import MaLib
+from miniaudio._modes import Backend, DataFormatFlags, DeviceState, DeviceType, JobQueueFlags, JOB_QUEUE_FLAG_NON_BLOCKING
 from miniaudio.result import MaResult, MaError, MA_SUCCESS
-from miniaudio.decoder import Decoder
+from miniaudio.decoder import Decoder, SampleFormat
 from miniaudio.engine import Engine
 import miniaudio._ffi.device_raw as raw
 
 
 # ---- ma_device_type codes ----
-comptime DEVICE_TYPE_PLAYBACK = 1
-comptime DEVICE_TYPE_CAPTURE = 2
-comptime DEVICE_TYPE_DUPLEX = 3
-comptime DEVICE_TYPE_LOOPBACK = 4
+comptime DEVICE_TYPE_PLAYBACK = DeviceType.PLAYBACK
+comptime DEVICE_TYPE_CAPTURE = DeviceType.CAPTURE
+comptime DEVICE_TYPE_DUPLEX = DeviceType.DUPLEX
+comptime DEVICE_TYPE_LOOPBACK = DeviceType.LOOPBACK
 
 # ---- ma_device_state codes ----
-comptime DEVICE_STATE_UNINITIALIZED = 0
-comptime DEVICE_STATE_STOPPED = 1
-comptime DEVICE_STATE_STARTED = 2
-comptime DEVICE_STATE_STARTING = 3
-comptime DEVICE_STATE_STOPPING = 4
+comptime DEVICE_STATE_UNINITIALIZED = DeviceState.UNINITIALIZED
+comptime DEVICE_STATE_STOPPED = DeviceState.STOPPED
+comptime DEVICE_STATE_STARTED = DeviceState.STARTED
+comptime DEVICE_STATE_STARTING = DeviceState.STARTING
+comptime DEVICE_STATE_STOPPING = DeviceState.STOPPING
 
 
 @fieldwise_init
 struct NativeDataFormat(Copyable, Movable):
     """One supported (format, channels, sample_rate, flags) tuple of a device.
 
-    `channels`/`sample_rate` of 0 mean "all supported"; `format` of 0
-    (ma_format_unknown) means "all formats supported".
+    `channels`/`sample_rate` of 0 mean "all supported"; a `format` of
+    UNKNOWN means "all formats supported".
     """
 
-    var format: Int
+    var format: SampleFormat
     var channels: UInt32
     var sample_rate: UInt32
-    var flags: UInt32
+    var flags: DataFormatFlags
 
 
 @fieldwise_init
@@ -72,14 +73,14 @@ struct Device(Movable):
     """
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["device"]
     var _source: Optional[Decoder]  # kept alive for the device's lifetime; the cb pulls from it
     var _owner: Optional[ArcPointer[Engine]]  # set for a borrowed view of an engine's device
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: Handle,
+        ptr: Handle["device"],
         var source: Optional[Decoder],
     ):
         self._lib = lib^
@@ -128,20 +129,20 @@ struct Device(Movable):
     def play_ex(
         lib: ArcPointer[MaLib],
         var source: Decoder,
-        var backends: List[Int32],
+        backends: List[Backend],
         *,
         sample_rate: UInt32 = 0,
     ) raises MaError -> Self:
         """Opens a playback device, selecting the backend from a priority list.
 
-        `backends` holds ma_backend codes in priority order; an empty list uses
+        `backends` is in priority order; an empty list uses
         miniaudio's default order. This is the ma_device_init_ex path — the
         device owns the context it creates internally.
         """
         guard case .some(ptr) = raw.device_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "device_alloc failed (out of memory)")
         var code = raw.device_init_ex_playback_from_decoder(
-            lib[], ptr, source._ptr, backends, sample_rate
+            lib[], ptr, source._ptr, [Int32(b.code()) for b in backends], sample_rate
         )
         if code != MA_SUCCESS:
             raw.device_free(lib[], ptr)
@@ -150,13 +151,11 @@ struct Device(Movable):
 
     def start(mut self) raises MaError:
         var code = raw.device_start(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("device start failed", code)
+        self._lib[].check("device start failed", code)
 
     def stop(mut self) raises MaError:
         var code = raw.device_stop(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("device stop failed", code)
+        self._lib[].check("device stop failed", code)
 
     def channels(self) -> UInt32:
         return raw.device_get_channels(self._lib[], self._ptr)
@@ -167,9 +166,9 @@ struct Device(Movable):
     def frames_processed(self) -> UInt64:
         return raw.device_get_frames_processed(self._lib[], self._ptr)
 
-    def state(self) -> Int:
-        """The device's ma_device_state (DEVICE_STATE_* code)."""
-        return raw.device_get_state(self._lib[], self._ptr)
+    def state(self) -> DeviceState:
+        """Where the device is in its life."""
+        return DeviceState.from_code(raw.device_get_state(self._lib[], self._ptr))
 
     def is_started(self) -> Bool:
         return raw.device_is_started(self._lib[], self._ptr)
@@ -177,91 +176,78 @@ struct Device(Movable):
     def set_master_volume(mut self, volume: Float32) raises MaError:
         """Sets the linear master volume (0 = silence, 1 = unity gain)."""
         var code = raw.device_set_master_volume(self._lib[], self._ptr, volume)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("device set_master_volume failed", code)
+        self._lib[].check("device set_master_volume failed", code)
 
     def master_volume(self) raises MaError -> Float32:
         var r = raw.device_get_master_volume(self._lib[], self._ptr)
-        if r.result != MA_SUCCESS:
-            raise self._lib[].error("device get_master_volume failed", r.result)
+        self._lib[].check("device get_master_volume failed", r.result)
         return r.value
 
     def set_master_volume_db(mut self, gain_db: Float32) raises MaError:
         """Sets the master volume in decibels (0 dB = unity gain)."""
         var code = raw.device_set_master_volume_db(self._lib[], self._ptr, gain_db)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("device set_master_volume_db failed", code)
+        self._lib[].check("device set_master_volume_db failed", code)
 
     def master_volume_db(self) raises MaError -> Float32:
         var r = raw.device_get_master_volume_db(self._lib[], self._ptr)
-        if r.result != MA_SUCCESS:
-            raise self._lib[].error("device get_master_volume_db failed", r.result)
+        self._lib[].check("device get_master_volume_db failed", r.result)
         return r.value
 
-    def name(self, device_type: Int = DEVICE_TYPE_PLAYBACK) raises MaError -> String:
+    def name(self, device_type: DeviceType = DEVICE_TYPE_PLAYBACK) raises MaError -> String:
         """The device's name for the given device type."""
-        var r = raw.device_get_name(self._lib[], self._ptr, device_type)
-        if r.result != MA_SUCCESS:
-            raise self._lib[].error("device get_name failed", r.result)
+        var r = raw.device_get_name(self._lib[], self._ptr, device_type.code())
+        self._lib[].check("device get_name failed", r.result)
         return r.value
 
-    def context_backend(self) raises MaError -> UInt32:
-        """The ma_backend code the device's context is running on."""
+    def context_backend(self) raises MaError -> Backend:
+        """The audio system the device's context is running on."""
         var r = raw.device_get_context_backend(self._lib[], self._ptr)
-        if r.result != MA_SUCCESS:
-            raise self._lib[].error("device get_context_backend failed", r.result)
-        return r.value
+        self._lib[].check("device get_context_backend failed", r.result)
+        return Backend.from_code(Int(r.value))
 
     def has_log(self) raises MaError -> Bool:
         """Whether the device exposes a log object (borrowed from its context)."""
         var r = raw.device_has_log(self._lib[], self._ptr)
-        if r.result != MA_SUCCESS:
-            raise self._lib[].error("device get_log failed", r.result)
+        self._lib[].check("device get_log failed", r.result)
         return r.value
 
     def id_equals(
-        self, other: Device, device_type: Int = DEVICE_TYPE_PLAYBACK
+        self, other: Device, device_type: DeviceType = DEVICE_TYPE_PLAYBACK
     ) raises MaError -> Bool:
         """Whether this device and `other` were opened on the same device id."""
         var r = raw.device_id_equal(
-            self._lib[], self._ptr, other._ptr, device_type
+            self._lib[], self._ptr, other._ptr, device_type.code()
         )
-        if r.result != MA_SUCCESS:
-            raise self._lib[].error("device id_equal failed", r.result)
+        self._lib[].check("device id_equal failed", r.result)
         return r.value
 
-    def info(mut self, device_type: Int = DEVICE_TYPE_PLAYBACK) raises MaError -> DeviceInfo:
+    def info(mut self, device_type: DeviceType = DEVICE_TYPE_PLAYBACK) raises MaError -> DeviceInfo:
         """Loads and returns a self-contained snapshot of the device's info."""
-        var code = raw.device_info_load(self._lib[], self._ptr, device_type)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("device get_info failed", code)
+        var code = raw.device_info_load(self._lib[], self._ptr, device_type.code())
+        self._lib[].check("device get_info failed", code)
 
         var name_r = raw.device_info_name(self._lib[], self._ptr)
-        if name_r.result != MA_SUCCESS:
-            raise self._lib[].error("device info name failed", name_r.result)
+        self._lib[].check("device info name failed", name_r.result)
         var default_r = raw.device_info_is_default(self._lib[], self._ptr)
-        if default_r.result != MA_SUCCESS:
-            raise self._lib[].error("device info is_default failed", default_r.result)
+        self._lib[].check("device info is_default failed", default_r.result)
         var count_r = raw.device_info_native_data_format_count(self._lib[], self._ptr)
-        if count_r.result != MA_SUCCESS:
-            raise self._lib[].error("device info format count failed", count_r.result)
+        self._lib[].check("device info format count failed", count_r.result)
 
         var formats = List[NativeDataFormat]()
         for i in range(Int(count_r.value)):
             var f = raw.device_info_native_data_format(self._lib[], self._ptr, UInt32(i))
-            if f.result != MA_SUCCESS:
-                raise self._lib[].error("device info format failed", f.result)
+            self._lib[].check("device info format failed", f.result)
             formats.append(
-                NativeDataFormat(f.format, f.channels, f.sample_rate, f.flags)
+                NativeDataFormat(SampleFormat.from_code(f.format), f.channels, f.sample_rate, DataFormatFlags(f.flags))
             )
         return DeviceInfo(name_r.value, default_r.value, formats^)
 
     def add_native_data_format(
         mut self,
-        format: Int,
+        format: SampleFormat,
         channels: UInt32,
         sample_rate: UInt32,
-        flags: UInt32 = 0,
+        flags: DataFormatFlags = DataFormatFlags(),
     ) raises MaError:
         """Appends a native data format to the most recently loaded info snapshot.
 
@@ -269,10 +255,9 @@ struct Device(Movable):
         backend does while enumerating a device's capabilities.
         """
         var code = raw.device_info_add_native_data_format(
-            self._lib[], self._ptr, format, channels, sample_rate, flags
+            self._lib[], self._ptr, format.code(), channels, sample_rate, flags.bits
         )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("device add_native_data_format failed", code)
+        self._lib[].check("device add_native_data_format failed", code)
 
     def pump(mut self, mut out: List[Float32], frame_count: UInt32) raises MaError:
         """Drives the data callback synchronously, filling `out` with frame_count
@@ -283,8 +268,7 @@ struct Device(Movable):
         var code = raw.device_handle_backend_data_callback(
             self._lib[], self._ptr, out, frame_count
         )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("device handle_backend_data_callback failed", code)
+        self._lib[].check("device handle_backend_data_callback failed", code)
 
     def __deinit__(deinit self):
         # Uninit the device first (stops + joins the audio thread) so the
@@ -299,9 +283,6 @@ struct Device(Movable):
 # ---- ma_job_type codes (the subset relevant to the job queue's control flow) ----
 comptime JOB_TYPE_QUIT = UInt16(0)
 comptime JOB_TYPE_CUSTOM = UInt16(1)
-
-# ---- ma_job_queue flags ----
-comptime JOB_QUEUE_FLAG_NON_BLOCKING = UInt32(1)
 
 
 @fieldwise_init
@@ -326,12 +307,12 @@ struct DeviceJobThread(Movable):
     """
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["device_job_thread"]
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: Handle,
+        ptr: Handle["device_job_thread"],
     ):
         self._lib = lib^
         self._ptr = ptr
@@ -347,9 +328,9 @@ struct DeviceJobThread(Movable):
         """Creates a job thread. `capacity` of 0 uses miniaudio's default size."""
         guard case .some(ptr) = raw.device_job_thread_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "device_job_thread_alloc failed (out of memory)")
-        var flags = JOB_QUEUE_FLAG_NON_BLOCKING if non_blocking else UInt32(0)
+        var flags = JOB_QUEUE_FLAG_NON_BLOCKING if non_blocking else JobQueueFlags()
         var code = raw.device_job_thread_init(
-            lib[], ptr, no_thread, capacity, flags
+            lib[], ptr, no_thread, capacity, flags.bits
         )
         if code != MA_SUCCESS:
             raw.device_job_thread_free(lib[], ptr)
@@ -359,8 +340,7 @@ struct DeviceJobThread(Movable):
     def post(mut self, job_code: UInt16) raises MaError:
         """Enqueues a job of the given ma_job_type code."""
         var code = raw.device_job_thread_post(self._lib[], self._ptr, job_code)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("device_job_thread post failed", code)
+        self._lib[].check("device_job_thread post failed", code)
 
     def next(mut self) -> JobResult:
         """Dequeues the next job. Does not raise: MA_NO_DATA_AVAILABLE (empty,

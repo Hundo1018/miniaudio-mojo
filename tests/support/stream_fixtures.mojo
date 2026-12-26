@@ -19,6 +19,7 @@ make every seek / tell raise. `chunk` caps the bytes one read hands back / one
 write takes, so the library has to ask again.
 """
 
+from miniaudio._modes import SeekOrigin
 from miniaudio.stream import ReadSeekTellStream, WriteSeekStream, seek_target
 
 comptime T_READS = 0
@@ -69,8 +70,8 @@ struct TallyBytes(ReadSeekTellStream):
         self.fail_tell = fail_tell
 
     def read(mut self, buffer: Span[UInt8, MutAnyOrigin]) raises -> Int:
-        self.tally[unsafe_offset=T_READS] += 1
-        if self.fail_read_at > 0 and self.tally[unsafe_offset=T_READS] >= self.fail_read_at:
+        self.tally.unsafe_offset(T_READS)[] += 1
+        if self.fail_read_at > 0 and self.tally.unsafe_offset(T_READS)[] >= self.fail_read_at:
             raise Error("injected read failure")
         var n = min(len(buffer), len(self.data) - self.pos)
         if self.chunk > 0:
@@ -78,11 +79,11 @@ struct TallyBytes(ReadSeekTellStream):
         for i in range(n):
             buffer[i] = self.data[self.pos + i]
         self.pos += n
-        self.tally[unsafe_offset=T_BYTES] += n
+        self.tally.unsafe_offset(T_BYTES)[] += n
         return n
 
-    def seek(mut self, offset: Int64, origin: Int) raises:
-        self.tally[unsafe_offset=T_SEEKS] += 1
+    def seek(mut self, offset: Int64, origin: SeekOrigin) raises:
+        self.tally.unsafe_offset(T_SEEKS)[] += 1
         if self.fail_seek:
             raise Error("injected seek failure")
         var target = seek_target(origin, offset, self.pos, len(self.data))
@@ -91,13 +92,13 @@ struct TallyBytes(ReadSeekTellStream):
         self.pos = target
 
     def tell(mut self) raises -> Int64:
-        self.tally[unsafe_offset=T_TELLS] += 1
+        self.tally.unsafe_offset(T_TELLS)[] += 1
         if self.fail_tell:
             raise Error("injected tell failure")
         return Int64(self.pos)
 
     def __deinit__(deinit self):
-        self.tally[unsafe_offset=T_DESTROYED] += 1
+        self.tally.unsafe_offset(T_DESTROYED)[] += 1
 
 
 struct TallySink(WriteSeekStream):
@@ -115,8 +116,8 @@ struct TallySink(WriteSeekStream):
         self.fail_write_at = fail_write_at
 
     def write(mut self, data: Span[UInt8, ImmAnyOrigin]) raises -> Int:
-        self.tally[unsafe_offset=T_WRITES] += 1
-        if self.fail_write_at > 0 and self.tally[unsafe_offset=T_WRITES] >= self.fail_write_at:
+        self.tally.unsafe_offset(T_WRITES)[] += 1
+        if self.fail_write_at > 0 and self.tally.unsafe_offset(T_WRITES)[] >= self.fail_write_at:
             raise Error("injected write failure")
         var n = len(data)
         if self.chunk > 0:
@@ -127,12 +128,12 @@ struct TallySink(WriteSeekStream):
         for i in range(n):
             self.data[self.pos + i] = data[i]
         self.pos = end
-        self.tally[unsafe_offset=T_BYTES] += n
+        self.tally.unsafe_offset(T_BYTES)[] += n
         return n
 
-    def seek(mut self, offset: Int64, origin: Int) raises:
-        self.tally[unsafe_offset=T_SEEKS] += 1
+    def seek(mut self, offset: Int64, origin: SeekOrigin) raises:
+        self.tally.unsafe_offset(T_SEEKS)[] += 1
         self.pos = seek_target(origin, offset, self.pos, len(self.data))
 
     def __deinit__(deinit self):
-        self.tally[unsafe_offset=T_DESTROYED] += 1
+        self.tally.unsafe_offset(T_DESTROYED)[] += 1

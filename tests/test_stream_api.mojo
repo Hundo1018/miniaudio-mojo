@@ -19,6 +19,7 @@ from std.testing import assert_equal, assert_true, assert_false, assert_raises, 
 from std.time import sleep
 from std.memory import ArcPointer
 
+from miniaudio._modes import SeekOrigin
 from miniaudio import (
     MaLib,
     Decoder,
@@ -79,7 +80,7 @@ struct Spooled(ReadSeekTellStream):
         self.stats = stats
 
     def read(mut self, buffer: Span[UInt8, MutAnyOrigin]) raises -> Int:
-        self.stats[unsafe_offset=READS] += 1
+        self.stats.unsafe_offset(READS)[] += 1
         if self.broken:
             raise Error("the disk went away")
         var n = min(len(buffer), len(self.data) - self.pos, self.piece)
@@ -89,9 +90,9 @@ struct Spooled(ReadSeekTellStream):
         self.pos += n
         return n
 
-    def seek(mut self, offset: Int64, origin: Int) raises:
-        self.stats[unsafe_offset=SEEKS] += 1
-        self.seek_log.append(origin)
+    def seek(mut self, offset: Int64, origin: SeekOrigin) raises:
+        self.stats.unsafe_offset(SEEKS)[] += 1
+        self.seek_log.append(origin.code())
         self.seek_log.append(Int(offset))
         var target = seek_target(origin, offset, self.pos, len(self.data))
         if target > len(self.data):
@@ -99,11 +100,11 @@ struct Spooled(ReadSeekTellStream):
         self.pos = target
 
     def tell(mut self) raises -> Int64:
-        self.stats[unsafe_offset=TELLS] += 1
+        self.stats.unsafe_offset(TELLS)[] += 1
         return Int64(self.pos)
 
     def __deinit__(deinit self):
-        self.stats[unsafe_offset=DESTROYED] += 1
+        self.stats.unsafe_offset(DESTROYED)[] += 1
 
 
 struct Capture(WriteSeekStream):
@@ -119,7 +120,7 @@ struct Capture(WriteSeekStream):
         self.stats = stats
 
     def write(mut self, data: Span[UInt8, ImmAnyOrigin]) raises -> Int:
-        self.stats[unsafe_offset=WRITES] += 1
+        self.stats.unsafe_offset(WRITES)[] += 1
         var end = self.pos + len(data)
         if end > len(self.data):
             self.data.resize(end, UInt8(0))
@@ -128,12 +129,12 @@ struct Capture(WriteSeekStream):
         self.pos = end
         return len(data)
 
-    def seek(mut self, offset: Int64, origin: Int) raises:
-        self.stats[unsafe_offset=SEEKS] += 1
+    def seek(mut self, offset: Int64, origin: SeekOrigin) raises:
+        self.stats.unsafe_offset(SEEKS)[] += 1
         self.pos = seek_target(origin, offset, self.pos, len(self.data))
 
     def __deinit__(deinit self):
-        self.stats[unsafe_offset=DESTROYED] += 1
+        self.stats.unsafe_offset(DESTROYED)[] += 1
 
 
 def _lib() raises -> ArcPointer[MaLib]:

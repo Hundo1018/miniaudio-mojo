@@ -9,7 +9,8 @@ stream does escapes as an exception, and the heap cell that carries a stream
 across the FFI (moved in once, destroyed or taken back exactly once).
 """
 
-from miniaudio._cptr import Handle
+from miniaudio._modes import SeekOrigin
+from miniaudio._cptr import OpaquePtr
 from std.testing import assert_equal, assert_true, assert_false, TestSuite
 
 from miniaudio.result import MaResult, MA_SUCCESS, MA_AT_END, MA_IO_ERROR, MA_BAD_SEEK
@@ -18,9 +19,6 @@ from miniaudio.stream import (
     ReadSeekTellStream,
     WriteSeekStream,
     MemoryReader,
-    SEEK_ORIGIN_START,
-    SEEK_ORIGIN_CURRENT,
-    SEEK_ORIGIN_END,
 )
 from miniaudio._ffi.stream_raw import (
     StreamPtr,
@@ -56,8 +54,8 @@ def _bytes(n: Int) -> List[UInt8]:
     return out^
 
 
-def _op[T: AnyType](p: Pointer[T, ...]) -> Handle:
-    return Handle(unsafe_from_address=Int(p))
+def _op[T: AnyType](p: Pointer[T, ...]) -> OpaquePtr:
+    return OpaquePtr(unsafe_from_address=Int(p))
 
 
 # The trampolines get bare addresses, which Mojo cannot see through: the buffers
@@ -97,7 +95,7 @@ struct Liar(ReadSeekStream, WriteSeekStream):
     def write(mut self, data: Span[UInt8, ImmAnyOrigin]) raises -> Int:
         return self.claim
 
-    def seek(mut self, offset: Int64, origin: Int) raises:
+    def seek(mut self, offset: Int64, origin: SeekOrigin) raises:
         pass
 
 
@@ -109,7 +107,7 @@ struct Silence(ReadSeekStream):
     def read(mut self, buffer: Span[UInt8, MutAnyOrigin]) raises -> Int:
         return 0
 
-    def seek(mut self, offset: Int64, origin: Int) raises:
+    def seek(mut self, offset: Int64, origin: SeekOrigin) raises:
         pass
 
 
@@ -272,11 +270,11 @@ def test_seek_passes_offset_and_origin_through() raises:
     var tally = new_tally()
     var cell = stream_leak(TallyBytes(_bytes(100), tally_ptr(tally)))
     var user = _op(cell)
-    assert_equal(MaResult(stream_seek_tramp[TallyBytes](user, 30, Int32(SEEK_ORIGIN_START))), MA_SUCCESS)
+    assert_equal(MaResult(stream_seek_tramp[TallyBytes](user, 30, Int32(SeekOrigin.START.code()))), MA_SUCCESS)
     assert_equal(cell[].pos, 30)
-    assert_equal(MaResult(stream_seek_tramp[TallyBytes](user, 10, Int32(SEEK_ORIGIN_CURRENT))), MA_SUCCESS)
+    assert_equal(MaResult(stream_seek_tramp[TallyBytes](user, 10, Int32(SeekOrigin.CURRENT.code()))), MA_SUCCESS)
     assert_equal(cell[].pos, 40)
-    assert_equal(MaResult(stream_seek_tramp[TallyBytes](user, -5, Int32(SEEK_ORIGIN_END))), MA_SUCCESS)
+    assert_equal(MaResult(stream_seek_tramp[TallyBytes](user, -5, Int32(SeekOrigin.END.code()))), MA_SUCCESS)
     assert_equal(cell[].pos, 95)
     assert_equal(tally[T_SEEKS], 3)
     stream_reclaim(cell)
@@ -287,12 +285,13 @@ def test_failing_seek_is_a_bad_seek() raises:
     var cell = stream_leak(TallyBytes(_bytes(100), tally_ptr(tally)))
     var user = _op(cell)
     # past the end: the stream refuses; a negative target: seek_target refuses
-    assert_equal(MaResult(stream_seek_tramp[TallyBytes](user, 101, Int32(SEEK_ORIGIN_START))), MA_BAD_SEEK)
-    assert_equal(MaResult(stream_seek_tramp[TallyBytes](user, -1, Int32(SEEK_ORIGIN_START))), MA_BAD_SEEK)
-    assert_equal(MaResult(stream_seek_tramp[TallyBytes](user, 0, Int32(9))), MA_BAD_SEEK)  # unknown origin
+    assert_equal(MaResult(stream_seek_tramp[TallyBytes](user, 101, Int32(SeekOrigin.START.code()))), MA_BAD_SEEK)
+    assert_equal(MaResult(stream_seek_tramp[TallyBytes](user, -1, Int32(SeekOrigin.START.code()))), MA_BAD_SEEK)
+    for origin in [Int32(-1), 3, 9, Int32.MAX, Int32.MIN]:  # not a SeekOrigin: refused before the stream sees it
+        assert_equal(MaResult(stream_seek_tramp[TallyBytes](user, 0, origin)), MA_BAD_SEEK)
     assert_equal(cell[].pos, 0)  # a refused seek moves nothing
     stream_reclaim(cell)
-    assert_equal(tally[T_SEEKS], 3)
+    assert_equal(tally[T_SEEKS], 2)
 
 
 def test_tell_stores_the_position() raises:
@@ -411,13 +410,13 @@ def test_sink_seek_passes_through_and_failures_are_bad_seeks() raises:
     var put: List[UInt] = [UInt(0)]
     _ = _write(cell, src, 10, put)
     var user = _op(cell)
-    assert_equal(MaResult(sink_seek_tramp[TallySink](user, 2, Int32(SEEK_ORIGIN_START))), MA_SUCCESS)
+    assert_equal(MaResult(sink_seek_tramp[TallySink](user, 2, Int32(SeekOrigin.START.code()))), MA_SUCCESS)
     assert_equal(cell[].pos, 2)
-    assert_equal(MaResult(sink_seek_tramp[TallySink](user, 3, Int32(SEEK_ORIGIN_CURRENT))), MA_SUCCESS)
+    assert_equal(MaResult(sink_seek_tramp[TallySink](user, 3, Int32(SeekOrigin.CURRENT.code()))), MA_SUCCESS)
     assert_equal(cell[].pos, 5)
-    assert_equal(MaResult(sink_seek_tramp[TallySink](user, -1, Int32(SEEK_ORIGIN_END))), MA_SUCCESS)
+    assert_equal(MaResult(sink_seek_tramp[TallySink](user, -1, Int32(SeekOrigin.END.code()))), MA_SUCCESS)
     assert_equal(cell[].pos, 9)
-    assert_equal(MaResult(sink_seek_tramp[TallySink](user, -50, Int32(SEEK_ORIGIN_START))), MA_BAD_SEEK)
+    assert_equal(MaResult(sink_seek_tramp[TallySink](user, -50, Int32(SeekOrigin.START.code()))), MA_BAD_SEEK)
     assert_equal(tally[T_SEEKS], 4)
     stream_reclaim(cell)
 

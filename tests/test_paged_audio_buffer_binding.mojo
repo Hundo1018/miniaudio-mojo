@@ -5,7 +5,7 @@ linked list, so no device, engine, or file is involved. All 16 MA_API paged
 audio buffer functions are exercised here (positive and negative paths).
 """
 
-from miniaudio._cptr import COpaquePtr, NULL
+from miniaudio._cptr import Handle
 from std.testing import assert_equal, assert_true, TestSuite
 
 from miniaudio._lib import MaLib
@@ -35,7 +35,7 @@ def _sink(n: Int) -> List[Float32]:
     return out^
 
 
-def _ready(lib: MaLib) raises -> COpaquePtr:
+def _ready(lib: MaLib) raises -> Optional[Handle["paged_audio_buffer"]]:
     """A handle with an initialised page list and reader."""
     var pab = raw.paged_audio_buffer_alloc(lib)
     assert_equal(raw.paged_audio_buffer_data_init(lib, pab, FMT_F32, MONO), MA_SUCCESS)
@@ -306,12 +306,12 @@ def test_data_uninit_drops_the_pages_and_null_handles_are_safe() raises:
     raw.paged_audio_buffer_free(lib, pab)
 
     assert_equal(
-        raw.paged_audio_buffer_data_init(lib, NULL, FMT_F32, MONO),
+        raw.paged_audio_buffer_data_init(lib, None, FMT_F32, MONO),
         MA_INVALID_ARGS,
     )
-    assert_equal(raw.paged_audio_buffer_data_uninit(lib, NULL), MA_INVALID_ARGS)
-    assert_equal(raw.paged_audio_buffer_uninit(lib, NULL), MA_INVALID_ARGS)
-    raw.paged_audio_buffer_free(lib, NULL)
+    assert_equal(raw.paged_audio_buffer_data_uninit(lib, None), MA_INVALID_ARGS)
+    assert_equal(raw.paged_audio_buffer_uninit(lib, None), MA_INVALID_ARGS)
+    raw.paged_audio_buffer_free(lib, None)
 
 
 def main() raises:

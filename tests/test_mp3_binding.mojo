@@ -16,7 +16,7 @@ the other codecs:
   gives 0). With a seek table (seek_point_count > 0) seek(T) reports T.
 """
 
-from miniaudio._cptr import COpaquePtr, Handle, NULL, nullable
+from miniaudio._cptr import COpaquePtr, Handle, NULL, nullable, OpaquePtr
 from std.testing import assert_false, assert_equal, assert_true, TestSuite
 from miniaudio.result import MaResult
 
@@ -65,7 +65,7 @@ def _lib() raises -> MaLib:
 
 def _open(
     lib: MaLib, fmt: Int = FMT_F32, seek_points: UInt32 = 0
-) raises -> COpaquePtr:
+) raises -> Optional[Handle["mp3"]]:
     var h = raw.mp3_alloc(lib)
     assert_true(Bool(h))
     assert_equal(raw.mp3_init_file(lib, h, MP3_PATH, fmt, seek_points), MA_SUCCESS)
@@ -83,7 +83,7 @@ def test_alloc_and_free() raises:
     var h = raw.mp3_alloc(lib)
     assert_true(Bool(h))
     raw.mp3_free(lib, h)  # never initialised: free must still be clean
-    raw.mp3_free(lib, NULL)  # null is a no-op
+    raw.mp3_free(lib, None)  # null is a no-op
 
 
 def test_init_file_reports_data_format() raises:
@@ -152,7 +152,7 @@ def test_init_memory_negative() raises:
     var h = raw.mp3_alloc(lib)
     assert_equal(raw.mp3_init_memory(lib, h, garbage_bytes(4096), FMT_F32, 0), MA_INVALID_FILE)
     assert_equal(raw.mp3_init_memory(lib, h, List[UInt8](), FMT_F32, 0), MA_INVALID_ARGS)
-    assert_equal(raw.mp3_init_memory(lib, NULL, garbage_bytes(8), FMT_F32, 0), MA_INVALID_ARGS)
+    assert_equal(raw.mp3_init_memory(lib, None, garbage_bytes(8), FMT_F32, 0), MA_INVALID_ARGS)
     raw.mp3_free(lib, h)
 
 
@@ -313,35 +313,36 @@ def test_null_pointer_arguments_rejected() raises:
     """Pointer arguments the typed raw wrappers cannot express as NULL."""
     var lib = _lib()
     var h = _open(lib)
+    var c = COpaquePtr(h.value().raw)  # the nullable pointer the raw layer passes: a linked symbol has one signature
     var n = NULL
     assert_equal(
-        MaResult(lib.call["ma_shim_mp3_init_file", Int32](h, n, Int32(FMT_F32), UInt32(0))),
+        MaResult(lib.call["ma_shim_mp3_init_file", Int32](c, n, Int32(FMT_F32), UInt32(0))),
         MA_INVALID_ARGS,
     )
     var frames = [UInt64(0)]
     assert_equal(
         MaResult(lib.call["ma_shim_mp3_read_pcm_frames", Int32](
-            h, n, UInt64(64), UInt64(4), nullable(frames.unsafe_ptr()))),
+            c, n, UInt64(64), UInt64(4), nullable(frames.unsafe_ptr()))),
         MA_INVALID_ARGS,
     )
     assert_equal(
-        MaResult(lib.call["ma_shim_mp3_get_cursor_in_pcm_frames", Int32](h, n)),
+        MaResult(lib.call["ma_shim_mp3_get_cursor_in_pcm_frames", Int32](c, n)),
         MA_INVALID_ARGS,
     )
     assert_equal(
-        MaResult(lib.call["ma_shim_mp3_get_length_in_pcm_frames", Int32](h, n)),
+        MaResult(lib.call["ma_shim_mp3_get_length_in_pcm_frames", Int32](c, n)),
         MA_INVALID_ARGS,
     )
     # Every output pointer of get_data_format is optional.
     assert_equal(
-        MaResult(lib.call["ma_shim_mp3_get_data_format", Int32](h, n, n, n, n, UInt32(0))),
+        MaResult(lib.call["ma_shim_mp3_get_data_format", Int32](c, n, n, n, n, UInt32(0))),
         MA_SUCCESS,
     )
     # read without a frames_read out-pointer still works.
     var buf = _zeros(8)
     assert_equal(
         MaResult(lib.call["ma_shim_mp3_read_pcm_frames", Int32](
-            h, nullable(buf.unsafe_ptr()), UInt64(32), UInt64(4), n)),
+            c, nullable(buf.unsafe_ptr()), UInt64(32), UInt64(4), n)),
         MA_SUCCESS,
     )
     raw.mp3_free(lib, h)
@@ -353,15 +354,15 @@ def test_null_handle_ops_invalid_args() raises:
     var buf = _zeros(8)
     var s16 = List[Int16]()
     s16.resize(8, Int16(0))
-    assert_equal(raw.mp3_init_file(lib, n, MP3_PATH, FMT_F32, 0), MA_INVALID_ARGS)
-    assert_equal(raw.mp3_uninit(lib, n), MA_INVALID_ARGS)
-    assert_equal(raw.mp3_read_pcm_frames(lib, n, buf, 4).result, MA_INVALID_ARGS)
-    assert_equal(raw.mp3_read_pcm_frames_s16(lib, n, s16, 4).result, MA_INVALID_ARGS)
-    assert_equal(raw.mp3_seek_to_pcm_frame(lib, n, 0), MA_INVALID_ARGS)
-    assert_equal(raw.mp3_get_data_format(lib, n).result, MA_INVALID_ARGS)
-    assert_equal(raw.mp3_get_channel_map(lib, n, 2).result, MA_INVALID_ARGS)
-    assert_equal(raw.mp3_get_cursor_in_pcm_frames(lib, n).result, MA_INVALID_ARGS)
-    assert_equal(raw.mp3_get_length_in_pcm_frames(lib, n).result, MA_INVALID_ARGS)
+    assert_equal(raw.mp3_init_file(lib, None, MP3_PATH, FMT_F32, 0), MA_INVALID_ARGS)
+    assert_equal(raw.mp3_uninit(lib, None), MA_INVALID_ARGS)
+    assert_equal(raw.mp3_read_pcm_frames(lib, None, buf, 4).result, MA_INVALID_ARGS)
+    assert_equal(raw.mp3_read_pcm_frames_s16(lib, None, s16, 4).result, MA_INVALID_ARGS)
+    assert_equal(raw.mp3_seek_to_pcm_frame(lib, None, 0), MA_INVALID_ARGS)
+    assert_equal(raw.mp3_get_data_format(lib, None).result, MA_INVALID_ARGS)
+    assert_equal(raw.mp3_get_channel_map(lib, None, 2).result, MA_INVALID_ARGS)
+    assert_equal(raw.mp3_get_cursor_in_pcm_frames(lib, None).result, MA_INVALID_ARGS)
+    assert_equal(raw.mp3_get_length_in_pcm_frames(lib, None).result, MA_INVALID_ARGS)
 
 
 def test_uninit_is_idempotent_and_reinit_ok() raises:
@@ -388,14 +389,14 @@ def test_uninit_is_idempotent_and_reinit_ok() raises:
 
 def _stream_handle(
     lib: MaLib, mut tally: List[Int], data: List[UInt8], chunk: Int = 0
-) raises -> COpaquePtr:
+) raises -> Optional[Handle["mp3"]]:
     var h = raw.mp3_alloc(lib)
     var cell = stream_leak(TallyBytes(data.copy(), tally_ptr(tally), chunk=chunk))
     assert_equal(raw.mp3_init_stream(lib, h, cell, FMT_F32, 0), MA_SUCCESS)
     return h
 
 
-def _memory_handle(lib: MaLib, data: List[UInt8]) raises -> COpaquePtr:
+def _memory_handle(lib: MaLib, data: List[UInt8]) raises -> Optional[Handle["mp3"]]:
     var h = raw.mp3_alloc(lib)
     assert_equal(raw.mp3_init_memory(lib, h, data, FMT_F32, 0), MA_SUCCESS)
     return h
@@ -526,7 +527,7 @@ def test_init_stream_rejects_bad_arguments() raises:
     var t = new_tally()
     # a null handle: still consumes (destroys) the stream
     var c1 = stream_leak(TallyBytes(data.copy(), tally_ptr(t)))
-    assert_equal(raw.mp3_init_stream(lib, NULL, c1, FMT_F32, 0), MA_INVALID_ARGS)
+    assert_equal(raw.mp3_init_stream(lib, None, c1, FMT_F32, 0), MA_INVALID_ARGS)
     assert_equal(t[T_DESTROYED], 1)
     # an out-of-range format code
     var h = raw.mp3_alloc(lib)
@@ -534,13 +535,13 @@ def test_init_stream_rejects_bad_arguments() raises:
     assert_equal(raw.mp3_init_stream(lib, h, c2, 99, 0), MA_INVALID_ARGS)
     assert_equal(t[T_DESTROYED], 2)
     # null callbacks / user pointer, passed bare (never called: the shim refuses first)
-    var fake = Handle(unsafe_from_address=Int(4096))
+    var fake = OpaquePtr(unsafe_from_address=Int(4096))
     var none = NULL
     assert_equal(raw.mp3_init_stream_ptrs(lib, h, none, fake, fake, none, fake, 1, FMT_F32, 0), MA_INVALID_ARGS)
     assert_equal(raw.mp3_init_stream_ptrs(lib, h, fake, none, fake, none, fake, 1, FMT_F32, 0), MA_INVALID_ARGS)
     assert_equal(raw.mp3_init_stream_ptrs(lib, h, fake, fake, none, none, fake, 1, FMT_F32, 0), MA_INVALID_ARGS)
     assert_equal(raw.mp3_init_stream_ptrs(lib, h, fake, fake, fake, none, none, 1, FMT_F32, 0), MA_INVALID_ARGS)
-    assert_equal(raw.mp3_init_stream_ptrs(lib, NULL, fake, fake, fake, none, fake, 1, FMT_F32, 0), MA_INVALID_ARGS)
+    assert_equal(raw.mp3_init_stream_ptrs(lib, None, fake, fake, fake, none, fake, 1, FMT_F32, 0), MA_INVALID_ARGS)
     # none of that left the handle usable
     var buf = _zeros(8)
     assert_equal(raw.mp3_read_pcm_frames(lib, h, buf, 4).result, MA_INVALID_ARGS)
@@ -558,7 +559,7 @@ def test_stream_user_hands_back_the_stream_only_for_its_type() raises:
     assert_equal(raw.mp3_init_stream(lib, h, cell, FMT_F32, 0), MA_SUCCESS)
     assert_equal(Int(raw.mp3_stream_user(lib, h, stream_tag[TallyBytes]()).value()), Int(cell))
     assert_false(Bool(raw.mp3_stream_user(lib, h, stream_tag[TallySink]())))  # another type
-    assert_false(Bool(raw.mp3_stream_user(lib, NULL, stream_tag[TallyBytes]())))
+    assert_false(Bool(raw.mp3_stream_user(lib, None, stream_tag[TallyBytes]())))
     # a handle opened from a file has no stream
     var f = _open(lib)
     assert_false(Bool(raw.mp3_stream_user(lib, f, stream_tag[TallyBytes]())))

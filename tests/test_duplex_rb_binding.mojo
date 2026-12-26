@@ -7,7 +7,7 @@ with two periods of silence. Both MA_API duplex_rb functions are exercised
 buffer inside so frames can be put in and taken out.
 """
 
-from miniaudio._cptr import COpaquePtr, NULL
+from miniaudio._cptr import Handle, NULL
 from std.testing import assert_equal, assert_true, assert_false, TestSuite
 
 from miniaudio._lib import MaLib
@@ -21,7 +21,7 @@ def _lib() raises -> MaLib:
     return MaLib.default()
 
 
-def _ready(lib: MaLib, channels: UInt32, rate: UInt32, internal: UInt32, period: UInt32) raises -> COpaquePtr:
+def _ready(lib: MaLib, channels: UInt32, rate: UInt32, internal: UInt32, period: UInt32) raises -> Optional[Handle["duplex_rb"]]:
     var h = raw.duplex_rb_alloc(lib)
     assert_true(Bool(h))
     assert_equal(raw.duplex_rb_init(lib, h, F32, channels, rate, internal, period), MA_SUCCESS)
@@ -171,13 +171,13 @@ def test_null_handle_ops_invalid_args() raises:
     var lib = _lib()
     var n = NULL
     var buf = _ramp(4, 1)
-    assert_equal(raw.duplex_rb_init(lib, n, F32, 1, 48000, 48000, 100), MA_INVALID_ARGS)
-    assert_equal(raw.duplex_rb_uninit(lib, n), MA_INVALID_ARGS)
-    assert_equal(raw.duplex_rb_write(lib, n, buf, 4).result, MA_INVALID_ARGS)
-    assert_equal(raw.duplex_rb_read(lib, n, buf, 4).result, MA_INVALID_ARGS)
-    assert_equal(raw.duplex_rb_available_read(lib, n).result, MA_INVALID_ARGS)
-    assert_equal(raw.duplex_rb_available_write(lib, n).result, MA_INVALID_ARGS)
-    raw.duplex_rb_free(lib, n)
+    assert_equal(raw.duplex_rb_init(lib, None, F32, 1, 48000, 48000, 100), MA_INVALID_ARGS)
+    assert_equal(raw.duplex_rb_uninit(lib, None), MA_INVALID_ARGS)
+    assert_equal(raw.duplex_rb_write(lib, None, buf, 4).result, MA_INVALID_ARGS)
+    assert_equal(raw.duplex_rb_read(lib, None, buf, 4).result, MA_INVALID_ARGS)
+    assert_equal(raw.duplex_rb_available_read(lib, None).result, MA_INVALID_ARGS)
+    assert_equal(raw.duplex_rb_available_write(lib, None).result, MA_INVALID_ARGS)
+    raw.duplex_rb_free(lib, None)
 
 
 def test_write_and_read_reject_missing_buffers() raises:

@@ -44,13 +44,13 @@ struct AudioBufferRef(Movable):
     """Non-owning view over PCM frames (RAII). Uninits on drop."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["audio_buffer_ref"]
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: Handle,
+        ptr: Handle["audio_buffer_ref"],
         channels: UInt32,
     ):
         self._lib = lib^
@@ -84,8 +84,7 @@ struct AudioBufferRef(Movable):
             frames,
             _frame_count(frames, self._channels),
         )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("audio buffer ref set_data failed", code)
+        self._lib[].check("audio buffer ref set_data failed", code)
 
     def read(mut self, frame_count: UInt64, loop: Bool = False) raises MaError -> List[Float32]:
         """Read up to frame_count frames. The result is truncated to what was read."""
@@ -95,15 +94,13 @@ struct AudioBufferRef(Movable):
         var rc = raw.audio_buffer_ref_read(
             self._lib[], self._ptr, buf, frame_count, loop
         )
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("audio buffer ref read failed", rc.result)
+        self._lib[].check("audio buffer ref read failed", rc.result)
         buf.resize(Int(rc.value) * Int(self._channels), Float32(0))
         return buf^
 
     def seek(mut self, frame_index: UInt64) raises MaError:
         var code = raw.audio_buffer_ref_seek(self._lib[], self._ptr, frame_index)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("audio buffer ref seek failed", code)
+        self._lib[].check("audio buffer ref seek failed", code)
 
     def map_read(mut self, frame_count: UInt64) raises MaError -> List[Float32]:
         """Read via miniaudio's map/unmap pair. Hitting the end is not an error."""
@@ -120,27 +117,23 @@ struct AudioBufferRef(Movable):
 
     def at_end(self) raises MaError -> Bool:
         var rc = raw.audio_buffer_ref_at_end(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("audio buffer ref at_end failed", rc.result)
+        self._lib[].check("audio buffer ref at_end failed", rc.result)
         return rc.value
 
     def cursor(self) raises MaError -> UInt64:
         var rc = raw.audio_buffer_ref_get_cursor(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("audio buffer ref cursor failed", rc.result)
+        self._lib[].check("audio buffer ref cursor failed", rc.result)
         return rc.value
 
     def length(self) raises MaError -> UInt64:
         var rc = raw.audio_buffer_ref_get_length(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("audio buffer ref length failed", rc.result)
+        self._lib[].check("audio buffer ref length failed", rc.result)
         return rc.value
 
     def available(self) raises MaError -> UInt64:
         """Frames left between the cursor and the end."""
         var rc = raw.audio_buffer_ref_get_available(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("audio buffer ref available failed", rc.result)
+        self._lib[].check("audio buffer ref available failed", rc.result)
         return rc.value
 
     def __deinit__(deinit self):
@@ -151,13 +144,13 @@ struct AudioBuffer(Movable):
     """Owning in-memory PCM buffer (RAII). Uninits on drop."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["audio_buffer"]
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: Handle,
+        ptr: Handle["audio_buffer"],
         channels: UInt32,
     ):
         self._lib = lib^
@@ -167,7 +160,7 @@ struct AudioBuffer(Movable):
     @staticmethod
     def _finish(
         lib: ArcPointer[MaLib],
-        ptr: Handle,
+        ptr: Handle["audio_buffer"],
         channels: UInt32,
         code: MaResult,
         action: String,
@@ -178,7 +171,7 @@ struct AudioBuffer(Movable):
         return Self(lib.copy(), ptr, channels)
 
     @staticmethod
-    def _new_handle(lib: ArcPointer[MaLib]) raises MaError -> Handle:
+    def _new_handle(lib: ArcPointer[MaLib]) raises MaError -> Handle["audio_buffer"]:
         guard case .some(ptr) = raw.audio_buffer_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "audio_buffer_alloc failed (out of memory)")
         return ptr
@@ -256,15 +249,13 @@ struct AudioBuffer(Movable):
         var buf = List[Float32](capacity=samples)
         buf.resize(samples, Float32(0))
         var rc = raw.audio_buffer_read(self._lib[], self._ptr, buf, frame_count, loop)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("audio buffer read failed", rc.result)
+        self._lib[].check("audio buffer read failed", rc.result)
         buf.resize(Int(rc.value) * Int(self._channels), Float32(0))
         return buf^
 
     def seek(mut self, frame_index: UInt64) raises MaError:
         var code = raw.audio_buffer_seek(self._lib[], self._ptr, frame_index)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("audio buffer seek failed", code)
+        self._lib[].check("audio buffer seek failed", code)
 
     def map_read(mut self, frame_count: UInt64) raises MaError -> List[Float32]:
         """Read via miniaudio's map/unmap pair. Hitting the end is not an error."""
@@ -279,34 +270,29 @@ struct AudioBuffer(Movable):
 
     def at_end(self) raises MaError -> Bool:
         var rc = raw.audio_buffer_at_end(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("audio buffer at_end failed", rc.result)
+        self._lib[].check("audio buffer at_end failed", rc.result)
         return rc.value
 
     def cursor(self) raises MaError -> UInt64:
         var rc = raw.audio_buffer_get_cursor(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("audio buffer cursor failed", rc.result)
+        self._lib[].check("audio buffer cursor failed", rc.result)
         return rc.value
 
     def length(self) raises MaError -> UInt64:
         var rc = raw.audio_buffer_get_length(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("audio buffer length failed", rc.result)
+        self._lib[].check("audio buffer length failed", rc.result)
         return rc.value
 
     def available(self) raises MaError -> UInt64:
         """Frames left between the cursor and the end."""
         var rc = raw.audio_buffer_get_available(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("audio buffer available failed", rc.result)
+        self._lib[].check("audio buffer available failed", rc.result)
         return rc.value
 
     def uninit(mut self) raises MaError:
         """Release the underlying buffer early; the handle stays valid but empty."""
         var code = raw.audio_buffer_uninit(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("audio buffer uninit failed", code)
+        self._lib[].check("audio buffer uninit failed", code)
 
     def __deinit__(deinit self):
         raw.audio_buffer_free(self._lib[], self._ptr)

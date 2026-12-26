@@ -10,26 +10,28 @@ from miniaudio._cptr import Handle
 from std.memory import ArcPointer
 
 from miniaudio._lib import MaLib
+from miniaudio._modes import WaveformType
+from miniaudio.decoder import SampleFormat, SAMPLE_FORMAT_F32
 from miniaudio.result import MaResult, MaError, MA_SUCCESS
 import miniaudio._ffi.waveform_raw as raw
 
-comptime WaveformTypeSine: Int = raw.WAVEFORM_TYPE_SINE
-comptime WaveformTypeSquare: Int = raw.WAVEFORM_TYPE_SQUARE
-comptime WaveformTypeTriangle: Int = raw.WAVEFORM_TYPE_TRIANGLE
-comptime WaveformTypeSawtooth: Int = raw.WAVEFORM_TYPE_SAWTOOTH
+comptime WaveformTypeSine = WaveformType.SINE
+comptime WaveformTypeSquare = WaveformType.SQUARE
+comptime WaveformTypeTriangle = WaveformType.TRIANGLE
+comptime WaveformTypeSawtooth = WaveformType.SAWTOOTH
 
 
 struct Waveform(Movable):
     """PCM waveform generator (RAII). Owns its shim handle; uninits on drop."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["waveform"]
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: Handle,
+        ptr: Handle["waveform"],
         channels: UInt32,
     ):
         self._lib = lib^
@@ -40,24 +42,24 @@ struct Waveform(Movable):
     def create(
         lib: ArcPointer[MaLib],
         *,
-        format: Int = 5,
+        format: SampleFormat = SAMPLE_FORMAT_F32,
         channels: UInt32 = 1,
         sample_rate: UInt32 = 44100,
-        waveform_type: Int = raw.WAVEFORM_TYPE_SINE,
+        waveform_type: WaveformType = WaveformType.SINE,
         amplitude: Float64 = 1.0,
         frequency: Float64 = 440.0,
     ) raises MaError -> Self:
         """Create and initialise a waveform generator.
 
-        format: ma_format code (5 = f32). channels: output channel count.
+        format: sample format. channels: output channel count.
         sample_rate: output sample rate in Hz. waveform_type: one of
-        WaveformTypeSine / Square / Triangle / Sawtooth. amplitude: 0.0–1.0.
+        SINE, SQUARE, TRIANGLE or SAWTOOTH. amplitude: 0.0–1.0.
         frequency: pitch in Hz.
         """
         guard case .some(ptr) = raw.waveform_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "waveform_alloc failed (out of memory)")
         var code = raw.waveform_init(
-            lib[], ptr, format, channels, sample_rate, waveform_type, amplitude, frequency
+            lib[], ptr, format.code(), channels, sample_rate, waveform_type.code(), amplitude, frequency
         )
         if code != MA_SUCCESS:
             raw.waveform_free(lib[], ptr)
@@ -70,14 +72,12 @@ struct Waveform(Movable):
         var buf = List[Float32](capacity=n)
         buf.resize(n, Float32(0))
         var rc = raw.waveform_read_pcm_frames(self._lib[], self._ptr, buf, frame_count)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("waveform read_frames failed", rc.result)
+        self._lib[].check("waveform read_frames failed", rc.result)
         return buf^
 
     def seek_to_frame(mut self, frame_index: UInt64) raises MaError:
         var code = raw.waveform_seek_to_pcm_frame(self._lib[], self._ptr, frame_index)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("waveform seek_to_frame failed", code)
+        self._lib[].check("waveform seek_to_frame failed", code)
 
     def set_amplitude(mut self, amplitude: Float64) raises MaError:
         if raw.waveform_set_amplitude(self._lib[], self._ptr, amplitude) != MA_SUCCESS:
@@ -87,8 +87,8 @@ struct Waveform(Movable):
         if raw.waveform_set_frequency(self._lib[], self._ptr, frequency) != MA_SUCCESS:
             raise MaError(MaResult.INVALID_OPERATION, "waveform set_frequency on uninitialized waveform")
 
-    def set_type(mut self, waveform_type: Int) raises MaError:
-        if raw.waveform_set_type(self._lib[], self._ptr, waveform_type) != MA_SUCCESS:
+    def set_type(mut self, waveform_type: WaveformType) raises MaError:
+        if raw.waveform_set_type(self._lib[], self._ptr, waveform_type.code()) != MA_SUCCESS:
             raise MaError(MaResult.INVALID_OPERATION, "waveform set_type on uninitialized waveform")
 
     def set_sample_rate(mut self, sample_rate: UInt32) raises MaError:
@@ -107,13 +107,13 @@ struct PulseWave(Movable):
     """
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["pulsewave"]
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: Handle,
+        ptr: Handle["pulsewave"],
         channels: UInt32,
     ):
         self._lib = lib^
@@ -147,34 +147,28 @@ struct PulseWave(Movable):
         var buf = List[Float32](capacity=n)
         buf.resize(n, Float32(0))
         var rc = raw.pulsewave_read_pcm_frames(self._lib[], self._ptr, buf, frame_count)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("pulsewave read_frames failed", rc.result)
+        self._lib[].check("pulsewave read_frames failed", rc.result)
         return buf^
 
     def seek_to_frame(mut self, frame_index: UInt64) raises MaError:
         var code = raw.pulsewave_seek_to_pcm_frame(self._lib[], self._ptr, frame_index)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("pulsewave seek_to_frame failed", code)
+        self._lib[].check("pulsewave seek_to_frame failed", code)
 
     def set_amplitude(mut self, amplitude: Float64) raises MaError:
         var code = raw.pulsewave_set_amplitude(self._lib[], self._ptr, amplitude)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("pulsewave set_amplitude failed", code)
+        self._lib[].check("pulsewave set_amplitude failed", code)
 
     def set_frequency(mut self, frequency: Float64) raises MaError:
         var code = raw.pulsewave_set_frequency(self._lib[], self._ptr, frequency)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("pulsewave set_frequency failed", code)
+        self._lib[].check("pulsewave set_frequency failed", code)
 
     def set_sample_rate(mut self, sample_rate: UInt32) raises MaError:
         var code = raw.pulsewave_set_sample_rate(self._lib[], self._ptr, sample_rate)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("pulsewave set_sample_rate failed", code)
+        self._lib[].check("pulsewave set_sample_rate failed", code)
 
     def set_duty_cycle(mut self, duty_cycle: Float64) raises MaError:
         var code = raw.pulsewave_set_duty_cycle(self._lib[], self._ptr, duty_cycle)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("pulsewave set_duty_cycle failed", code)
+        self._lib[].check("pulsewave set_duty_cycle failed", code)
 
     def __deinit__(deinit self):
         raw.pulsewave_free(self._lib[], self._ptr)

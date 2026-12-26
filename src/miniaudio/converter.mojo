@@ -106,13 +106,13 @@ struct Resampler(Movable):
     """Sample-rate converter (RAII). Owns its shim handle; uninits on drop."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["resampler"]
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: Handle,
+        ptr: Handle["resampler"],
         channels: UInt32,
     ):
         self._lib = lib^
@@ -133,8 +133,7 @@ struct Resampler(Movable):
         var rc = raw.resampler_get_heap_size(
             lib[], format.code(), channels, sample_rate_in, sample_rate_out, algorithm.code()
         )
-        if rc.result != MA_SUCCESS:
-            raise lib[].error("resampler heap size failed", rc.result)
+        lib[].check("resampler heap size failed", rc.result)
         return rc.value
 
     @staticmethod
@@ -180,8 +179,7 @@ struct Resampler(Movable):
         var rc = raw.resampler_process(
             self._lib[], self._ptr, input, input_frames, buf, max_output_frames
         )
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("resampler process failed", rc.result)
+        self._lib[].check("resampler process failed", rc.result)
         buf.resize(Int(rc.frames_out) * Int(self._channels), Float32(0))
         return ConversionResult(rc.frames_in, buf^)
 
@@ -189,8 +187,7 @@ struct Resampler(Movable):
         var code = raw.resampler_set_rate(
             self._lib[], self._ptr, sample_rate_in, sample_rate_out
         )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("resampler set_rate failed", code)
+        self._lib[].check("resampler set_rate failed", code)
 
     def set_rate_ratio(mut self, ratio: Float32) raises MaError:
         """Input rate as a multiple of the output rate (miniaudio's ratioInOut).
@@ -198,19 +195,16 @@ struct Resampler(Movable):
         A ratio of 2.0 therefore halves the sample rate, not doubles it.
         """
         var code = raw.resampler_set_rate_ratio(self._lib[], self._ptr, ratio)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("resampler set_rate_ratio failed", code)
+        self._lib[].check("resampler set_rate_ratio failed", code)
 
     def input_latency(self) raises MaError -> UInt64:
         var rc = raw.resampler_get_input_latency(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("resampler input latency failed", rc.result)
+        self._lib[].check("resampler input latency failed", rc.result)
         return rc.value
 
     def output_latency(self) raises MaError -> UInt64:
         var rc = raw.resampler_get_output_latency(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("resampler output latency failed", rc.result)
+        self._lib[].check("resampler output latency failed", rc.result)
         return rc.value
 
     def required_input_frames(self, output_frame_count: UInt64) raises MaError -> UInt64:
@@ -218,8 +212,7 @@ struct Resampler(Movable):
         var rc = raw.resampler_get_required_input_frame_count(
             self._lib[], self._ptr, output_frame_count
         )
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("resampler required input failed", rc.result)
+        self._lib[].check("resampler required input failed", rc.result)
         return rc.value
 
     def expected_output_frames(self, input_frame_count: UInt64) raises MaError -> UInt64:
@@ -227,21 +220,18 @@ struct Resampler(Movable):
         var rc = raw.resampler_get_expected_output_frame_count(
             self._lib[], self._ptr, input_frame_count
         )
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("resampler expected output failed", rc.result)
+        self._lib[].check("resampler expected output failed", rc.result)
         return rc.value
 
     def reset(mut self) raises MaError:
         """Clear the filter state, as if no frames had been processed."""
         var code = raw.resampler_reset(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("resampler reset failed", code)
+        self._lib[].check("resampler reset failed", code)
 
     def uninit(mut self) raises MaError:
         """Release the converter early; the handle stays valid but empty."""
         var code = raw.resampler_uninit(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("resampler uninit failed", code)
+        self._lib[].check("resampler uninit failed", code)
 
     def __deinit__(deinit self):
         raw.resampler_free(self._lib[], self._ptr)
@@ -251,14 +241,14 @@ struct ChannelConverter(Movable):
     """Channel count / channel map converter (RAII)."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["channel_converter"]
     var _channels_in: UInt32
     var _channels_out: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: Handle,
+        ptr: Handle["channel_converter"],
         channels_in: UInt32,
         channels_out: UInt32,
     ):
@@ -279,8 +269,7 @@ struct ChannelConverter(Movable):
         var rc = raw.channel_converter_get_heap_size(
             lib[], format.code(), channels_in, channels_out, mix_mode.code()
         )
-        if rc.result != MA_SUCCESS:
-            raise lib[].error("channel converter heap size failed", rc.result)
+        lib[].check("channel converter heap size failed", rc.result)
         return rc.value
 
     @staticmethod
@@ -321,31 +310,27 @@ struct ChannelConverter(Movable):
         var code = raw.channel_converter_process(
             self._lib[], self._ptr, buf, input, frame_count
         )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("channel converter process failed", code)
+        self._lib[].check("channel converter process failed", code)
         return buf^
 
     def input_channel_map(self) raises MaError -> List[UInt8]:
         var rc = raw.channel_converter_get_input_channel_map(
             self._lib[], self._ptr, self._channels_in
         )
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("channel converter input map failed", rc.result)
+        self._lib[].check("channel converter input map failed", rc.result)
         return rc.value.copy()
 
     def output_channel_map(self) raises MaError -> List[UInt8]:
         var rc = raw.channel_converter_get_output_channel_map(
             self._lib[], self._ptr, self._channels_out
         )
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("channel converter output map failed", rc.result)
+        self._lib[].check("channel converter output map failed", rc.result)
         return rc.value.copy()
 
     def uninit(mut self) raises MaError:
         """Release the converter early; the handle stays valid but empty."""
         var code = raw.channel_converter_uninit(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("channel converter uninit failed", code)
+        self._lib[].check("channel converter uninit failed", code)
 
     def __deinit__(deinit self):
         raw.channel_converter_free(self._lib[], self._ptr)
@@ -355,14 +340,14 @@ struct DataConverter(Movable):
     """Format + channels + rate conversion in one pipeline (RAII)."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["data_converter"]
     var _channels_in: UInt32
     var _channels_out: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: Handle,
+        ptr: Handle["data_converter"],
         channels_in: UInt32,
         channels_out: UInt32,
     ):
@@ -386,8 +371,7 @@ struct DataConverter(Movable):
             lib[], format_in.code(), format_out.code(), channels_in, channels_out,
             sample_rate_in, sample_rate_out,
         )
-        if rc.result != MA_SUCCESS:
-            raise lib[].error("data converter heap size failed", rc.result)
+        lib[].check("data converter heap size failed", rc.result)
         return rc.value
 
     @staticmethod
@@ -452,8 +436,7 @@ struct DataConverter(Movable):
         var rc = raw.data_converter_process(
             self._lib[], self._ptr, input, input_frames, buf, max_output_frames
         )
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("data converter process failed", rc.result)
+        self._lib[].check("data converter process failed", rc.result)
         buf.resize(Int(rc.frames_out) * Int(self._channels_out), Float32(0))
         return ConversionResult(rc.frames_in, buf^)
 
@@ -461,56 +444,48 @@ struct DataConverter(Movable):
         var code = raw.data_converter_set_rate(
             self._lib[], self._ptr, sample_rate_in, sample_rate_out
         )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("data converter set_rate failed", code)
+        self._lib[].check("data converter set_rate failed", code)
 
     def set_rate_ratio(mut self, ratio: Float32) raises MaError:
         var code = raw.data_converter_set_rate_ratio(self._lib[], self._ptr, ratio)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("data converter set_rate_ratio failed", code)
+        self._lib[].check("data converter set_rate_ratio failed", code)
 
     def input_latency(self) raises MaError -> UInt64:
         var rc = raw.data_converter_get_input_latency(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("data converter input latency failed", rc.result)
+        self._lib[].check("data converter input latency failed", rc.result)
         return rc.value
 
     def output_latency(self) raises MaError -> UInt64:
         var rc = raw.data_converter_get_output_latency(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("data converter output latency failed", rc.result)
+        self._lib[].check("data converter output latency failed", rc.result)
         return rc.value
 
     def required_input_frames(self, output_frame_count: UInt64) raises MaError -> UInt64:
         var rc = raw.data_converter_get_required_input_frame_count(
             self._lib[], self._ptr, output_frame_count
         )
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("data converter required input failed", rc.result)
+        self._lib[].check("data converter required input failed", rc.result)
         return rc.value
 
     def expected_output_frames(self, input_frame_count: UInt64) raises MaError -> UInt64:
         var rc = raw.data_converter_get_expected_output_frame_count(
             self._lib[], self._ptr, input_frame_count
         )
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("data converter expected output failed", rc.result)
+        self._lib[].check("data converter expected output failed", rc.result)
         return rc.value
 
     def input_channel_map(self) raises MaError -> List[UInt8]:
         var rc = raw.data_converter_get_input_channel_map(
             self._lib[], self._ptr, self._channels_in
         )
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("data converter input map failed", rc.result)
+        self._lib[].check("data converter input map failed", rc.result)
         return rc.value.copy()
 
     def output_channel_map(self) raises MaError -> List[UInt8]:
         var rc = raw.data_converter_get_output_channel_map(
             self._lib[], self._ptr, self._channels_out
         )
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("data converter output map failed", rc.result)
+        self._lib[].check("data converter output map failed", rc.result)
         return rc.value.copy()
 
     def reset(mut self) raises MaError:
@@ -523,14 +498,12 @@ struct DataConverter(Movable):
         restarts matter. `Resampler.reset` does not have this problem.
         """
         var code = raw.data_converter_reset(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("data converter reset failed", code)
+        self._lib[].check("data converter reset failed", code)
 
     def uninit(mut self) raises MaError:
         """Release the converter early; the handle stays valid but empty."""
         var code = raw.data_converter_uninit(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("data converter uninit failed", code)
+        self._lib[].check("data converter uninit failed", code)
 
     def __deinit__(deinit self):
         raw.data_converter_free(self._lib[], self._ptr)
@@ -545,13 +518,13 @@ struct LinearResampler(Movable):
     """
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["linear_resampler"]
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: Handle,
+        ptr: Handle["linear_resampler"],
         channels: UInt32,
     ):
         self._lib = lib^
@@ -570,8 +543,7 @@ struct LinearResampler(Movable):
         var rc = raw.linear_resampler_get_heap_size(
             lib[], format.code(), channels, sample_rate_in, sample_rate_out
         )
-        if rc.result != MA_SUCCESS:
-            raise lib[].error("linear resampler heap size failed", rc.result)
+        lib[].check("linear resampler heap size failed", rc.result)
         return rc.value
 
     @staticmethod
@@ -614,8 +586,7 @@ struct LinearResampler(Movable):
         var rc = raw.linear_resampler_process(
             self._lib[], self._ptr, input, input_frames, buf, max_output_frames
         )
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("linear resampler process failed", rc.result)
+        self._lib[].check("linear resampler process failed", rc.result)
         buf.resize(Int(rc.frames_out) * Int(self._channels), Float32(0))
         return ConversionResult(rc.frames_in, buf^)
 
@@ -623,25 +594,21 @@ struct LinearResampler(Movable):
         var code = raw.linear_resampler_set_rate(
             self._lib[], self._ptr, sample_rate_in, sample_rate_out
         )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("linear resampler set_rate failed", code)
+        self._lib[].check("linear resampler set_rate failed", code)
 
     def set_rate_ratio(mut self, ratio: Float32) raises MaError:
         """Input rate as a multiple of the output rate: 2.0 halves the rate."""
         var code = raw.linear_resampler_set_rate_ratio(self._lib[], self._ptr, ratio)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("linear resampler set_rate_ratio failed", code)
+        self._lib[].check("linear resampler set_rate_ratio failed", code)
 
     def input_latency(self) raises MaError -> UInt64:
         var rc = raw.linear_resampler_get_input_latency(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("linear resampler input latency failed", rc.result)
+        self._lib[].check("linear resampler input latency failed", rc.result)
         return rc.value
 
     def output_latency(self) raises MaError -> UInt64:
         var rc = raw.linear_resampler_get_output_latency(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error(
+        self._lib[].check(
                     "linear resampler output latency failed", rc.result
                 )
         return rc.value
@@ -650,8 +617,7 @@ struct LinearResampler(Movable):
         var rc = raw.linear_resampler_get_required_input_frame_count(
             self._lib[], self._ptr, output_frame_count
         )
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error(
+        self._lib[].check(
                     "linear resampler required input failed", rc.result
                 )
         return rc.value
@@ -660,8 +626,7 @@ struct LinearResampler(Movable):
         var rc = raw.linear_resampler_get_expected_output_frame_count(
             self._lib[], self._ptr, input_frame_count
         )
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error(
+        self._lib[].check(
                     "linear resampler expected output failed", rc.result
                 )
         return rc.value
@@ -669,14 +634,12 @@ struct LinearResampler(Movable):
     def reset(mut self) raises MaError:
         """Clear the filter state, as if no frames had been processed."""
         var code = raw.linear_resampler_reset(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("linear resampler reset failed", code)
+        self._lib[].check("linear resampler reset failed", code)
 
     def uninit(mut self) raises MaError:
         """Release the converter early; the handle stays valid but empty."""
         var code = raw.linear_resampler_uninit(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("linear resampler uninit failed", code)
+        self._lib[].check("linear resampler uninit failed", code)
 
     def __deinit__(deinit self):
         raw.linear_resampler_free(self._lib[], self._ptr)

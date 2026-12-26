@@ -6,7 +6,7 @@ result+value). All lifecycle/error policy lives in the API layer (encoder.mojo).
 This is the layer the TDD contract tests target directly.
 """
 
-from miniaudio._cptr import COpaquePtr, NULL, fn_ptr, nullable
+from miniaudio._cptr import COpaquePtr, fn_ptr, Handle, HandleArg, live, nullable
 from miniaudio._lib import MaLib
 from miniaudio.result import MaResult
 from miniaudio._ffi.decoder_raw import MaCount
@@ -20,19 +20,19 @@ from miniaudio._ffi.stream_raw import (
 )
 
 
-def encoder_alloc(lib: MaLib) -> COpaquePtr:
-    return lib.call[
+def encoder_alloc(lib: MaLib) -> Optional[Handle["encoder"]]:
+    return live["encoder"](lib.call[
         "ma_shim_encoder_alloc", COpaquePtr
-    ]()
+    ]())
 
 
-def encoder_free(lib: MaLib, enc: COpaquePtr):
-    lib.call["ma_shim_encoder_free", NoneType](enc)
+def encoder_free(lib: MaLib, enc: HandleArg["encoder"]):
+    lib.call["ma_shim_encoder_free", NoneType](enc.raw)
 
 
 def encoder_init_file(
     lib: MaLib,
-    enc: COpaquePtr,
+    enc: HandleArg["encoder"],
     path: String,
     encoding_format: Int,
     format: Int,
@@ -42,7 +42,7 @@ def encoder_init_file(
     var path_c = path + "\x00"
     return MaResult(
         lib.call["ma_shim_encoder_init_file", Int32](
-            enc,
+            enc.raw,
             nullable(path_c.as_bytes().unsafe_ptr()),
             Int32(encoding_format),
             Int32(format),
@@ -54,7 +54,7 @@ def encoder_init_file(
 
 def encoder_init_file_vfs(
     lib: MaLib,
-    enc: COpaquePtr,
+    enc: HandleArg["encoder"],
     path: String,
     encoding_format: Int,
     format: Int,
@@ -65,7 +65,7 @@ def encoder_init_file_vfs(
     var path_c = path + "\x00"
     return MaResult(
         lib.call["ma_shim_encoder_init_file_vfs", Int32](
-            enc,
+            enc.raw,
             nullable(path_c.as_bytes().unsafe_ptr()),
             Int32(encoding_format),
             Int32(format),
@@ -75,13 +75,13 @@ def encoder_init_file_vfs(
     )
 
 
-def encoder_uninit(lib: MaLib, enc: COpaquePtr) -> MaResult:
-    return MaResult(lib.call["ma_shim_encoder_uninit", Int32](enc))
+def encoder_uninit(lib: MaLib, enc: HandleArg["encoder"]) -> MaResult:
+    return MaResult(lib.call["ma_shim_encoder_uninit", Int32](enc.raw))
 
 
 def encoder_write_pcm_frames(
     lib: MaLib,
-    enc: COpaquePtr,
+    enc: HandleArg["encoder"],
     input: List[Float32],
     frame_count: UInt64,
 ) -> MaCount:
@@ -92,7 +92,7 @@ def encoder_write_pcm_frames(
     var holder = [UInt64(0)]
     var code = MaResult(
         lib.call["ma_shim_encoder_write_pcm_frames", Int32](
-            enc,
+            enc.raw,
             nullable(input.unsafe_ptr()),
             frame_count,
             nullable(holder.unsafe_ptr()),
@@ -105,7 +105,7 @@ def encoder_init_stream[
     S: WriteSeekStream
 ](
     lib: MaLib,
-    enc: COpaquePtr,
+    enc: HandleArg["encoder"],
     user: StreamPtr[S],
     encoding_format: Int,
     format: Int,
@@ -137,7 +137,7 @@ def encoder_init_stream[
 
 def encoder_init_stream_ptrs(
     lib: MaLib,
-    enc: COpaquePtr,
+    enc: HandleArg["encoder"],
     on_write: COpaquePtr,
     on_seek: COpaquePtr,
     on_destroy: COpaquePtr,
@@ -153,7 +153,7 @@ def encoder_init_stream_ptrs(
     `encoder_init_stream`."""
     return MaResult(
         lib.call["ma_shim_encoder_init_stream", Int32](
-            enc,
+            enc.raw,
             on_write,
             on_seek,
             on_destroy,
@@ -168,10 +168,10 @@ def encoder_init_stream_ptrs(
 
 
 def encoder_stream_user(
-    lib: MaLib, enc: COpaquePtr, type_tag: UInt64
+    lib: MaLib, enc: HandleArg["encoder"], type_tag: UInt64
 ) -> COpaquePtr:
     """The sink the encoder was initialised with, or NULL if it has none or
     `type_tag` (see `stream_tag`) is not the tag it was initialised with."""
     return lib.call[
         "ma_shim_encoder_stream_user", COpaquePtr
-    ](enc, type_tag)
+    ](enc.raw, type_tag)

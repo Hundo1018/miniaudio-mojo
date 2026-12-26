@@ -18,11 +18,11 @@ def _lib() raises -> MaLib:
 
 
 def _byte(p: COpaquePtr, i: Int) -> UInt8:
-    return p.value().unsafe_bitcast[UInt8]()[unsafe_offset=i]
+    return p.value().unsafe_bitcast[UInt8]().unsafe_offset(i)[]
 
 
 def _set(p: COpaquePtr, i: Int, value: UInt8):
-    p.value().unsafe_bitcast[UInt8]()[unsafe_offset=i] = value
+    p.value().unsafe_bitcast[UInt8]().unsafe_offset(i)[] = value
 
 
 def test_malloc_returns_usable_memory() raises:

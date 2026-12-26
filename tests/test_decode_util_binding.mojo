@@ -46,7 +46,7 @@ def _f32(frames: COpaquePtr, n: Int) -> List[Float32]:
     var out = List[Float32]()
     out.resize(n, Float32(0))
     for i in range(n):
-        out[i] = p[unsafe_offset=i]
+        out[i] = p.unsafe_offset(i)[]
     return out^
 
 
@@ -55,7 +55,7 @@ def _s16(frames: COpaquePtr, n: Int) -> List[Int16]:
     var out = List[Int16]()
     out.resize(n, Int16(0))
     for i in range(n):
-        out[i] = p[unsafe_offset=i]
+        out[i] = p.unsafe_offset(i)[]
     return out^
 
 
@@ -283,7 +283,7 @@ def test_decode_from_vfs_matches_decode_file() raises:
 
 def test_decode_from_vfs_null_handle_uses_default_filesystem() raises:
     var lib = _lib()
-    var d = raw.decode_from_vfs(lib, NULL, MP3_PATH, FMT_F32, 0, 0)
+    var d = raw.decode_from_vfs(lib, None, MP3_PATH, FMT_F32, 0, 0)
     assert_equal(d.result, MA_SUCCESS)
     assert_equal(d.frame_count, UInt64(CODEC_FRAMES))
     raw.decode_free(lib, d.frames)

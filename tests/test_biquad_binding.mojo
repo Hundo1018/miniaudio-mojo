@@ -9,7 +9,7 @@ untouched, which makes the filter's behaviour assertable without depending on
 any particular filter response.
 """
 
-from miniaudio._cptr import COpaquePtr, NULL
+from miniaudio._cptr import Handle
 from std.testing import assert_equal, assert_true, assert_almost_equal, TestSuite
 
 from miniaudio._lib import MaLib
@@ -40,7 +40,7 @@ def _sink(n: Int) -> List[Float32]:
     return out^
 
 
-def _identity(lib: MaLib) raises -> COpaquePtr:
+def _identity(lib: MaLib) raises -> Optional[Handle["biquad"]]:
     """A biquad that passes its input straight through."""
     var bq = raw.biquad_alloc(lib)
     assert_equal(
@@ -174,18 +174,18 @@ def test_uninit_is_idempotent_and_null_safe() raises:
     assert_equal(raw.biquad_uninit(lib, bq), MA_SUCCESS)
     raw.biquad_free(lib, bq)
 
-    assert_equal(raw.biquad_uninit(lib, NULL), MA_INVALID_ARGS)
+    assert_equal(raw.biquad_uninit(lib, None), MA_INVALID_ARGS)
     assert_equal(
-        raw.biquad_init(lib, NULL, FMT_F32, MONO, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0),
+        raw.biquad_init(lib, None, FMT_F32, MONO, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0),
         MA_INVALID_ARGS,
     )
     assert_equal(
         raw.biquad_init_preallocated(
-            lib, NULL, FMT_F32, MONO, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0
+            lib, None, FMT_F32, MONO, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0
         ),
         MA_INVALID_ARGS,
     )
-    raw.biquad_free(lib, NULL)
+    raw.biquad_free(lib, None)
 
 
 # ---- the node-graph variant --------------------------------------------------
@@ -224,7 +224,7 @@ def test_biquad_node_rejects_a_missing_engine() raises:
 
     assert_equal(
         raw.biquad_node_init(
-            lib, node, NULL, STEREO,
+            lib, node, None, STEREO,
             Float32(1.0), Float32(0.0), Float32(0.0),
             Float32(1.0), Float32(0.0), Float32(0.0),
         ),
@@ -237,7 +237,7 @@ def test_biquad_node_rejects_a_missing_engine() raises:
     assert_equal(raw.biquad_node_uninit(lib, node), MA_SUCCESS)
 
     raw.biquad_node_free(lib, node)
-    raw.biquad_node_free(lib, NULL)
+    raw.biquad_node_free(lib, None)
 
 
 def main() raises:
