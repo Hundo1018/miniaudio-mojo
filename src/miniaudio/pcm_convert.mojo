@@ -107,7 +107,7 @@ def f32_to_bytes(values: List[Float32]) -> List[UInt8]:
     var out = _zeroed(len(values) * 4)
     var dst = out.unsafe_ptr().unsafe_bitcast[Float32]()
     for i in range(len(values)):
-        dst[unsafe_offset=i] = values[i]
+        dst.unsafe_offset(i)[] = values[i]
     return out^
 
 
@@ -118,7 +118,7 @@ def bytes_to_f32(data: List[UInt8]) raises MaError -> List[Float32]:
     out.resize(n, Float32(0))
     var src = data.unsafe_ptr().unsafe_bitcast[Float32]()
     for i in range(n):
-        out[i] = src[unsafe_offset=i]
+        out[i] = src.unsafe_offset(i)[]
     return out^
 
 
@@ -127,7 +127,7 @@ def s16_to_bytes(values: List[Int16]) -> List[UInt8]:
     var out = _zeroed(len(values) * 2)
     var dst = out.unsafe_ptr().unsafe_bitcast[Int16]()
     for i in range(len(values)):
-        dst[unsafe_offset=i] = values[i]
+        dst.unsafe_offset(i)[] = values[i]
     return out^
 
 
@@ -138,7 +138,7 @@ def bytes_to_s16(data: List[UInt8]) raises MaError -> List[Int16]:
     out.resize(n, Int16(0))
     var src = data.unsafe_ptr().unsafe_bitcast[Int16]()
     for i in range(n):
-        out[i] = src[unsafe_offset=i]
+        out[i] = src.unsafe_offset(i)[]
     return out^
 
 
@@ -147,7 +147,7 @@ def s32_to_bytes(values: List[Int32]) -> List[UInt8]:
     var out = _zeroed(len(values) * 4)
     var dst = out.unsafe_ptr().unsafe_bitcast[Int32]()
     for i in range(len(values)):
-        dst[unsafe_offset=i] = values[i]
+        dst.unsafe_offset(i)[] = values[i]
     return out^
 
 
@@ -158,7 +158,7 @@ def bytes_to_s32(data: List[UInt8]) raises MaError -> List[Int32]:
     out.resize(n, Int32(0))
     var src = data.unsafe_ptr().unsafe_bitcast[Int32]()
     for i in range(n):
-        out[i] = src[unsafe_offset=i]
+        out[i] = src.unsafe_offset(i)[]
     return out^
 
 
@@ -167,7 +167,7 @@ def s64_to_bytes(values: List[Int64]) -> List[UInt8]:
     var out = _zeroed(len(values) * 8)
     var dst = out.unsafe_ptr().unsafe_bitcast[Int64]()
     for i in range(len(values)):
-        dst[unsafe_offset=i] = values[i]
+        dst.unsafe_offset(i)[] = values[i]
     return out^
 
 

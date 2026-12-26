@@ -103,7 +103,7 @@ def stream_read_tramp[
         except:
             failed = True
             break
-    bytes_read.unsafe_bitcast[UInt]()[unsafe_offset=0] = UInt(total)
+    bytes_read.unsafe_bitcast[UInt]().unsafe_offset(0)[] = UInt(total)
     if total > 0 or want == 0:
         return MA_SUCCESS.code
     return MA_IO_ERROR.code if failed else MA_AT_END.code
@@ -124,7 +124,7 @@ def stream_tell_tramp[
 ](user: Handle, cursor: Handle) -> Int32:
     try:
         var position = user.unsafe_bitcast[S]()[].tell()
-        cursor.unsafe_bitcast[Int64]()[unsafe_offset=0] = position
+        cursor.unsafe_bitcast[Int64]().unsafe_offset(0)[] = position
         return MA_SUCCESS.code
     except:
         return MA_IO_ERROR.code
@@ -156,7 +156,7 @@ def sink_write_tramp[
             total += put
         except:
             break
-    bytes_written.unsafe_bitcast[UInt]()[unsafe_offset=0] = UInt(total)
+    bytes_written.unsafe_bitcast[UInt]().unsafe_offset(0)[] = UInt(total)
     if total > 0 or want == 0:
         return MA_SUCCESS.code
     return MA_IO_ERROR.code

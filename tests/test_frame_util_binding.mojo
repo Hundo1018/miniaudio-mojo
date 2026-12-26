@@ -221,7 +221,7 @@ def test_sine_fill_writes_a_bounded_nonzero_signal_in_f32() raises:
     var peak = Float32(0)
     var any_nonzero = False
     for i in range(120):
-        var v = samples[unsafe_offset=i]
+        var v = samples.unsafe_offset(i)[]
         assert_true(v >= Float32(-1.0) and v <= Float32(1.0))
         if v != Float32(0):
             any_nonzero = True
@@ -229,10 +229,10 @@ def test_sine_fill_writes_a_bounded_nonzero_signal_in_f32() raises:
             peak = abs(v)
     assert_true(any_nonzero)
     assert_almost_equal(peak, Float32(1.0), atol=1e-5)
-    assert_equal(samples[unsafe_offset=0], Float32(0.0))
-    assert_almost_equal(samples[unsafe_offset=1], Float32(0.05233596), atol=1e-6)
-    assert_almost_equal(samples[unsafe_offset=30], Float32(1.0), atol=1e-6)
-    assert_almost_equal(samples[unsafe_offset=90], Float32(-1.0), atol=1e-6)
+    assert_equal(samples.unsafe_offset(0)[], Float32(0.0))
+    assert_almost_equal(samples.unsafe_offset(1)[], Float32(0.05233596), atol=1e-6)
+    assert_almost_equal(samples.unsafe_offset(30)[], Float32(1.0), atol=1e-6)
+    assert_almost_equal(samples.unsafe_offset(90)[], Float32(-1.0), atol=1e-6)
 
 
 def test_sine_fill_writes_every_format() raises:

@@ -93,12 +93,12 @@ struct MemoryBlock(Movable):
     def load(self, index: Int) raises MaError -> UInt8:
         if index < 0 or UInt64(index) >= self._size:
             raise MaError(MaResult.OUT_OF_RANGE, "MemoryBlock.load: index out of range")
-        return self._ptr.unsafe_bitcast[UInt8]()[unsafe_offset=index]
+        return self._ptr.unsafe_bitcast[UInt8]().unsafe_offset(index)[]
 
     def store(mut self, index: Int, value: UInt8) raises MaError:
         if index < 0 or UInt64(index) >= self._size:
             raise MaError(MaResult.OUT_OF_RANGE, "MemoryBlock.store: index out of range")
-        self._ptr.unsafe_bitcast[UInt8]()[unsafe_offset=index] = value
+        self._ptr.unsafe_bitcast[UInt8]().unsafe_offset(index)[] = value
 
     def resize(mut self, new_size: UInt64) raises MaError:
         """Grows or shrinks the block (ma_realloc); the bytes that fit are kept.
@@ -156,12 +156,12 @@ struct AlignedBlock(Movable):
     def load(self, index: Int) raises MaError -> UInt8:
         if index < 0 or UInt64(index) >= self._size:
             raise MaError(MaResult.OUT_OF_RANGE, "AlignedBlock.load: index out of range")
-        return self._ptr.unsafe_bitcast[UInt8]()[unsafe_offset=index]
+        return self._ptr.unsafe_bitcast[UInt8]().unsafe_offset(index)[]
 
     def store(mut self, index: Int, value: UInt8) raises MaError:
         if index < 0 or UInt64(index) >= self._size:
             raise MaError(MaResult.OUT_OF_RANGE, "AlignedBlock.store: index out of range")
-        self._ptr.unsafe_bitcast[UInt8]()[unsafe_offset=index] = value
+        self._ptr.unsafe_bitcast[UInt8]().unsafe_offset(index)[] = value
 
     def __deinit__(deinit self):
         raw.mem_aligned_free(self._lib[], self._ptr)

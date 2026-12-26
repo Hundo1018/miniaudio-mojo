@@ -46,7 +46,7 @@ def _f32(frames: COpaquePtr, n: Int) -> List[Float32]:
     var out = List[Float32]()
     out.resize(n, Float32(0))
     for i in range(n):
-        out[i] = p[unsafe_offset=i]
+        out[i] = p.unsafe_offset(i)[]
     return out^
 
 
@@ -55,7 +55,7 @@ def _s16(frames: COpaquePtr, n: Int) -> List[Int16]:
     var out = List[Int16]()
     out.resize(n, Int16(0))
     for i in range(n):
-        out[i] = p[unsafe_offset=i]
+        out[i] = p.unsafe_offset(i)[]
     return out^
 
 

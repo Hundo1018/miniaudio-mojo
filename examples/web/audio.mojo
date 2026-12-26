@@ -33,7 +33,7 @@ def _bytes(data: Handle, length: UInt64) -> List[UInt8]:
     var out = List[UInt8](capacity=Int(length))
     var p = data.unsafe_bitcast[UInt8]()
     for i in range(Int(length)):
-        out.append(p[unsafe_offset=i])
+        out.append(p.unsafe_offset(i)[])
     return out^
 
 
@@ -103,7 +103,7 @@ def web_render_scene(data: Handle, length: UInt64, frames: UInt32, dst: Handle) 
         var pcm = render_scene(_bytes(data, length), Int(frames))
         var p = dst.unsafe_bitcast[Float32]()
         for i in range(len(pcm)):
-            p[unsafe_offset=i] = pcm[i]
+            p.unsafe_offset(i)[] = pcm[i]
         return 0
     except e:
         return e.result.code

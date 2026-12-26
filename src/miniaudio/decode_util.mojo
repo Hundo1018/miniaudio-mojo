@@ -85,7 +85,7 @@ struct DecodedAudio(Movable):
         if case .some(frames) = self._frames:
             var src = frames.unsafe_bitcast[Float32]()
             for i in range(n):
-                out[i] = src[unsafe_offset=i]
+                out[i] = src.unsafe_offset(i)[]
         return out^
 
     def samples_s16(self) raises MaError -> List[Int16]:
@@ -97,7 +97,7 @@ struct DecodedAudio(Movable):
         if case .some(frames) = self._frames:
             var src = frames.unsafe_bitcast[Int16]()
             for i in range(n):
-                out[i] = src[unsafe_offset=i]
+                out[i] = src.unsafe_offset(i)[]
         return out^
 
     def __deinit__(deinit self):
