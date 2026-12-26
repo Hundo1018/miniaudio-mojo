@@ -16,7 +16,7 @@ the other codecs:
   gives 0). With a seek table (seek_point_count > 0) seek(T) reports T.
 """
 
-from miniaudio._cptr import Handle, NULL, nullable, OpaquePtr
+from miniaudio._cptr import COpaquePtr, Handle, NULL, nullable, OpaquePtr
 from std.testing import assert_false, assert_equal, assert_true, TestSuite
 from miniaudio.result import MaResult
 
@@ -313,7 +313,7 @@ def test_null_pointer_arguments_rejected() raises:
     """Pointer arguments the typed raw wrappers cannot express as NULL."""
     var lib = _lib()
     var h = _open(lib)
-    var c = h.value().raw  # the bare pointer: these calls skip the raw layer
+    var c = COpaquePtr(h.value().raw)  # the nullable pointer the raw layer passes: a linked symbol has one signature
     var n = NULL
     assert_equal(
         MaResult(lib.call["ma_shim_mp3_init_file", Int32](c, n, Int32(FMT_F32), UInt32(0))),
