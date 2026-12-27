@@ -165,7 +165,7 @@ def test_sound_copy_of_shares_length() raises:
 # ---------------------------------------------------------------------------
 
 comptime PERIOD: UInt64 = 480
-comptime PASS_THROUGH: UInt32 = SOUND_FLAG_NO_PITCH | SOUND_FLAG_NO_SPATIALIZATION
+comptime PASS_THROUGH = SOUND_FLAG_NO_PITCH | SOUND_FLAG_NO_SPATIALIZATION
 comptime LEFT: Float32 = 0.25
 comptime RIGHT: Float32 = -0.5
 
@@ -553,7 +553,7 @@ def test_the_remaining_config_knobs_are_accepted() raises:
     cfg.set_file_path(WAV_PATH)
     cfg.set_channels(0, 2)
     cfg.set_volume_smooth_time(64)
-    cfg.set_mono_expansion_mode(1)
+    cfg.set_mono_expansion_mode(.AVERAGE)
     var snd = Sound.from_config(eng, cfg)
     snd.start()
     assert_true(_peak(_period(eng)) > Float32(0))

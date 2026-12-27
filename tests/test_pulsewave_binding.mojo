@@ -83,15 +83,15 @@ def test_null_handle_ops_invalid_args() raises:
     var n = NULL
     var buf = List[Float32]()
     buf.resize(4, Float32(0))
-    assert_equal(raw.pulsewave_init(lib, n, FMT_F32, 1, SAMPLE_RATE, 0.5, 1.0, 440.0), MA_INVALID_ARGS)
-    assert_equal(raw.pulsewave_uninit(lib, n), MA_INVALID_ARGS)
-    assert_equal(raw.pulsewave_read_pcm_frames(lib, n, buf, UInt64(4)).result, MA_INVALID_ARGS)
-    assert_equal(raw.pulsewave_seek_to_pcm_frame(lib, n, UInt64(0)), MA_INVALID_ARGS)
-    assert_equal(raw.pulsewave_set_amplitude(lib, n, 0.5), MA_INVALID_ARGS)
-    assert_equal(raw.pulsewave_set_frequency(lib, n, 440.0), MA_INVALID_ARGS)
-    assert_equal(raw.pulsewave_set_sample_rate(lib, n, 48000), MA_INVALID_ARGS)
-    assert_equal(raw.pulsewave_set_duty_cycle(lib, n, 0.5), MA_INVALID_ARGS)
-    raw.pulsewave_free(lib, n)
+    assert_equal(raw.pulsewave_init(lib, None, FMT_F32, 1, SAMPLE_RATE, 0.5, 1.0, 440.0), MA_INVALID_ARGS)
+    assert_equal(raw.pulsewave_uninit(lib, None), MA_INVALID_ARGS)
+    assert_equal(raw.pulsewave_read_pcm_frames(lib, None, buf, UInt64(4)).result, MA_INVALID_ARGS)
+    assert_equal(raw.pulsewave_seek_to_pcm_frame(lib, None, UInt64(0)), MA_INVALID_ARGS)
+    assert_equal(raw.pulsewave_set_amplitude(lib, None, 0.5), MA_INVALID_ARGS)
+    assert_equal(raw.pulsewave_set_frequency(lib, None, 440.0), MA_INVALID_ARGS)
+    assert_equal(raw.pulsewave_set_sample_rate(lib, None, 48000), MA_INVALID_ARGS)
+    assert_equal(raw.pulsewave_set_duty_cycle(lib, None, 0.5), MA_INVALID_ARGS)
+    raw.pulsewave_free(lib, None)
 
 
 def test_uninit_then_ops_invalid_and_reinit() raises:

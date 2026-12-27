@@ -41,7 +41,7 @@ struct Ramp(NodeProcessor):
         frame_count: Int,
         channels: Int,
     ):
-        self.counters[unsafe_offset=0] += 1
+        self.counters.unsafe_offset(0)[] += 1
         for i in range(frame_count):
             var v = Float32(self.n % 100) / 100.0
             for c in range(channels):
@@ -49,7 +49,7 @@ struct Ramp(NodeProcessor):
             self.n += 1
 
     def __deinit__(deinit self):
-        self.counters[unsafe_offset=1] += 1
+        self.counters.unsafe_offset(1)[] += 1
 
 
 struct Doubler(NodeProcessor):

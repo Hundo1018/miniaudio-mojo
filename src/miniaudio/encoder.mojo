@@ -7,7 +7,7 @@ loaded library is shared via `ArcPointer[MaLib]` — no `bridge` argument is
 threaded through. Mirrors the decoder slice (decoder.mojo).
 """
 
-from miniaudio._cptr import Handle, NULL
+from miniaudio._cptr import Handle
 from std.os import abort
 from std.memory import ArcPointer
 
@@ -70,13 +70,13 @@ comptime ENCODING_FORMAT_WAV = EncodingFormat.WAV
 
 struct Encoder(Movable):
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["encoder"]
     var _channels: UInt32  # needed to derive frame_count from interleaved input
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: Handle,
+        ptr: Handle["encoder"],
         channels: UInt32,
     ):
         self._lib = lib^
@@ -170,8 +170,7 @@ struct Encoder(Movable):
         `stream[S]()` until the encoder is dropped; the handle itself stays
         valid but unusable. Calling it again is harmless."""
         var code = raw.encoder_uninit(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("encoder finish failed", code)
+        self._lib[].check("encoder finish failed", code)
 
     def stream[S: WriteSeekStream](mut self) raises MaError -> ref[self] S:
         """The sink this encoder was built from with `to_stream`.
@@ -197,8 +196,7 @@ struct Encoder(Movable):
             raise MaError(MaResult.INVALID_DATA, "encoder has unknown channel count")
         var frame_count = UInt64(len(frames) // ch)
         var c = raw.encoder_write_pcm_frames(self._lib[], self._ptr, frames, frame_count)
-        if c.result != MA_SUCCESS:
-            raise self._lib[].error("encoder write failed", c.result)
+        self._lib[].check("encoder write failed", c.result)
         return c.value
 
     def __deinit__(deinit self):

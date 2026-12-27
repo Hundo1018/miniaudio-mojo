@@ -5,7 +5,6 @@ exercised here (positive and negative paths). `ma_job` never crosses into Mojo:
 the shim keeps a single job slot that post / next / process work through.
 """
 
-from miniaudio._cptr import NULL
 from std.testing import assert_equal, assert_true, TestSuite
 
 from miniaudio._lib import MaLib
@@ -78,13 +77,13 @@ def test_operations_before_init_are_invalid() raises:
 
     raw.job_queue_free(lib, q)
     assert_equal(
-        raw.job_queue_init(lib, NULL, UInt32(0), CAPACITY), MA_INVALID_ARGS
+        raw.job_queue_init(lib, None, UInt32(0), CAPACITY), MA_INVALID_ARGS
     )
     assert_equal(
-        raw.job_queue_init_preallocated(lib, NULL, UInt32(0), CAPACITY),
+        raw.job_queue_init_preallocated(lib, None, UInt32(0), CAPACITY),
         MA_INVALID_ARGS,
     )
-    raw.job_queue_free(lib, NULL)
+    raw.job_queue_free(lib, None)
 
 
 def main() raises:

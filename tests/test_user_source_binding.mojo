@@ -73,13 +73,13 @@ def test_rejected_inits_drop_the_source() raises:
     var dropped = List[Int](length=1, fill=0)
     var dp = dropped.unsafe_ptr().unsafe_origin_cast[MutUnsafeUntrackedOrigin]()
     var ds = raw.data_source_alloc(lib)
-    assert_equal(raw.data_source_init_user(lib, NULL, 1, 48000, stream_leak(Half(1, dp))), MA_INVALID_ARGS)
+    assert_equal(raw.data_source_init_user(lib, None, 1, 48000, stream_leak(Half(1, dp))), MA_INVALID_ARGS)
     assert_equal(raw.data_source_init_user(lib, ds, 0, 48000, stream_leak(Half(1, dp))), MA_INVALID_ARGS)
     assert_equal(raw.data_source_init_user(lib, ds, 1, 0, stream_leak(Half(1, dp))), MA_INVALID_ARGS)
     assert_equal(dropped[0], 3)
     var n = NULL
     assert_equal(raw.data_source_init_user_ptrs(lib, ds, 1, 48000, n, n, n, n, n, 0), MA_INVALID_ARGS)
-    assert_equal(raw.data_source_user(lib, NULL, 0), NULL)
+    assert_equal(raw.data_source_user(lib, None, 0), NULL)
     raw.data_source_free(lib, ds)
 
 

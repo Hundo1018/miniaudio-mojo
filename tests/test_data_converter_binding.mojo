@@ -5,7 +5,7 @@ pipeline, so no device, engine, or file is involved. All 16 MA_API data
 converter functions are exercised here (positive and negative paths).
 """
 
-from miniaudio._cptr import COpaquePtr, NULL
+from miniaudio._cptr import Handle
 from std.testing import assert_equal, assert_true, assert_almost_equal, TestSuite
 
 from miniaudio._lib import MaLib
@@ -37,7 +37,7 @@ def _sink(n: Int) -> List[Float32]:
     return out^
 
 
-def _resampling(lib: MaLib) raises -> COpaquePtr:
+def _resampling(lib: MaLib) raises -> Optional[Handle["data_converter"]]:
     """A mono 48k -> 24k converter, so a resampler is present in the pipeline."""
     var dc = raw.data_converter_alloc(lib)
     assert_equal(
@@ -283,24 +283,24 @@ def test_uninit_is_idempotent_and_null_safe() raises:
     assert_equal(raw.data_converter_uninit(lib, dc), MA_SUCCESS)
     raw.data_converter_free(lib, dc)
 
-    assert_equal(raw.data_converter_uninit(lib, NULL), MA_INVALID_ARGS)
+    assert_equal(raw.data_converter_uninit(lib, None), MA_INVALID_ARGS)
     assert_equal(
         raw.data_converter_init(
-            lib, NULL, FMT_F32, FMT_F32, MONO, MONO, RATE_IN, RATE_OUT
+            lib, None, FMT_F32, FMT_F32, MONO, MONO, RATE_IN, RATE_OUT
         ),
         MA_INVALID_ARGS,
     )
     assert_equal(
-        raw.data_converter_init_default(lib, NULL, FMT_F32, MONO, RATE_IN),
+        raw.data_converter_init_default(lib, None, FMT_F32, MONO, RATE_IN),
         MA_INVALID_ARGS,
     )
     assert_equal(
         raw.data_converter_init_preallocated(
-            lib, NULL, FMT_F32, FMT_F32, MONO, MONO, RATE_IN, RATE_OUT
+            lib, None, FMT_F32, FMT_F32, MONO, MONO, RATE_IN, RATE_OUT
         ),
         MA_INVALID_ARGS,
     )
-    raw.data_converter_free(lib, NULL)
+    raw.data_converter_free(lib, None)
 
 
 def main() raises:

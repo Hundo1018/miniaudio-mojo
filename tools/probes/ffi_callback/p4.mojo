@@ -21,7 +21,7 @@ struct BytesStream(ReadSeek, Movable):
         var k = min(n, len(self.data) - self.pos)
         var p = dst.unsafe_bitcast[UInt8]()
         for i in range(k):
-            p[unsafe_offset=i] = self.data[self.pos + i]
+            p.unsafe_offset(i)[] = self.data[self.pos + i]
         self.pos += k
         return k
     def seek(mut self, offset: Int64, origin: Int) -> Bool:
@@ -34,7 +34,7 @@ struct BytesStream(ReadSeek, Movable):
 
 def read_tramp[S: ReadSeek](user: Opaque, dst: Opaque, n: UInt, got: Opaque) -> Int32:
     var k = user.unsafe_bitcast[S]()[].read(dst, Int(n))
-    got.unsafe_bitcast[UInt]()[unsafe_offset=0] = UInt(k)
+    got.unsafe_bitcast[UInt]().unsafe_offset(0)[] = UInt(k)
     return Int32(0) if (k > 0 or n == 0) else MA_AT_END
 
 def seek_tramp[S: ReadSeek](user: Opaque, offset: Int64, origin: Int32) -> Int32:

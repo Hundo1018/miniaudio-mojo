@@ -9,7 +9,7 @@ The sound used is the generated test WAV, so the pixi task runs gen-test-wav
 first.
 """
 
-from std.testing import assert_equal, assert_true, assert_raises, TestSuite
+from std.testing import assert_equal, assert_false, assert_true, assert_raises, TestSuite
 from std.memory import ArcPointer
 
 from miniaudio import MaLib
@@ -20,7 +20,9 @@ from miniaudio.resource_manager import (
     ResourceDataStream,
     ResourceDataSource,
     RESOURCE_FLAG_DECODE,
+    RESOURCE_FLAG_LOOPING,
     RESOURCE_FLAG_STREAM,
+    RESOURCE_FLAG_UNKNOWN_LENGTH,
 )
 
 
@@ -94,6 +96,14 @@ def test_a_decoded_buffer_reads_its_frames() raises:
 
     b.set_looping(True)
     assert_true(b.is_looping())
+
+
+def test_the_looping_flag_makes_a_stream_loop() raises:
+    var m = _threaded_manager()
+    assert_false(ResourceDataStream.create(m, WAV_PATH).is_looping())
+    assert_true(ResourceDataStream.create(m, WAV_PATH, flags=RESOURCE_FLAG_LOOPING).is_looping())
+    var hinted = ResourceDataStream.create(m, WAV_PATH, flags=RESOURCE_FLAG_UNKNOWN_LENGTH)
+    assert_false(hinted.is_looping())
 
 
 def test_a_buffer_copy_shares_the_cached_sound() raises:

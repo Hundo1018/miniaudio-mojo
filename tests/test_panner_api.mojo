@@ -4,7 +4,8 @@ from std.testing import assert_equal, assert_raises, TestSuite
 from std.memory import ArcPointer
 
 from miniaudio import MaLib
-from miniaudio.effect import Panner, PanModeBalance, PanModePan
+from miniaudio.effect import Panner
+from miniaudio.sound import PAN_MODE_BALANCE, PAN_MODE_PAN
 
 
 def _lib() raises -> ArcPointer[MaLib]:
@@ -32,9 +33,9 @@ def test_balance_left_attenuates_right() raises:
 
 
 def test_mode_switch_changes_output() raises:
-    var p = Panner.create(_lib(), mode=PanModeBalance, pan=-1.0)
-    p.set_mode(PanModePan)
-    assert_equal(p.mode(), PanModePan)
+    var p = Panner.create(_lib(), mode=PAN_MODE_BALANCE, pan=-1.0)
+    p.set_mode(PAN_MODE_PAN)
+    assert_equal(p.mode(), PAN_MODE_PAN)
     var out = p.process(_ones(2))
     assert_equal(out[0], Float32(2.0))  # right folded into left
     assert_equal(out[1], Float32(0.0))
@@ -47,14 +48,10 @@ def test_mono_unaffected_by_pan() raises:
         assert_equal(out[i], Float32(1.0))
 
 
-def test_set_pan_round_trip_and_bad_mode() raises:
+def test_set_pan_round_trip() raises:
     var p = Panner.create(_lib())
     p.set_pan(0.25)
     assert_equal(p.pan(), Float32(0.25))
-    with assert_raises():
-        p.set_mode(9)
-    with assert_raises():
-        _ = Panner.create(_lib(), mode=5)
 
 
 def main() raises:

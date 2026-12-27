@@ -87,13 +87,13 @@ def test_locks_are_independent() raises:
 def test_null_handle_ops_invalid_args() raises:
     var lib = _lib()
     var n = NULL
-    assert_equal(raw.spinlock_lock(lib, n), MA_INVALID_ARGS)
-    assert_equal(raw.spinlock_lock_noyield(lib, n), MA_INVALID_ARGS)
-    assert_equal(raw.spinlock_unlock(lib, n), MA_INVALID_ARGS)
-    var state = raw.spinlock_is_locked(lib, n)
+    assert_equal(raw.spinlock_lock(lib, None), MA_INVALID_ARGS)
+    assert_equal(raw.spinlock_lock_noyield(lib, None), MA_INVALID_ARGS)
+    assert_equal(raw.spinlock_unlock(lib, None), MA_INVALID_ARGS)
+    var state = raw.spinlock_is_locked(lib, None)
     assert_equal(state.result, MA_INVALID_ARGS)
     assert_false(state.value)
-    raw.spinlock_free(lib, n)  # freeing NULL is a no-op
+    raw.spinlock_free(lib, None)  # freeing NULL is a no-op
 
 
 def main() raises:

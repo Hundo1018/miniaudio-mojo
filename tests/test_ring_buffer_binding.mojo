@@ -231,27 +231,27 @@ def test_rb_null_handle_ops_invalid_args() raises:
     var dst = List[UInt8]()
     dst.resize(4, UInt8(0))
 
-    assert_equal(raw.rb_init(lib, nil, RB_BYTES), MA_INVALID_ARGS)
+    assert_equal(raw.rb_init(lib, None, RB_BYTES), MA_INVALID_ARGS)
     assert_equal(
-        raw.rb_init_ex(lib, nil, UInt64(32), UInt64(1), UInt64(0), False),
+        raw.rb_init_ex(lib, None, UInt64(32), UInt64(1), UInt64(0), False),
         MA_INVALID_ARGS,
     )
-    assert_equal(raw.rb_uninit(lib, nil), MA_INVALID_ARGS)
-    assert_equal(raw.rb_reset(lib, nil), MA_INVALID_ARGS)
-    assert_equal(raw.rb_write(lib, nil, src, UInt64(4)).result, MA_INVALID_ARGS)
-    assert_equal(raw.rb_read(lib, nil, dst, UInt64(4)).result, MA_INVALID_ARGS)
-    assert_equal(raw.rb_seek_read(lib, nil, UInt64(0)), MA_INVALID_ARGS)
-    assert_equal(raw.rb_seek_write(lib, nil, UInt64(0)), MA_INVALID_ARGS)
-    assert_equal(raw.rb_pointer_distance(lib, nil).result, MA_INVALID_ARGS)
-    assert_equal(raw.rb_available_read(lib, nil).result, MA_INVALID_ARGS)
-    assert_equal(raw.rb_available_write(lib, nil).result, MA_INVALID_ARGS)
-    assert_equal(raw.rb_get_subbuffer_size(lib, nil).result, MA_INVALID_ARGS)
-    assert_equal(raw.rb_get_subbuffer_stride(lib, nil).result, MA_INVALID_ARGS)
+    assert_equal(raw.rb_uninit(lib, None), MA_INVALID_ARGS)
+    assert_equal(raw.rb_reset(lib, None), MA_INVALID_ARGS)
+    assert_equal(raw.rb_write(lib, None, src, UInt64(4)).result, MA_INVALID_ARGS)
+    assert_equal(raw.rb_read(lib, None, dst, UInt64(4)).result, MA_INVALID_ARGS)
+    assert_equal(raw.rb_seek_read(lib, None, UInt64(0)), MA_INVALID_ARGS)
+    assert_equal(raw.rb_seek_write(lib, None, UInt64(0)), MA_INVALID_ARGS)
+    assert_equal(raw.rb_pointer_distance(lib, None).result, MA_INVALID_ARGS)
+    assert_equal(raw.rb_available_read(lib, None).result, MA_INVALID_ARGS)
+    assert_equal(raw.rb_available_write(lib, None).result, MA_INVALID_ARGS)
+    assert_equal(raw.rb_get_subbuffer_size(lib, None).result, MA_INVALID_ARGS)
+    assert_equal(raw.rb_get_subbuffer_stride(lib, None).result, MA_INVALID_ARGS)
     assert_equal(
-        raw.rb_get_subbuffer_offset(lib, nil, UInt64(0)).result, MA_INVALID_ARGS
+        raw.rb_get_subbuffer_offset(lib, None, UInt64(0)).result, MA_INVALID_ARGS
     )
     assert_equal(
-        raw.rb_get_subbuffer_ptr_offset(lib, nil, UInt64(0)).result, MA_INVALID_ARGS
+        raw.rb_get_subbuffer_ptr_offset(lib, None, UInt64(0)).result, MA_INVALID_ARGS
     )
 
 
@@ -303,7 +303,7 @@ def test_rb_init_rejects_zero_size() raises:
 def test_rb_free_null_handle_is_noop() raises:
     """free(null) must not crash."""
     var lib = _lib()
-    raw.rb_free(lib, NULL)
+    raw.rb_free(lib, None)
 
 
 # ---- ma_pcm_rb — positive paths ---------------------------------------------
@@ -474,34 +474,34 @@ def test_pcm_rb_null_handle_ops_invalid_args() raises:
     dst.resize(4, Float32(0))
 
     assert_equal(
-        raw.pcm_rb_init(lib, nil, FMT_F32, UInt32(1), UInt32(16)), MA_INVALID_ARGS
+        raw.pcm_rb_init(lib, None, FMT_F32, UInt32(1), UInt32(16)), MA_INVALID_ARGS
     )
     assert_equal(
         raw.pcm_rb_init_ex(
-            lib, nil, FMT_F32, UInt32(1), UInt32(8), UInt32(1), UInt32(0), False
+            lib, None, FMT_F32, UInt32(1), UInt32(8), UInt32(1), UInt32(0), False
         ),
         MA_INVALID_ARGS,
     )
-    assert_equal(raw.pcm_rb_uninit(lib, nil), MA_INVALID_ARGS)
-    assert_equal(raw.pcm_rb_reset(lib, nil), MA_INVALID_ARGS)
-    assert_equal(raw.pcm_rb_write(lib, nil, src, UInt32(2)).result, MA_INVALID_ARGS)
-    assert_equal(raw.pcm_rb_read(lib, nil, dst, UInt32(2)).result, MA_INVALID_ARGS)
-    assert_equal(raw.pcm_rb_seek_read(lib, nil, UInt32(0)), MA_INVALID_ARGS)
-    assert_equal(raw.pcm_rb_seek_write(lib, nil, UInt32(0)), MA_INVALID_ARGS)
-    assert_equal(raw.pcm_rb_pointer_distance(lib, nil).result, MA_INVALID_ARGS)
-    assert_equal(raw.pcm_rb_available_read(lib, nil).result, MA_INVALID_ARGS)
-    assert_equal(raw.pcm_rb_available_write(lib, nil).result, MA_INVALID_ARGS)
-    assert_equal(raw.pcm_rb_get_subbuffer_size(lib, nil).result, MA_INVALID_ARGS)
-    assert_equal(raw.pcm_rb_get_subbuffer_stride(lib, nil).result, MA_INVALID_ARGS)
+    assert_equal(raw.pcm_rb_uninit(lib, None), MA_INVALID_ARGS)
+    assert_equal(raw.pcm_rb_reset(lib, None), MA_INVALID_ARGS)
+    assert_equal(raw.pcm_rb_write(lib, None, src, UInt32(2)).result, MA_INVALID_ARGS)
+    assert_equal(raw.pcm_rb_read(lib, None, dst, UInt32(2)).result, MA_INVALID_ARGS)
+    assert_equal(raw.pcm_rb_seek_read(lib, None, UInt32(0)), MA_INVALID_ARGS)
+    assert_equal(raw.pcm_rb_seek_write(lib, None, UInt32(0)), MA_INVALID_ARGS)
+    assert_equal(raw.pcm_rb_pointer_distance(lib, None).result, MA_INVALID_ARGS)
+    assert_equal(raw.pcm_rb_available_read(lib, None).result, MA_INVALID_ARGS)
+    assert_equal(raw.pcm_rb_available_write(lib, None).result, MA_INVALID_ARGS)
+    assert_equal(raw.pcm_rb_get_subbuffer_size(lib, None).result, MA_INVALID_ARGS)
+    assert_equal(raw.pcm_rb_get_subbuffer_stride(lib, None).result, MA_INVALID_ARGS)
     assert_equal(
-        raw.pcm_rb_get_subbuffer_offset(lib, nil, UInt32(0)).result, MA_INVALID_ARGS
+        raw.pcm_rb_get_subbuffer_offset(lib, None, UInt32(0)).result, MA_INVALID_ARGS
     )
     assert_equal(
-        raw.pcm_rb_get_subbuffer_ptr_offset(lib, nil, UInt32(0)).result,
+        raw.pcm_rb_get_subbuffer_ptr_offset(lib, None, UInt32(0)).result,
         MA_INVALID_ARGS,
     )
-    assert_equal(raw.pcm_rb_get_data_format(lib, nil).result, MA_INVALID_ARGS)
-    assert_equal(raw.pcm_rb_set_sample_rate(lib, nil, UInt32(44100)), MA_INVALID_ARGS)
+    assert_equal(raw.pcm_rb_get_data_format(lib, None).result, MA_INVALID_ARGS)
+    assert_equal(raw.pcm_rb_set_sample_rate(lib, None, UInt32(44100)), MA_INVALID_ARGS)
 
 
 def test_pcm_rb_ops_before_init_invalid_args() raises:
@@ -554,7 +554,7 @@ def test_pcm_rb_init_rejects_invalid_geometry() raises:
 def test_pcm_rb_free_null_handle_is_noop() raises:
     """free(null) must not crash."""
     var lib = _lib()
-    raw.pcm_rb_free(lib, NULL)
+    raw.pcm_rb_free(lib, None)
 
 
 def main() raises:

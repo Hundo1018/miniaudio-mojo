@@ -6,7 +6,7 @@ lifecycle/error policy lives in the API layer (decoder.mojo). This is the layer
 that the TDD contract tests target directly.
 """
 
-from miniaudio._cptr import COpaquePtr, NULL, fn_ptr, nullable
+from miniaudio._cptr import COpaquePtr, fn_ptr, Handle, HandleArg, live, nullable
 from miniaudio._lib import MaLib
 from miniaudio.result import MaResult
 from miniaudio.stream import ReadSeekStream
@@ -27,19 +27,19 @@ struct MaCount(Copyable, Movable):
     var value: UInt64
 
 
-def decoder_alloc(lib: MaLib) -> COpaquePtr:
-    return lib.call[
+def decoder_alloc(lib: MaLib) -> Optional[Handle["decoder"]]:
+    return live["decoder"](lib.call[
         "ma_shim_decoder_alloc", COpaquePtr
-    ]()
+    ]())
 
 
-def decoder_free(lib: MaLib, dec: COpaquePtr):
-    lib.call["ma_shim_decoder_free", NoneType](dec)
+def decoder_free(lib: MaLib, dec: HandleArg["decoder"]):
+    lib.call["ma_shim_decoder_free", NoneType](dec.raw)
 
 
 def decoder_init_file(
     lib: MaLib,
-    dec: COpaquePtr,
+    dec: HandleArg["decoder"],
     path: String,
     format: Int,
     channels: UInt32,
@@ -48,7 +48,7 @@ def decoder_init_file(
     var path_c = path + "\x00"
     return MaResult(
         lib.call["ma_shim_decoder_init_file", Int32](
-            dec,
+            dec.raw,
             nullable(path_c.as_bytes().unsafe_ptr()),
             Int32(format),
             channels,
@@ -59,7 +59,7 @@ def decoder_init_file(
 
 def decoder_init_memory(
     lib: MaLib,
-    dec: COpaquePtr,
+    dec: HandleArg["decoder"],
     data: List[UInt8],
     format: Int,
     channels: UInt32,
@@ -67,7 +67,7 @@ def decoder_init_memory(
 ) -> MaResult:
     return MaResult(
         lib.call["ma_shim_decoder_init_memory", Int32](
-            dec,
+            dec.raw,
             nullable(data.unsafe_ptr()),
             len(data),
             Int32(format),
@@ -79,14 +79,14 @@ def decoder_init_memory(
 
 def decoder_init_file_default(
     lib: MaLib,
-    dec: COpaquePtr,
+    dec: HandleArg["decoder"],
     path: String,
 ) -> MaResult:
     """Init from a file with the default (native-format-preserving) config."""
     var path_c = path + "\x00"
     return MaResult(
         lib.call["ma_shim_decoder_init_file_default", Int32](
-            dec,
+            dec.raw,
             nullable(path_c.as_bytes().unsafe_ptr()),
         )
     )
@@ -94,7 +94,7 @@ def decoder_init_file_default(
 
 def decoder_init_file_vfs(
     lib: MaLib,
-    dec: COpaquePtr,
+    dec: HandleArg["decoder"],
     path: String,
     format: Int,
     channels: UInt32,
@@ -104,7 +104,7 @@ def decoder_init_file_vfs(
     var path_c = path + "\x00"
     return MaResult(
         lib.call["ma_shim_decoder_init_file_vfs", Int32](
-            dec,
+            dec.raw,
             nullable(path_c.as_bytes().unsafe_ptr()),
             Int32(format),
             channels,
@@ -113,13 +113,13 @@ def decoder_init_file_vfs(
     )
 
 
-def decoder_uninit(lib: MaLib, dec: COpaquePtr) -> MaResult:
-    return MaResult(lib.call["ma_shim_decoder_uninit", Int32](dec))
+def decoder_uninit(lib: MaLib, dec: HandleArg["decoder"]) -> MaResult:
+    return MaResult(lib.call["ma_shim_decoder_uninit", Int32](dec.raw))
 
 
 def decoder_read_pcm_frames(
     lib: MaLib,
-    dec: COpaquePtr,
+    dec: HandleArg["decoder"],
     mut out: List[Float32],
     frame_count: UInt64,
 ) -> MaCount:
@@ -131,7 +131,7 @@ def decoder_read_pcm_frames(
     var holder = [UInt64(0)]
     var code = MaResult(
         lib.call["ma_shim_decoder_read_pcm_frames", Int32](
-            dec,
+            dec.raw,
             nullable(out.unsafe_ptr()),
             frame_count,
             nullable(holder.unsafe_ptr()),
@@ -141,75 +141,75 @@ def decoder_read_pcm_frames(
 
 
 def decoder_seek_to_pcm_frame(
-    lib: MaLib, dec: COpaquePtr, frame_index: UInt64
+    lib: MaLib, dec: HandleArg["decoder"], frame_index: UInt64
 ) -> MaResult:
     return MaResult(
         lib.call["ma_shim_decoder_seek_to_pcm_frame", Int32](
-            dec, frame_index
+            dec.raw, frame_index
         )
     )
 
 
 def decoder_get_length_in_pcm_frames(
-    lib: MaLib, dec: COpaquePtr
+    lib: MaLib, dec: HandleArg["decoder"]
 ) -> MaCount:
     var holder = [UInt64(0)]
     var code = MaResult(
         lib.call["ma_shim_decoder_get_length_in_pcm_frames", Int32](
-            dec, nullable(holder.unsafe_ptr())
+            dec.raw, nullable(holder.unsafe_ptr())
         )
     )
     return MaCount(code, holder[0])
 
 
 def decoder_get_cursor_in_pcm_frames(
-    lib: MaLib, dec: COpaquePtr
+    lib: MaLib, dec: HandleArg["decoder"]
 ) -> MaCount:
     var holder = [UInt64(0)]
     var code = MaResult(
         lib.call["ma_shim_decoder_get_cursor_in_pcm_frames", Int32](
-            dec, nullable(holder.unsafe_ptr())
+            dec.raw, nullable(holder.unsafe_ptr())
         )
     )
     return MaCount(code, holder[0])
 
 
 def decoder_get_available_frames(
-    lib: MaLib, dec: COpaquePtr
+    lib: MaLib, dec: HandleArg["decoder"]
 ) -> MaCount:
     """Frames still available to read from the current cursor position."""
     var holder = [UInt64(0)]
     var code = MaResult(
         lib.call["ma_shim_decoder_get_available_frames", Int32](
-            dec, nullable(holder.unsafe_ptr())
+            dec.raw, nullable(holder.unsafe_ptr())
         )
     )
     return MaCount(code, holder[0])
 
 
 def decoder_output_channels(
-    lib: MaLib, dec: COpaquePtr
+    lib: MaLib, dec: HandleArg["decoder"]
 ) -> UInt32:
-    return lib.call["ma_shim_decoder_output_channels", UInt32](dec)
+    return lib.call["ma_shim_decoder_output_channels", UInt32](dec.raw)
 
 
 def decoder_output_sample_rate(
-    lib: MaLib, dec: COpaquePtr
+    lib: MaLib, dec: HandleArg["decoder"]
 ) -> UInt32:
-    return lib.call["ma_shim_decoder_output_sample_rate", UInt32](dec)
+    return lib.call["ma_shim_decoder_output_sample_rate", UInt32](dec.raw)
 
 
 def decoder_output_format(
-    lib: MaLib, dec: COpaquePtr
+    lib: MaLib, dec: HandleArg["decoder"]
 ) -> Int:
-    return Int(lib.call["ma_shim_decoder_output_format", Int32](dec))
+    return Int(lib.call["ma_shim_decoder_output_format", Int32](dec.raw))
 
 
 def decoder_init_stream[
     S: ReadSeekStream
 ](
     lib: MaLib,
-    dec: COpaquePtr,
+    dec: HandleArg["decoder"],
     user: StreamPtr[S],
     format: Int,
     channels: UInt32,
@@ -238,7 +238,7 @@ def decoder_init_stream[
 
 def decoder_init_stream_ptrs(
     lib: MaLib,
-    dec: COpaquePtr,
+    dec: HandleArg["decoder"],
     on_read: COpaquePtr,
     on_seek: COpaquePtr,
     on_destroy: COpaquePtr,
@@ -253,7 +253,7 @@ def decoder_init_stream_ptrs(
     `decoder_init_stream`."""
     return MaResult(
         lib.call["ma_shim_decoder_init_stream", Int32](
-            dec,
+            dec.raw,
             on_read,
             on_seek,
             on_destroy,
@@ -267,10 +267,10 @@ def decoder_init_stream_ptrs(
 
 
 def decoder_stream_user(
-    lib: MaLib, dec: COpaquePtr, type_tag: UInt64
+    lib: MaLib, dec: HandleArg["decoder"], type_tag: UInt64
 ) -> COpaquePtr:
     """The stream the decoder was initialised with, or NULL if it has none or
     `type_tag` (see `stream_tag`) is not the tag it was initialised with."""
     return lib.call[
         "ma_shim_decoder_stream_user", COpaquePtr
-    ](dec, type_tag)
+    ](dec.raw, type_tag)

@@ -5,7 +5,7 @@ offset node. All 3 MA_API ma_splitter_node functions are exercised here
 (positive and negative paths).
 """
 
-from miniaudio._cptr import COpaquePtr, NULL
+from miniaudio._cptr import Handle
 from std.testing import assert_equal, assert_true, assert_almost_equal, TestSuite
 
 from miniaudio._lib import MaLib
@@ -27,7 +27,7 @@ def _sink(n: Int) -> List[Float32]:
     return out^
 
 
-def _graph(lib: MaLib) raises -> COpaquePtr:
+def _graph(lib: MaLib) raises -> Optional[Handle["node_graph"]]:
     var g = raw.node_graph_alloc(lib)
     assert_equal(raw.node_graph_init(lib, g, STEREO), MA_SUCCESS)
     return g
@@ -108,11 +108,11 @@ def test_uninit_is_idempotent_and_null_safe() raises:
     assert_equal(raw.splitter_node_uninit(lib, s), MA_SUCCESS)
     raw.splitter_node_free(lib, s)
 
-    assert_equal(raw.splitter_node_uninit(lib, NULL), MA_INVALID_ARGS)
+    assert_equal(raw.splitter_node_uninit(lib, None), MA_INVALID_ARGS)
     assert_equal(
-        raw.splitter_node_init(lib, NULL, g, STEREO), MA_INVALID_ARGS
+        raw.splitter_node_init(lib, None, g, STEREO), MA_INVALID_ARGS
     )
-    raw.splitter_node_free(lib, NULL)
+    raw.splitter_node_free(lib, None)
     raw.node_graph_free(lib, g)
 
 

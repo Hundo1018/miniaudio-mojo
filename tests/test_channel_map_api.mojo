@@ -162,8 +162,6 @@ def test_invalid_requests_raise() raises:
     with assert_raises():
         _ = ChannelMap.standard(lib, 0)
     with assert_raises():
-        _ = ChannelMap.standard(lib, 2, 99)  # not a standard convention
-    with assert_raises():
         _ = ChannelMap.from_positions(lib, List[UInt8]())  # nothing to copy
 
 

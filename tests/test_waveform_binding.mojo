@@ -5,7 +5,6 @@ in-memory. All 9 MA_API waveform functions are exercised here (positive and
 negative paths).
 """
 
-from miniaudio._cptr import NULL
 from std.testing import assert_equal, assert_true, TestSuite
 
 from miniaudio._lib import MaLib
@@ -85,15 +84,15 @@ def test_null_handle_ops_invalid_args() raises:
     """All ops on a null handle return MA_INVALID_ARGS."""
     var lib = _lib()
     assert_equal(
-        raw.waveform_init(lib, NULL, FMT_F32, CHANNELS, SAMPLE_RATE, 0, 1.0, 440.0),
+        raw.waveform_init(lib, None, FMT_F32, CHANNELS, SAMPLE_RATE, 0, 1.0, 440.0),
         MA_INVALID_ARGS,
     )
-    assert_equal(raw.waveform_uninit(lib, NULL), MA_INVALID_ARGS)
-    assert_equal(raw.waveform_seek_to_pcm_frame(lib, NULL, UInt64(0)), MA_INVALID_ARGS)
-    assert_equal(raw.waveform_set_amplitude(lib, NULL, 0.5), MA_INVALID_ARGS)
-    assert_equal(raw.waveform_set_frequency(lib, NULL, 440.0), MA_INVALID_ARGS)
-    assert_equal(raw.waveform_set_type(lib, NULL, 0), MA_INVALID_ARGS)
-    assert_equal(raw.waveform_set_sample_rate(lib, NULL, 44100), MA_INVALID_ARGS)
+    assert_equal(raw.waveform_uninit(lib, None), MA_INVALID_ARGS)
+    assert_equal(raw.waveform_seek_to_pcm_frame(lib, None, UInt64(0)), MA_INVALID_ARGS)
+    assert_equal(raw.waveform_set_amplitude(lib, None, 0.5), MA_INVALID_ARGS)
+    assert_equal(raw.waveform_set_frequency(lib, None, 440.0), MA_INVALID_ARGS)
+    assert_equal(raw.waveform_set_type(lib, None, 0), MA_INVALID_ARGS)
+    assert_equal(raw.waveform_set_sample_rate(lib, None, 44100), MA_INVALID_ARGS)
 
 
 def test_ops_before_init_invalid_args() raises:
@@ -120,7 +119,7 @@ def test_uninit_uninitialized_is_success() raises:
 def test_free_null_handle_is_noop() raises:
     """free(null) must not crash."""
     var lib = _lib()
-    raw.waveform_free(lib, NULL)
+    raw.waveform_free(lib, None)
 
 
 def test_reinit_same_handle() raises:

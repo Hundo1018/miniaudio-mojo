@@ -71,6 +71,7 @@ struct MaLib(Movable):
         """Call shim function `name` with C types `args`, returning `R`."""
         comptime for i in range(len(Ts)):
             comptime assert size_of[Ts[i]]() > 0, "a bare `None` is not a C argument; pass NULL"
+            comptime assert size_of[Ts[i]]() <= 8, "not one C argument (an `Optional[Handle]` is 16 bytes); pass `h.value().raw`"
         comptime if LINK_STATIC:
             return external_call[name, R](*args)
         else:

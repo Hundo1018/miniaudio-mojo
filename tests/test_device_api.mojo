@@ -27,15 +27,13 @@ from miniaudio import (
     SAMPLE_FORMAT_F32,
     MA_SUCCESS,
 )
+from miniaudio import Backend
 from miniaudio.result import MA_NO_DATA_AVAILABLE, MA_CANCELLED
 from miniaudio._lib import MaLib
 
 
 comptime WAV_PATH = "./build/test_assets/sine_440_stereo.wav"
 comptime RUN_SECONDS = 0.2
-
-# ma_backend_null — last member of the ma_backend enum.
-comptime BACKEND_NULL = Int32(14)
 
 
 def _lib() raises -> ArcPointer[MaLib]:
@@ -86,11 +84,11 @@ def test_device_owns_decoder_and_cleans_up() raises:
 def test_play_ex_selects_backend() raises:
     var lib = _lib()
     var dec = Decoder.from_file(lib, WAV_PATH)
-    var backends: List[Int32] = [BACKEND_NULL]
-    var dev = Device.play_ex(lib, dec^, backends^)
+    var backends: List[Backend] = [Backend.NULL]
+    var dev = Device.play_ex(lib, dec^, backends)
     assert_equal(dev.channels(), UInt32(2))
     # The device is running on the backend we requested.
-    assert_equal(dev.context_backend(), UInt32(BACKEND_NULL))
+    assert_equal(dev.context_backend(), Backend.NULL)
 
 
 def test_state_and_is_started() raises:
@@ -137,7 +135,7 @@ def test_name_and_info() raises:
     assert_true(len(info.native_data_formats) >= 1)
 
     # add_native_data_format appends to the loaded snapshot.
-    dev.add_native_data_format(SAMPLE_FORMAT_F32.code(), 2, 44100, 0)
+    dev.add_native_data_format(SAMPLE_FORMAT_F32, 2, 44100)
     var info2 = dev.info()  # re-load resets, so count returns to baseline
     assert_true(len(info2.native_data_formats) >= 1)
 

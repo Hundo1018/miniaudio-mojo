@@ -8,7 +8,6 @@ A low shelf lifts everything below its frequency by gain_db and leaves the
 top alone: +12 dB is a linear gain of 10^(12/20) = 3.981 at DC, 1.0 at Nyquist.
 """
 
-from miniaudio._cptr import NULL
 from std.testing import assert_equal, assert_true, assert_almost_equal, TestSuite
 
 from miniaudio._lib import MaLib
@@ -124,15 +123,15 @@ def test_loshelf2_rejects_an_uninitialised_or_null_handle() raises:
     assert_equal(raw.loshelf2_uninit(lib, f), MA_SUCCESS)
     raw.loshelf2_free(lib, f)
 
-    assert_equal(raw.loshelf2_uninit(lib, NULL), MA_INVALID_ARGS)
+    assert_equal(raw.loshelf2_uninit(lib, None), MA_INVALID_ARGS)
     assert_equal(
-        raw.loshelf2_init(lib, NULL, FMT_F32, MONO, RATE, 12.0, 1.0, 1000.0), MA_INVALID_ARGS
+        raw.loshelf2_init(lib, None, FMT_F32, MONO, RATE, 12.0, 1.0, 1000.0), MA_INVALID_ARGS
     )
     assert_equal(
-        raw.loshelf2_init_preallocated(lib, NULL, FMT_F32, MONO, RATE, 12.0, 1.0, 1000.0),
+        raw.loshelf2_init_preallocated(lib, None, FMT_F32, MONO, RATE, 12.0, 1.0, 1000.0),
         MA_INVALID_ARGS,
     )
-    raw.loshelf2_free(lib, NULL)
+    raw.loshelf2_free(lib, None)
 
 
 # ---- ma_loshelf_node -------------------------------------------------------------
@@ -164,7 +163,7 @@ def test_loshelf_node_rejects_a_missing_engine() raises:
     var node = raw.loshelf_node_alloc(lib)
 
     assert_equal(
-        raw.loshelf_node_init(lib, node, NULL, STEREO, RATE, 12.0, 0.707107, 1000.0),
+        raw.loshelf_node_init(lib, node, None, STEREO, RATE, 12.0, 0.707107, 1000.0),
         MA_INVALID_ARGS,
     )
     assert_equal(
@@ -174,7 +173,7 @@ def test_loshelf_node_rejects_a_missing_engine() raises:
     assert_equal(raw.loshelf_node_uninit(lib, node), MA_SUCCESS)
 
     raw.loshelf_node_free(lib, node)
-    raw.loshelf_node_free(lib, NULL)
+    raw.loshelf_node_free(lib, None)
 
 
 def main() raises:

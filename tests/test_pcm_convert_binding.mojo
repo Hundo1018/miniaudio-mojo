@@ -93,7 +93,7 @@ def _f32_bytes(values: List[Float32]) -> List[UInt8]:
     var out = _zeros_u8(len(values) * 4)
     var dst = out.unsafe_ptr().unsafe_bitcast[Float32]()
     for i in range(len(values)):
-        dst[unsafe_offset=i] = values[i]
+        dst.unsafe_offset(i)[] = values[i]
     return out^
 
 
@@ -101,7 +101,7 @@ def _s16_bytes(values: List[Int16]) -> List[UInt8]:
     var out = _zeros_u8(len(values) * 2)
     var dst = out.unsafe_ptr().unsafe_bitcast[Int16]()
     for i in range(len(values)):
-        dst[unsafe_offset=i] = values[i]
+        dst.unsafe_offset(i)[] = values[i]
     return out^
 
 
@@ -109,7 +109,7 @@ def _s32_bytes(values: List[Int32]) -> List[UInt8]:
     var out = _zeros_u8(len(values) * 4)
     var dst = out.unsafe_ptr().unsafe_bitcast[Int32]()
     for i in range(len(values)):
-        dst[unsafe_offset=i] = values[i]
+        dst.unsafe_offset(i)[] = values[i]
     return out^
 
 
@@ -117,7 +117,7 @@ def _s16_of(data: List[UInt8]) -> List[Int16]:
     var out = _zeros_s16(len(data) // 2)
     var src = data.unsafe_ptr().unsafe_bitcast[Int16]()
     for i in range(len(out)):
-        out[i] = src[unsafe_offset=i]
+        out[i] = src.unsafe_offset(i)[]
     return out^
 
 
@@ -125,7 +125,7 @@ def _f32_of(data: List[UInt8]) -> List[Float32]:
     var out = _zeros_f32(len(data) // 4)
     var src = data.unsafe_ptr().unsafe_bitcast[Float32]()
     for i in range(len(out)):
-        out[i] = src[unsafe_offset=i]
+        out[i] = src.unsafe_offset(i)[]
     return out^
 
 
@@ -133,7 +133,7 @@ def _s64_bytes(values: List[Int64]) -> List[UInt8]:
     var out = _zeros_u8(len(values) * 8)
     var dst = out.unsafe_ptr().unsafe_bitcast[Int64]()
     for i in range(len(values)):
-        dst[unsafe_offset=i] = values[i]
+        dst.unsafe_offset(i)[] = values[i]
     return out^
 
 

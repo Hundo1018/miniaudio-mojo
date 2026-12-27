@@ -272,10 +272,8 @@ def test_empty_input_gives_empty_output() raises:
     assert_equal(len(pc.convert_f32_to_s24(lib, List[Float32]())), 0)
 
 
-def test_a_bad_dither_mode_or_a_partial_s24_sample_raises() raises:
+def test_a_partial_s24_sample_raises() raises:
     var lib = _lib()
-    with assert_raises():
-        _ = pc.convert_s16_to_f32(lib, [Int16(1)], dither_mode=7)
     with assert_raises():
         _ = pc.convert_s24_to_s16(lib, [UInt8(1), UInt8(2), UInt8(3), UInt8(4)])
     with assert_raises():
@@ -754,11 +752,6 @@ def test_conversion_arguments_miniaudio_cannot_handle_raise() raises:
         _ = pc.convert_frames_ex(
             lib, src, format_in=SAMPLE_FORMAT_F32, channels_in=1, sample_rate_in=48000,
             format_out=SAMPLE_FORMAT_F32, channels_out=1, sample_rate_out=24000, lpf_order=99,
-        )
-    with assert_raises():
-        _ = pc.convert_frames_ex(
-            lib, src, format_in=SAMPLE_FORMAT_F32, channels_in=1, sample_rate_in=48000,
-            format_out=SAMPLE_FORMAT_F32, channels_out=1, sample_rate_out=24000, dither_mode=5,
         )
     # 99 bytes are not whole f32 frames
     var odd = List[UInt8]()

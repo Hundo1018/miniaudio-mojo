@@ -5,7 +5,7 @@ backend. A group is initialised against the engine handle and exercised across
 its control/query surface.
 """
 
-from miniaudio._cptr import COpaquePtr, NULL
+from miniaudio._cptr import Handle, HandleArg, NULL
 from std.testing import assert_equal, assert_true, TestSuite
 
 from miniaudio._lib import MaLib
@@ -48,23 +48,23 @@ def test_init_control_query() raises:
 
 def test_null_handle_ops_invalid_args() raises:
     var lib = _lib()
-    assert_equal(raw.sound_group_init(lib, NULL, NULL, 0), MA_INVALID_ARGS)
-    assert_equal(raw.sound_group_uninit(lib, NULL), MA_INVALID_ARGS)
-    assert_equal(raw.sound_group_start(lib, NULL), MA_INVALID_ARGS)
-    assert_equal(raw.sound_group_stop(lib, NULL), MA_INVALID_ARGS)
-    assert_equal(raw.sound_group_set_volume(lib, NULL, 1.0), MA_INVALID_ARGS)
-    assert_equal(raw.sound_group_get_volume(lib, NULL), Float32(0))
-    assert_equal(raw.sound_group_set_pan(lib, NULL, 0.0), MA_INVALID_ARGS)
-    assert_equal(raw.sound_group_get_pan(lib, NULL), Float32(0))
-    assert_equal(raw.sound_group_set_pitch(lib, NULL, 1.0), MA_INVALID_ARGS)
-    assert_equal(raw.sound_group_get_pitch(lib, NULL), Float32(0))
+    assert_equal(raw.sound_group_init(lib, None, None, 0), MA_INVALID_ARGS)
+    assert_equal(raw.sound_group_uninit(lib, None), MA_INVALID_ARGS)
+    assert_equal(raw.sound_group_start(lib, None), MA_INVALID_ARGS)
+    assert_equal(raw.sound_group_stop(lib, None), MA_INVALID_ARGS)
+    assert_equal(raw.sound_group_set_volume(lib, None, 1.0), MA_INVALID_ARGS)
+    assert_equal(raw.sound_group_get_volume(lib, None), Float32(0))
+    assert_equal(raw.sound_group_set_pan(lib, None, 0.0), MA_INVALID_ARGS)
+    assert_equal(raw.sound_group_get_pan(lib, None), Float32(0))
+    assert_equal(raw.sound_group_set_pitch(lib, None, 1.0), MA_INVALID_ARGS)
+    assert_equal(raw.sound_group_get_pitch(lib, None), Float32(0))
     assert_equal(
-        raw.sound_group_set_spatialization_enabled(lib, NULL, True),
+        raw.sound_group_set_spatialization_enabled(lib, None, True),
         MA_INVALID_ARGS,
     )
-    assert_equal(raw.sound_group_is_spatialization_enabled(lib, NULL), 0)
-    assert_equal(raw.sound_group_is_playing(lib, NULL), 0)
-    assert_equal(raw.sound_group_get_time_in_pcm_frames(lib, NULL), UInt64(0))
+    assert_equal(raw.sound_group_is_spatialization_enabled(lib, None), 0)
+    assert_equal(raw.sound_group_is_playing(lib, None), 0)
+    assert_equal(raw.sound_group_get_time_in_pcm_frames(lib, None), UInt64(0))
 
 
 def test_init_with_uninitialized_engine_invalid() raises:
@@ -94,7 +94,7 @@ def test_uninit_uninitialized_is_success() raises:
 
 def test_free_null_handle_is_noop() raises:
     var lib = _lib()
-    raw.sound_group_free(lib, NULL)  # must not crash
+    raw.sound_group_free(lib, None)  # must not crash
 
 
 def test_reinit_and_free_initialized() raises:
@@ -198,48 +198,48 @@ def test_new_ops_null_handle_invalid() raises:
     var n = NULL
 
     # getters return zeroed values
-    assert_equal(raw.sound_group_get_attenuation_model(lib, n), UInt32(0))
-    assert_equal(raw.sound_group_get_positioning(lib, n), UInt32(0))
-    assert_equal(raw.sound_group_get_pan_mode(lib, n), UInt32(0))
-    assert_equal(raw.sound_group_get_pinned_listener_index(lib, n), UInt32(0))
-    assert_equal(raw.sound_group_get_listener_index(lib, n), UInt32(0))
-    assert_equal(raw.sound_group_get_rolloff(lib, n), Float32(0))
-    assert_equal(raw.sound_group_get_min_gain(lib, n), Float32(0))
-    assert_equal(raw.sound_group_get_max_gain(lib, n), Float32(0))
-    assert_equal(raw.sound_group_get_min_distance(lib, n), Float32(0))
-    assert_equal(raw.sound_group_get_max_distance(lib, n), Float32(0))
-    assert_equal(raw.sound_group_get_doppler_factor(lib, n), Float32(0))
-    assert_equal(raw.sound_group_get_directional_attenuation_factor(lib, n), Float32(0))
-    assert_equal(raw.sound_group_get_current_fade_volume(lib, n), Float32(0))
-    var p = raw.sound_group_get_position(lib, n)
+    assert_equal(raw.sound_group_get_attenuation_model(lib, None), UInt32(0))
+    assert_equal(raw.sound_group_get_positioning(lib, None), UInt32(0))
+    assert_equal(raw.sound_group_get_pan_mode(lib, None), UInt32(0))
+    assert_equal(raw.sound_group_get_pinned_listener_index(lib, None), UInt32(0))
+    assert_equal(raw.sound_group_get_listener_index(lib, None), UInt32(0))
+    assert_equal(raw.sound_group_get_rolloff(lib, None), Float32(0))
+    assert_equal(raw.sound_group_get_min_gain(lib, None), Float32(0))
+    assert_equal(raw.sound_group_get_max_gain(lib, None), Float32(0))
+    assert_equal(raw.sound_group_get_min_distance(lib, None), Float32(0))
+    assert_equal(raw.sound_group_get_max_distance(lib, None), Float32(0))
+    assert_equal(raw.sound_group_get_doppler_factor(lib, None), Float32(0))
+    assert_equal(raw.sound_group_get_directional_attenuation_factor(lib, None), Float32(0))
+    assert_equal(raw.sound_group_get_current_fade_volume(lib, None), Float32(0))
+    var p = raw.sound_group_get_position(lib, None)
     assert_true(p.x == 0.0 and p.y == 0.0 and p.z == 0.0)
-    _ = raw.sound_group_get_direction(lib, n)
-    _ = raw.sound_group_get_direction_to_listener(lib, n)
-    _ = raw.sound_group_get_velocity(lib, n)
-    _ = raw.sound_group_get_cone(lib, n)
+    _ = raw.sound_group_get_direction(lib, None)
+    _ = raw.sound_group_get_direction_to_listener(lib, None)
+    _ = raw.sound_group_get_velocity(lib, None)
+    _ = raw.sound_group_get_cone(lib, None)
 
     # void setters on null handle: guard branch, must not crash
-    raw.sound_group_set_position(lib, n, 1.0, 1.0, 1.0)
-    raw.sound_group_set_direction(lib, n, 1.0, 1.0, 1.0)
-    raw.sound_group_set_velocity(lib, n, 1.0, 1.0, 1.0)
-    raw.sound_group_set_attenuation_model(lib, n, 1)
-    raw.sound_group_set_positioning(lib, n, 1)
-    raw.sound_group_set_rolloff(lib, n, 1.0)
-    raw.sound_group_set_min_gain(lib, n, 0.0)
-    raw.sound_group_set_max_gain(lib, n, 1.0)
-    raw.sound_group_set_min_distance(lib, n, 1.0)
-    raw.sound_group_set_max_distance(lib, n, 1.0)
-    raw.sound_group_set_cone(lib, n, 0.0, 1.0, 1.0)
-    raw.sound_group_set_doppler_factor(lib, n, 1.0)
-    raw.sound_group_set_directional_attenuation_factor(lib, n, 1.0)
-    raw.sound_group_set_pan_mode(lib, n, 0)
-    raw.sound_group_set_pinned_listener_index(lib, n, 0)
-    raw.sound_group_set_fade_in_pcm_frames(lib, n, 0.0, 1.0, 0)
-    raw.sound_group_set_fade_in_milliseconds(lib, n, 0.0, 1.0, 0)
-    raw.sound_group_set_start_time_in_pcm_frames(lib, n, 0)
-    raw.sound_group_set_start_time_in_milliseconds(lib, n, 0)
-    raw.sound_group_set_stop_time_in_pcm_frames(lib, n, 0)
-    raw.sound_group_set_stop_time_in_milliseconds(lib, n, 0)
+    raw.sound_group_set_position(lib, None, 1.0, 1.0, 1.0)
+    raw.sound_group_set_direction(lib, None, 1.0, 1.0, 1.0)
+    raw.sound_group_set_velocity(lib, None, 1.0, 1.0, 1.0)
+    raw.sound_group_set_attenuation_model(lib, None, 1)
+    raw.sound_group_set_positioning(lib, None, 1)
+    raw.sound_group_set_rolloff(lib, None, 1.0)
+    raw.sound_group_set_min_gain(lib, None, 0.0)
+    raw.sound_group_set_max_gain(lib, None, 1.0)
+    raw.sound_group_set_min_distance(lib, None, 1.0)
+    raw.sound_group_set_max_distance(lib, None, 1.0)
+    raw.sound_group_set_cone(lib, None, 0.0, 1.0, 1.0)
+    raw.sound_group_set_doppler_factor(lib, None, 1.0)
+    raw.sound_group_set_directional_attenuation_factor(lib, None, 1.0)
+    raw.sound_group_set_pan_mode(lib, None, 0)
+    raw.sound_group_set_pinned_listener_index(lib, None, 0)
+    raw.sound_group_set_fade_in_pcm_frames(lib, None, 0.0, 1.0, 0)
+    raw.sound_group_set_fade_in_milliseconds(lib, None, 0.0, 1.0, 0)
+    raw.sound_group_set_start_time_in_pcm_frames(lib, None, 0)
+    raw.sound_group_set_start_time_in_milliseconds(lib, None, 0)
+    raw.sound_group_set_stop_time_in_pcm_frames(lib, None, 0)
+    raw.sound_group_set_stop_time_in_milliseconds(lib, None, 0)
 
 
 # ---------------------------------------------------------------------------
@@ -252,7 +252,7 @@ comptime LEFT: Float32 = 0.25
 comptime RIGHT: Float32 = -0.5
 
 
-def _engine(lib: MaLib) raises -> COpaquePtr:
+def _engine(lib: MaLib) raises -> Optional[Handle["engine"]]:
     """A null-backend engine with its device stopped, so the test is the only reader."""
     var eng = eraw.engine_alloc(lib)
     assert_equal(eraw.engine_init(lib, eng, True), MA_SUCCESS)
@@ -261,7 +261,7 @@ def _engine(lib: MaLib) raises -> COpaquePtr:
 
 
 def _pull(
-    lib: MaLib, eng: COpaquePtr
+    lib: MaLib, eng: HandleArg["engine"]
 ) raises -> List[Float32]:
     """One engine period of stereo frames. The engine renders whole periods, so a
     setting changed between two pulls is heard in the second."""
@@ -286,10 +286,10 @@ def _peak(samples: List[Float32]) -> Float32:
 
 def _playing_sound(
     lib: MaLib,
-    eng: COpaquePtr,
-    ds: COpaquePtr,
-    group: COpaquePtr,
-) raises -> COpaquePtr:
+    eng: HandleArg["engine"],
+    ds: HandleArg["data_source"],
+    group: HandleArg["sound_group"],
+) raises -> Optional[Handle["sound"]]:
     """A started sound, playing `ds` into `group` (pitch and spatialization off)."""
     var cfg = sraw.sound_config_alloc(lib)
     assert_equal(sraw.sound_config_init(lib, cfg), MA_SUCCESS)
@@ -305,7 +305,7 @@ def _playing_sound(
     return snd
 
 
-def _source(lib: MaLib, eng: COpaquePtr) raises -> COpaquePtr:
+def _source(lib: MaLib, eng: HandleArg["engine"]) raises -> Optional[Handle["data_source"]]:
     """A long stereo buffer source: LEFT on the left channel, RIGHT on the right."""
     var samples = List[Float32]()
     for _ in range(PERIOD * 8):
@@ -334,7 +334,7 @@ def test_get_engine_is_the_engine_the_group_was_built_with() raises:
     # Not initialised / not there: nothing to report.
     assert_equal(raw.sound_group_uninit(lib, grp), MA_SUCCESS)
     assert_true(not raw.sound_group_get_engine(lib, grp))
-    assert_true(not raw.sound_group_get_engine(lib, NULL))
+    assert_true(not raw.sound_group_get_engine(lib, None))
 
     raw.sound_group_free(lib, grp)
     eraw.engine_free(lib, other)
@@ -444,7 +444,7 @@ def test_group_config_parent_nests_one_group_inside_another() raises:
     assert_equal(_peak(_pull(lib, eng)), Float32(0))
 
     # Clearing the parent puts a group on the endpoint directly.
-    assert_equal(raw.sound_group_config_set_parent(lib, cfg, NULL, 0), MA_SUCCESS)
+    assert_equal(raw.sound_group_config_set_parent(lib, cfg, None, 0), MA_SUCCESS)
     var top = raw.sound_group_alloc(lib)
     assert_equal(raw.sound_group_init_ex(lib, top, eng, cfg), MA_SUCCESS)
     assert_equal(sraw.sound_stop(lib, snd), MA_SUCCESS)
@@ -541,30 +541,30 @@ def test_group_config_negative_paths() raises:
     var blank = raw.sound_group_config_alloc(lib)   # never initialised
     var grp = raw.sound_group_alloc(lib)
 
-    assert_equal(raw.sound_group_config_init(lib, NULL), MA_INVALID_ARGS)
+    assert_equal(raw.sound_group_config_init(lib, None), MA_INVALID_ARGS)
     assert_equal(
-        raw.sound_group_config_init_for_engine(lib, blank, NULL), MA_INVALID_ARGS
+        raw.sound_group_config_init_for_engine(lib, blank, None), MA_INVALID_ARGS
     )
     assert_equal(
-        raw.sound_group_config_init_for_engine(lib, NULL, eng), MA_INVALID_ARGS
+        raw.sound_group_config_init_for_engine(lib, None, eng), MA_INVALID_ARGS
     )
 
     # Unready configs reject every setter and init_ex.
     assert_equal(raw.sound_group_config_set_flags(lib, blank, 0), MA_INVALID_ARGS)
     assert_equal(
-        raw.sound_group_config_set_parent(lib, blank, NULL, 0), MA_INVALID_ARGS
+        raw.sound_group_config_set_parent(lib, blank, None, 0), MA_INVALID_ARGS
     )
     assert_equal(raw.sound_group_config_set_channels(lib, blank, 0, 0), MA_INVALID_ARGS)
     assert_equal(raw.sound_group_config_set_volume_smooth_time(lib, blank, 0), MA_INVALID_ARGS)
     assert_equal(raw.sound_group_init_ex(lib, grp, eng, blank), MA_INVALID_ARGS)
-    assert_equal(raw.sound_group_config_set_flags(lib, NULL, 0), MA_INVALID_ARGS)
+    assert_equal(raw.sound_group_config_set_flags(lib, None, 0), MA_INVALID_ARGS)
     assert_equal(
-        raw.sound_group_config_set_parent(lib, NULL, NULL, 0),
+        raw.sound_group_config_set_parent(lib, None, None, 0),
         MA_INVALID_ARGS,
     )
-    assert_equal(raw.sound_group_config_set_channels(lib, NULL, 0, 0), MA_INVALID_ARGS)
+    assert_equal(raw.sound_group_config_set_channels(lib, None, 0, 0), MA_INVALID_ARGS)
     assert_equal(
-        raw.sound_group_config_set_volume_smooth_time(lib, NULL, 0), MA_INVALID_ARGS
+        raw.sound_group_config_set_volume_smooth_time(lib, None, 0), MA_INVALID_ARGS
     )
 
     var good = raw.sound_group_config_alloc(lib)
@@ -572,15 +572,15 @@ def test_group_config_negative_paths() raises:
     # A bus wider than miniaudio supports is an error here, not an abort there.
     assert_equal(raw.sound_group_config_set_channels(lib, good, 4096, 0), MA_INVALID_ARGS)
     assert_equal(raw.sound_group_config_set_channels(lib, good, 0, 4096), MA_INVALID_ARGS)
-    assert_equal(raw.sound_group_init_ex(lib, NULL, eng, good), MA_INVALID_ARGS)
-    assert_equal(raw.sound_group_init_ex(lib, grp, NULL, good), MA_INVALID_ARGS)
+    assert_equal(raw.sound_group_init_ex(lib, None, eng, good), MA_INVALID_ARGS)
+    assert_equal(raw.sound_group_init_ex(lib, grp, None, good), MA_INVALID_ARGS)
     # A parent that was never initialised is not a parent.
     var parent = raw.sound_group_alloc(lib)
     assert_equal(raw.sound_group_config_set_parent(lib, good, parent, 0), MA_INVALID_ARGS)
     # A failed init leaves the group uninitialised.
     assert_equal(raw.sound_group_start(lib, grp), MA_INVALID_ARGS)
 
-    raw.sound_group_config_free(lib, NULL)
+    raw.sound_group_config_free(lib, None)
     raw.sound_group_free(lib, parent)
     raw.sound_group_config_free(lib, good)
     raw.sound_group_free(lib, grp)

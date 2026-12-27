@@ -35,13 +35,13 @@ struct Biquad(Movable):
     """A raw biquad, configured directly by its six coefficients."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["biquad"]
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: Handle,
+        ptr: Handle["biquad"],
         channels: UInt32,
     ):
         self._lib = lib^
@@ -63,8 +63,7 @@ struct Biquad(Movable):
     ) raises MaError -> UInt64:
         """Working-heap size for this tuning, without building the filter."""
         var rc = raw.biquad_get_heap_size(lib[], format.code(), channels, b0, b1, b2, a0, a1, a2)
-        if rc.result != MA_SUCCESS:
-            raise lib[].error("biquad heap size failed", rc.result)
+        lib[].check("biquad heap size failed", rc.result)
         return rc.value
 
     @staticmethod
@@ -111,8 +110,7 @@ struct Biquad(Movable):
             self._lib[], self._ptr, format.code(), self._channels,
             b0, b1, b2, a0, a1, a2,
         )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("biquad retune failed", code)
+        self._lib[].check("biquad retune failed", code)
 
     def process(mut self, input: List[Float32]) raises MaError -> List[Float32]:
         """Filter every frame in `input`; the frame count is unchanged."""
@@ -123,28 +121,24 @@ struct Biquad(Movable):
         var code = raw.biquad_process(
             self._lib[], self._ptr, buf, input, frame_count
         )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("biquad process failed", code)
+        self._lib[].check("biquad process failed", code)
         return buf^
 
     def latency(self) raises MaError -> UInt32:
         """Filter latency in frames."""
         var rc = raw.biquad_get_latency(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("biquad latency failed", rc.result)
+        self._lib[].check("biquad latency failed", rc.result)
         return rc.value
 
     def clear_cache(mut self) raises MaError:
         """Drop the running state, keeping the tuning."""
         var code = raw.biquad_clear_cache(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("biquad clear_cache failed", code)
+        self._lib[].check("biquad clear_cache failed", code)
 
     def uninit(mut self) raises MaError:
         """Release the filter early; the handle stays valid but empty."""
         var code = raw.biquad_uninit(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("biquad uninit failed", code)
+        self._lib[].check("biquad uninit failed", code)
 
     def __deinit__(deinit self):
         raw.biquad_free(self._lib[], self._ptr)
@@ -154,13 +148,13 @@ struct Lpf1(Movable):
     """A first-order low-pass filter."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["lpf1"]
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: Handle,
+        ptr: Handle["lpf1"],
         channels: UInt32,
     ):
         self._lib = lib^
@@ -178,8 +172,7 @@ struct Lpf1(Movable):
     ) raises MaError -> UInt64:
         """Working-heap size for this tuning, without building the filter."""
         var rc = raw.lpf1_get_heap_size(lib[], format.code(), channels, sample_rate, cutoff)
-        if rc.result != MA_SUCCESS:
-            raise lib[].error("lpf1 heap size failed", rc.result)
+        lib[].check("lpf1 heap size failed", rc.result)
         return rc.value
 
     @staticmethod
@@ -218,8 +211,7 @@ struct Lpf1(Movable):
             self._lib[], self._ptr, format.code(), self._channels,
             sample_rate, cutoff,
         )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("lpf1 retune failed", code)
+        self._lib[].check("lpf1 retune failed", code)
 
     def process(mut self, input: List[Float32]) raises MaError -> List[Float32]:
         """Filter every frame in `input`; the frame count is unchanged."""
@@ -230,28 +222,24 @@ struct Lpf1(Movable):
         var code = raw.lpf1_process(
             self._lib[], self._ptr, buf, input, frame_count
         )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("lpf1 process failed", code)
+        self._lib[].check("lpf1 process failed", code)
         return buf^
 
     def latency(self) raises MaError -> UInt32:
         """Filter latency in frames."""
         var rc = raw.lpf1_get_latency(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("lpf1 latency failed", rc.result)
+        self._lib[].check("lpf1 latency failed", rc.result)
         return rc.value
 
     def clear_cache(mut self) raises MaError:
         """Drop the running state, keeping the tuning."""
         var code = raw.lpf1_clear_cache(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("lpf1 clear_cache failed", code)
+        self._lib[].check("lpf1 clear_cache failed", code)
 
     def uninit(mut self) raises MaError:
         """Release the filter early; the handle stays valid but empty."""
         var code = raw.lpf1_uninit(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("lpf1 uninit failed", code)
+        self._lib[].check("lpf1 uninit failed", code)
 
     def __deinit__(deinit self):
         raw.lpf1_free(self._lib[], self._ptr)
@@ -261,13 +249,13 @@ struct Hpf1(Movable):
     """A first-order high-pass filter."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["hpf1"]
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: Handle,
+        ptr: Handle["hpf1"],
         channels: UInt32,
     ):
         self._lib = lib^
@@ -285,8 +273,7 @@ struct Hpf1(Movable):
     ) raises MaError -> UInt64:
         """Working-heap size for this tuning, without building the filter."""
         var rc = raw.hpf1_get_heap_size(lib[], format.code(), channels, sample_rate, cutoff)
-        if rc.result != MA_SUCCESS:
-            raise lib[].error("hpf1 heap size failed", rc.result)
+        lib[].check("hpf1 heap size failed", rc.result)
         return rc.value
 
     @staticmethod
@@ -325,8 +312,7 @@ struct Hpf1(Movable):
             self._lib[], self._ptr, format.code(), self._channels,
             sample_rate, cutoff,
         )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("hpf1 retune failed", code)
+        self._lib[].check("hpf1 retune failed", code)
 
     def process(mut self, input: List[Float32]) raises MaError -> List[Float32]:
         """Filter every frame in `input`; the frame count is unchanged."""
@@ -337,22 +323,19 @@ struct Hpf1(Movable):
         var code = raw.hpf1_process(
             self._lib[], self._ptr, buf, input, frame_count
         )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("hpf1 process failed", code)
+        self._lib[].check("hpf1 process failed", code)
         return buf^
 
     def latency(self) raises MaError -> UInt32:
         """Filter latency in frames."""
         var rc = raw.hpf1_get_latency(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("hpf1 latency failed", rc.result)
+        self._lib[].check("hpf1 latency failed", rc.result)
         return rc.value
 
     def uninit(mut self) raises MaError:
         """Release the filter early; the handle stays valid but empty."""
         var code = raw.hpf1_uninit(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("hpf1 uninit failed", code)
+        self._lib[].check("hpf1 uninit failed", code)
 
     def __deinit__(deinit self):
         raw.hpf1_free(self._lib[], self._ptr)
@@ -362,13 +345,13 @@ struct Lpf2(Movable):
     """A second-order low-pass filter."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["lpf2"]
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: Handle,
+        ptr: Handle["lpf2"],
         channels: UInt32,
     ):
         self._lib = lib^
@@ -387,8 +370,7 @@ struct Lpf2(Movable):
     ) raises MaError -> UInt64:
         """Working-heap size for this tuning, without building the filter."""
         var rc = raw.lpf2_get_heap_size(lib[], format.code(), channels, sample_rate, cutoff, q)
-        if rc.result != MA_SUCCESS:
-            raise lib[].error("lpf2 heap size failed", rc.result)
+        lib[].check("lpf2 heap size failed", rc.result)
         return rc.value
 
     @staticmethod
@@ -429,8 +411,7 @@ struct Lpf2(Movable):
             self._lib[], self._ptr, format.code(), self._channels,
             sample_rate, cutoff, q,
         )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("lpf2 retune failed", code)
+        self._lib[].check("lpf2 retune failed", code)
 
     def process(mut self, input: List[Float32]) raises MaError -> List[Float32]:
         """Filter every frame in `input`; the frame count is unchanged."""
@@ -441,28 +422,24 @@ struct Lpf2(Movable):
         var code = raw.lpf2_process(
             self._lib[], self._ptr, buf, input, frame_count
         )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("lpf2 process failed", code)
+        self._lib[].check("lpf2 process failed", code)
         return buf^
 
     def latency(self) raises MaError -> UInt32:
         """Filter latency in frames."""
         var rc = raw.lpf2_get_latency(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("lpf2 latency failed", rc.result)
+        self._lib[].check("lpf2 latency failed", rc.result)
         return rc.value
 
     def clear_cache(mut self) raises MaError:
         """Drop the running state, keeping the tuning."""
         var code = raw.lpf2_clear_cache(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("lpf2 clear_cache failed", code)
+        self._lib[].check("lpf2 clear_cache failed", code)
 
     def uninit(mut self) raises MaError:
         """Release the filter early; the handle stays valid but empty."""
         var code = raw.lpf2_uninit(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("lpf2 uninit failed", code)
+        self._lib[].check("lpf2 uninit failed", code)
 
     def __deinit__(deinit self):
         raw.lpf2_free(self._lib[], self._ptr)
@@ -472,13 +449,13 @@ struct Hpf2(Movable):
     """A second-order high-pass filter."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["hpf2"]
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: Handle,
+        ptr: Handle["hpf2"],
         channels: UInt32,
     ):
         self._lib = lib^
@@ -497,8 +474,7 @@ struct Hpf2(Movable):
     ) raises MaError -> UInt64:
         """Working-heap size for this tuning, without building the filter."""
         var rc = raw.hpf2_get_heap_size(lib[], format.code(), channels, sample_rate, cutoff, q)
-        if rc.result != MA_SUCCESS:
-            raise lib[].error("hpf2 heap size failed", rc.result)
+        lib[].check("hpf2 heap size failed", rc.result)
         return rc.value
 
     @staticmethod
@@ -539,8 +515,7 @@ struct Hpf2(Movable):
             self._lib[], self._ptr, format.code(), self._channels,
             sample_rate, cutoff, q,
         )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("hpf2 retune failed", code)
+        self._lib[].check("hpf2 retune failed", code)
 
     def process(mut self, input: List[Float32]) raises MaError -> List[Float32]:
         """Filter every frame in `input`; the frame count is unchanged."""
@@ -551,22 +526,19 @@ struct Hpf2(Movable):
         var code = raw.hpf2_process(
             self._lib[], self._ptr, buf, input, frame_count
         )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("hpf2 process failed", code)
+        self._lib[].check("hpf2 process failed", code)
         return buf^
 
     def latency(self) raises MaError -> UInt32:
         """Filter latency in frames."""
         var rc = raw.hpf2_get_latency(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("hpf2 latency failed", rc.result)
+        self._lib[].check("hpf2 latency failed", rc.result)
         return rc.value
 
     def uninit(mut self) raises MaError:
         """Release the filter early; the handle stays valid but empty."""
         var code = raw.hpf2_uninit(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("hpf2 uninit failed", code)
+        self._lib[].check("hpf2 uninit failed", code)
 
     def __deinit__(deinit self):
         raw.hpf2_free(self._lib[], self._ptr)
@@ -576,13 +548,13 @@ struct Lpf(Movable):
     """A low-pass filter of arbitrary order, stacked from first- and second-order blocks."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["lpf"]
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: Handle,
+        ptr: Handle["lpf"],
         channels: UInt32,
     ):
         self._lib = lib^
@@ -601,8 +573,7 @@ struct Lpf(Movable):
     ) raises MaError -> UInt64:
         """Working-heap size for this tuning, without building the filter."""
         var rc = raw.lpf_get_heap_size(lib[], format.code(), channels, sample_rate, cutoff, order)
-        if rc.result != MA_SUCCESS:
-            raise lib[].error("lpf heap size failed", rc.result)
+        lib[].check("lpf heap size failed", rc.result)
         return rc.value
 
     @staticmethod
@@ -643,8 +614,7 @@ struct Lpf(Movable):
             self._lib[], self._ptr, format.code(), self._channels,
             sample_rate, cutoff, order,
         )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("lpf retune failed", code)
+        self._lib[].check("lpf retune failed", code)
 
     def process(mut self, input: List[Float32]) raises MaError -> List[Float32]:
         """Filter every frame in `input`; the frame count is unchanged."""
@@ -655,28 +625,24 @@ struct Lpf(Movable):
         var code = raw.lpf_process(
             self._lib[], self._ptr, buf, input, frame_count
         )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("lpf process failed", code)
+        self._lib[].check("lpf process failed", code)
         return buf^
 
     def latency(self) raises MaError -> UInt32:
         """Filter latency in frames."""
         var rc = raw.lpf_get_latency(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("lpf latency failed", rc.result)
+        self._lib[].check("lpf latency failed", rc.result)
         return rc.value
 
     def clear_cache(mut self) raises MaError:
         """Drop the running state, keeping the tuning."""
         var code = raw.lpf_clear_cache(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("lpf clear_cache failed", code)
+        self._lib[].check("lpf clear_cache failed", code)
 
     def uninit(mut self) raises MaError:
         """Release the filter early; the handle stays valid but empty."""
         var code = raw.lpf_uninit(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("lpf uninit failed", code)
+        self._lib[].check("lpf uninit failed", code)
 
     def __deinit__(deinit self):
         raw.lpf_free(self._lib[], self._ptr)
@@ -686,13 +652,13 @@ struct Hpf(Movable):
     """A high-pass filter of arbitrary order, stacked from first- and second-order blocks."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["hpf"]
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: Handle,
+        ptr: Handle["hpf"],
         channels: UInt32,
     ):
         self._lib = lib^
@@ -711,8 +677,7 @@ struct Hpf(Movable):
     ) raises MaError -> UInt64:
         """Working-heap size for this tuning, without building the filter."""
         var rc = raw.hpf_get_heap_size(lib[], format.code(), channels, sample_rate, cutoff, order)
-        if rc.result != MA_SUCCESS:
-            raise lib[].error("hpf heap size failed", rc.result)
+        lib[].check("hpf heap size failed", rc.result)
         return rc.value
 
     @staticmethod
@@ -753,8 +718,7 @@ struct Hpf(Movable):
             self._lib[], self._ptr, format.code(), self._channels,
             sample_rate, cutoff, order,
         )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("hpf retune failed", code)
+        self._lib[].check("hpf retune failed", code)
 
     def process(mut self, input: List[Float32]) raises MaError -> List[Float32]:
         """Filter every frame in `input`; the frame count is unchanged."""
@@ -765,22 +729,19 @@ struct Hpf(Movable):
         var code = raw.hpf_process(
             self._lib[], self._ptr, buf, input, frame_count
         )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("hpf process failed", code)
+        self._lib[].check("hpf process failed", code)
         return buf^
 
     def latency(self) raises MaError -> UInt32:
         """Filter latency in frames."""
         var rc = raw.hpf_get_latency(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("hpf latency failed", rc.result)
+        self._lib[].check("hpf latency failed", rc.result)
         return rc.value
 
     def uninit(mut self) raises MaError:
         """Release the filter early; the handle stays valid but empty."""
         var code = raw.hpf_uninit(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("hpf uninit failed", code)
+        self._lib[].check("hpf uninit failed", code)
 
     def __deinit__(deinit self):
         raw.hpf_free(self._lib[], self._ptr)
@@ -791,14 +752,14 @@ struct BiquadNode(Movable):
 
     var _lib: ArcPointer[MaLib]
     var _engine: ArcPointer[Engine]
-    var _ptr: Handle
+    var _ptr: Handle["biquad_node"]
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
         var engine: ArcPointer[Engine],
-        ptr: Handle,
+        ptr: Handle["biquad_node"],
         channels: UInt32,
     ):
         self._lib = lib^
@@ -844,14 +805,12 @@ struct BiquadNode(Movable):
         var code = raw.biquad_node_reinit(
             self._lib[], self._ptr, format.code(), self._channels, b0, b1, b2, a0, a1, a2,
         )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("biquad_node retune failed", code)
+        self._lib[].check("biquad_node retune failed", code)
 
     def uninit(mut self) raises MaError:
         """Detach and release the node early; the handle stays valid but empty."""
         var code = raw.biquad_node_uninit(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("biquad_node uninit failed", code)
+        self._lib[].check("biquad_node uninit failed", code)
 
     def __deinit__(deinit self):
         raw.biquad_node_free(self._lib[], self._ptr)
@@ -865,14 +824,14 @@ struct LpfNode(Movable):
 
     var _lib: ArcPointer[MaLib]
     var _engine: ArcPointer[Engine]
-    var _ptr: Handle
+    var _ptr: Handle["lpf_node"]
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
         var engine: ArcPointer[Engine],
-        ptr: Handle,
+        ptr: Handle["lpf_node"],
         channels: UInt32,
     ):
         self._lib = lib^
@@ -912,14 +871,12 @@ struct LpfNode(Movable):
         var code = raw.lpf_node_reinit(
             self._lib[], self._ptr, format.code(), self._channels, sample_rate, cutoff, order,
         )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("lpf_node retune failed", code)
+        self._lib[].check("lpf_node retune failed", code)
 
     def uninit(mut self) raises MaError:
         """Detach and release the node early; the handle stays valid but empty."""
         var code = raw.lpf_node_uninit(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("lpf_node uninit failed", code)
+        self._lib[].check("lpf_node uninit failed", code)
 
     def __deinit__(deinit self):
         raw.lpf_node_free(self._lib[], self._ptr)
@@ -933,14 +890,14 @@ struct HpfNode(Movable):
 
     var _lib: ArcPointer[MaLib]
     var _engine: ArcPointer[Engine]
-    var _ptr: Handle
+    var _ptr: Handle["hpf_node"]
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
         var engine: ArcPointer[Engine],
-        ptr: Handle,
+        ptr: Handle["hpf_node"],
         channels: UInt32,
     ):
         self._lib = lib^
@@ -980,14 +937,12 @@ struct HpfNode(Movable):
         var code = raw.hpf_node_reinit(
             self._lib[], self._ptr, format.code(), self._channels, sample_rate, cutoff, order,
         )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("hpf_node retune failed", code)
+        self._lib[].check("hpf_node retune failed", code)
 
     def uninit(mut self) raises MaError:
         """Detach and release the node early; the handle stays valid but empty."""
         var code = raw.hpf_node_uninit(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("hpf_node uninit failed", code)
+        self._lib[].check("hpf_node uninit failed", code)
 
     def __deinit__(deinit self):
         raw.hpf_node_free(self._lib[], self._ptr)
@@ -1000,13 +955,13 @@ struct Bpf2(Movable):
     """A second-order band-pass filter."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["bpf2"]
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: Handle,
+        ptr: Handle["bpf2"],
         channels: UInt32,
     ):
         self._lib = lib^
@@ -1025,8 +980,7 @@ struct Bpf2(Movable):
     ) raises MaError -> UInt64:
         """Working-heap size for this tuning, without building the filter."""
         var rc = raw.bpf2_get_heap_size(lib[], format.code(), channels, sample_rate, cutoff, q)
-        if rc.result != MA_SUCCESS:
-            raise lib[].error("bpf2 heap size failed", rc.result)
+        lib[].check("bpf2 heap size failed", rc.result)
         return rc.value
 
     @staticmethod
@@ -1064,8 +1018,7 @@ struct Bpf2(Movable):
     ) raises MaError:
         """Re-tune in place, keeping the filter's running state."""
         var code = raw.bpf2_reinit(self._lib[], self._ptr, format.code(), self._channels, sample_rate, cutoff, q)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("bpf2 retune failed", code)
+        self._lib[].check("bpf2 retune failed", code)
 
     def process(mut self, input: List[Float32]) raises MaError -> List[Float32]:
         """Filter every frame in `input`; the frame count is unchanged."""
@@ -1076,22 +1029,19 @@ struct Bpf2(Movable):
         var code = raw.bpf2_process(
             self._lib[], self._ptr, buf, input, frame_count
         )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("bpf2 process failed", code)
+        self._lib[].check("bpf2 process failed", code)
         return buf^
 
     def latency(self) raises MaError -> UInt32:
         """Filter latency in frames."""
         var rc = raw.bpf2_get_latency(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("bpf2 latency failed", rc.result)
+        self._lib[].check("bpf2 latency failed", rc.result)
         return rc.value
 
     def uninit(mut self) raises MaError:
         """Release the filter early; the handle stays valid but empty."""
         var code = raw.bpf2_uninit(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("bpf2 uninit failed", code)
+        self._lib[].check("bpf2 uninit failed", code)
 
     def __deinit__(deinit self):
         raw.bpf2_free(self._lib[], self._ptr)
@@ -1101,13 +1051,13 @@ struct Bpf(Movable):
     """A band-pass filter of arbitrary order."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["bpf"]
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: Handle,
+        ptr: Handle["bpf"],
         channels: UInt32,
     ):
         self._lib = lib^
@@ -1126,8 +1076,7 @@ struct Bpf(Movable):
     ) raises MaError -> UInt64:
         """Working-heap size for this tuning, without building the filter."""
         var rc = raw.bpf_get_heap_size(lib[], format.code(), channels, sample_rate, cutoff, order)
-        if rc.result != MA_SUCCESS:
-            raise lib[].error("bpf heap size failed", rc.result)
+        lib[].check("bpf heap size failed", rc.result)
         return rc.value
 
     @staticmethod
@@ -1165,8 +1114,7 @@ struct Bpf(Movable):
     ) raises MaError:
         """Re-tune in place, keeping the filter's running state."""
         var code = raw.bpf_reinit(self._lib[], self._ptr, format.code(), self._channels, sample_rate, cutoff, order)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("bpf retune failed", code)
+        self._lib[].check("bpf retune failed", code)
 
     def process(mut self, input: List[Float32]) raises MaError -> List[Float32]:
         """Filter every frame in `input`; the frame count is unchanged."""
@@ -1177,22 +1125,19 @@ struct Bpf(Movable):
         var code = raw.bpf_process(
             self._lib[], self._ptr, buf, input, frame_count
         )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("bpf process failed", code)
+        self._lib[].check("bpf process failed", code)
         return buf^
 
     def latency(self) raises MaError -> UInt32:
         """Filter latency in frames."""
         var rc = raw.bpf_get_latency(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("bpf latency failed", rc.result)
+        self._lib[].check("bpf latency failed", rc.result)
         return rc.value
 
     def uninit(mut self) raises MaError:
         """Release the filter early; the handle stays valid but empty."""
         var code = raw.bpf_uninit(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("bpf uninit failed", code)
+        self._lib[].check("bpf uninit failed", code)
 
     def __deinit__(deinit self):
         raw.bpf_free(self._lib[], self._ptr)
@@ -1202,13 +1147,13 @@ struct Notch2(Movable):
     """A second-order notch: `frequency` is removed, `q` sets how narrowly."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["notch2"]
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: Handle,
+        ptr: Handle["notch2"],
         channels: UInt32,
     ):
         self._lib = lib^
@@ -1227,8 +1172,7 @@ struct Notch2(Movable):
     ) raises MaError -> UInt64:
         """Working-heap size for this tuning, without building the filter."""
         var rc = raw.notch2_get_heap_size(lib[], format.code(), channels, sample_rate, q, frequency)
-        if rc.result != MA_SUCCESS:
-            raise lib[].error("notch2 heap size failed", rc.result)
+        lib[].check("notch2 heap size failed", rc.result)
         return rc.value
 
     @staticmethod
@@ -1266,8 +1210,7 @@ struct Notch2(Movable):
     ) raises MaError:
         """Re-tune in place, keeping the filter's running state."""
         var code = raw.notch2_reinit(self._lib[], self._ptr, format.code(), self._channels, sample_rate, q, frequency)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("notch2 retune failed", code)
+        self._lib[].check("notch2 retune failed", code)
 
     def process(mut self, input: List[Float32]) raises MaError -> List[Float32]:
         """Filter every frame in `input`; the frame count is unchanged."""
@@ -1278,22 +1221,19 @@ struct Notch2(Movable):
         var code = raw.notch2_process(
             self._lib[], self._ptr, buf, input, frame_count
         )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("notch2 process failed", code)
+        self._lib[].check("notch2 process failed", code)
         return buf^
 
     def latency(self) raises MaError -> UInt32:
         """Filter latency in frames."""
         var rc = raw.notch2_get_latency(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("notch2 latency failed", rc.result)
+        self._lib[].check("notch2 latency failed", rc.result)
         return rc.value
 
     def uninit(mut self) raises MaError:
         """Release the filter early; the handle stays valid but empty."""
         var code = raw.notch2_uninit(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("notch2 uninit failed", code)
+        self._lib[].check("notch2 uninit failed", code)
 
     def __deinit__(deinit self):
         raw.notch2_free(self._lib[], self._ptr)
@@ -1303,13 +1243,13 @@ struct Peak2(Movable):
     """A peaking EQ band: `gain_db` applied around `frequency`."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["peak2"]
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: Handle,
+        ptr: Handle["peak2"],
         channels: UInt32,
     ):
         self._lib = lib^
@@ -1329,8 +1269,7 @@ struct Peak2(Movable):
     ) raises MaError -> UInt64:
         """Working-heap size for this tuning, without building the filter."""
         var rc = raw.peak2_get_heap_size(lib[], format.code(), channels, sample_rate, gain_db, q, frequency)
-        if rc.result != MA_SUCCESS:
-            raise lib[].error("peak2 heap size failed", rc.result)
+        lib[].check("peak2 heap size failed", rc.result)
         return rc.value
 
     @staticmethod
@@ -1370,8 +1309,7 @@ struct Peak2(Movable):
     ) raises MaError:
         """Re-tune in place, keeping the filter's running state."""
         var code = raw.peak2_reinit(self._lib[], self._ptr, format.code(), self._channels, sample_rate, gain_db, q, frequency)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("peak2 retune failed", code)
+        self._lib[].check("peak2 retune failed", code)
 
     def process(mut self, input: List[Float32]) raises MaError -> List[Float32]:
         """Filter every frame in `input`; the frame count is unchanged."""
@@ -1382,22 +1320,19 @@ struct Peak2(Movable):
         var code = raw.peak2_process(
             self._lib[], self._ptr, buf, input, frame_count
         )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("peak2 process failed", code)
+        self._lib[].check("peak2 process failed", code)
         return buf^
 
     def latency(self) raises MaError -> UInt32:
         """Filter latency in frames."""
         var rc = raw.peak2_get_latency(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("peak2 latency failed", rc.result)
+        self._lib[].check("peak2 latency failed", rc.result)
         return rc.value
 
     def uninit(mut self) raises MaError:
         """Release the filter early; the handle stays valid but empty."""
         var code = raw.peak2_uninit(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("peak2 uninit failed", code)
+        self._lib[].check("peak2 uninit failed", code)
 
     def __deinit__(deinit self):
         raw.peak2_free(self._lib[], self._ptr)
@@ -1407,13 +1342,13 @@ struct Loshelf2(Movable):
     """A low shelf: `gain_db` applied below `frequency`."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["loshelf2"]
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: Handle,
+        ptr: Handle["loshelf2"],
         channels: UInt32,
     ):
         self._lib = lib^
@@ -1433,8 +1368,7 @@ struct Loshelf2(Movable):
     ) raises MaError -> UInt64:
         """Working-heap size for this tuning, without building the filter."""
         var rc = raw.loshelf2_get_heap_size(lib[], format.code(), channels, sample_rate, gain_db, shelf_slope, frequency)
-        if rc.result != MA_SUCCESS:
-            raise lib[].error("loshelf2 heap size failed", rc.result)
+        lib[].check("loshelf2 heap size failed", rc.result)
         return rc.value
 
     @staticmethod
@@ -1474,8 +1408,7 @@ struct Loshelf2(Movable):
     ) raises MaError:
         """Re-tune in place, keeping the filter's running state."""
         var code = raw.loshelf2_reinit(self._lib[], self._ptr, format.code(), self._channels, sample_rate, gain_db, shelf_slope, frequency)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("loshelf2 retune failed", code)
+        self._lib[].check("loshelf2 retune failed", code)
 
     def process(mut self, input: List[Float32]) raises MaError -> List[Float32]:
         """Filter every frame in `input`; the frame count is unchanged."""
@@ -1486,22 +1419,19 @@ struct Loshelf2(Movable):
         var code = raw.loshelf2_process(
             self._lib[], self._ptr, buf, input, frame_count
         )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("loshelf2 process failed", code)
+        self._lib[].check("loshelf2 process failed", code)
         return buf^
 
     def latency(self) raises MaError -> UInt32:
         """Filter latency in frames."""
         var rc = raw.loshelf2_get_latency(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("loshelf2 latency failed", rc.result)
+        self._lib[].check("loshelf2 latency failed", rc.result)
         return rc.value
 
     def uninit(mut self) raises MaError:
         """Release the filter early; the handle stays valid but empty."""
         var code = raw.loshelf2_uninit(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("loshelf2 uninit failed", code)
+        self._lib[].check("loshelf2 uninit failed", code)
 
     def __deinit__(deinit self):
         raw.loshelf2_free(self._lib[], self._ptr)
@@ -1511,13 +1441,13 @@ struct Hishelf2(Movable):
     """A high shelf: `gain_db` applied above `frequency`."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["hishelf2"]
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: Handle,
+        ptr: Handle["hishelf2"],
         channels: UInt32,
     ):
         self._lib = lib^
@@ -1537,8 +1467,7 @@ struct Hishelf2(Movable):
     ) raises MaError -> UInt64:
         """Working-heap size for this tuning, without building the filter."""
         var rc = raw.hishelf2_get_heap_size(lib[], format.code(), channels, sample_rate, gain_db, shelf_slope, frequency)
-        if rc.result != MA_SUCCESS:
-            raise lib[].error("hishelf2 heap size failed", rc.result)
+        lib[].check("hishelf2 heap size failed", rc.result)
         return rc.value
 
     @staticmethod
@@ -1578,8 +1507,7 @@ struct Hishelf2(Movable):
     ) raises MaError:
         """Re-tune in place, keeping the filter's running state."""
         var code = raw.hishelf2_reinit(self._lib[], self._ptr, format.code(), self._channels, sample_rate, gain_db, shelf_slope, frequency)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("hishelf2 retune failed", code)
+        self._lib[].check("hishelf2 retune failed", code)
 
     def process(mut self, input: List[Float32]) raises MaError -> List[Float32]:
         """Filter every frame in `input`; the frame count is unchanged."""
@@ -1590,22 +1518,19 @@ struct Hishelf2(Movable):
         var code = raw.hishelf2_process(
             self._lib[], self._ptr, buf, input, frame_count
         )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("hishelf2 process failed", code)
+        self._lib[].check("hishelf2 process failed", code)
         return buf^
 
     def latency(self) raises MaError -> UInt32:
         """Filter latency in frames."""
         var rc = raw.hishelf2_get_latency(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("hishelf2 latency failed", rc.result)
+        self._lib[].check("hishelf2 latency failed", rc.result)
         return rc.value
 
     def uninit(mut self) raises MaError:
         """Release the filter early; the handle stays valid but empty."""
         var code = raw.hishelf2_uninit(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("hishelf2 uninit failed", code)
+        self._lib[].check("hishelf2 uninit failed", code)
 
     def __deinit__(deinit self):
         raw.hishelf2_free(self._lib[], self._ptr)
@@ -1616,14 +1541,14 @@ struct BpfNode(Movable):
 
     var _lib: ArcPointer[MaLib]
     var _engine: ArcPointer[Engine]
-    var _ptr: Handle
+    var _ptr: Handle["bpf_node"]
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
         var engine: ArcPointer[Engine],
-        ptr: Handle,
+        ptr: Handle["bpf_node"],
         channels: UInt32,
     ):
         self._lib = lib^
@@ -1661,14 +1586,12 @@ struct BpfNode(Movable):
     ) raises MaError:
         """Re-tune the node's filter in place, keeping it attached."""
         var code = raw.bpf_node_reinit(self._lib[], self._ptr, format.code(), self._channels, sample_rate, cutoff, order)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("bpf_node retune failed", code)
+        self._lib[].check("bpf_node retune failed", code)
 
     def uninit(mut self) raises MaError:
         """Detach and release the node early; the handle stays valid but empty."""
         var code = raw.bpf_node_uninit(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("bpf_node uninit failed", code)
+        self._lib[].check("bpf_node uninit failed", code)
 
     def __deinit__(deinit self):
         raw.bpf_node_free(self._lib[], self._ptr)
@@ -1682,14 +1605,14 @@ struct NotchNode(Movable):
 
     var _lib: ArcPointer[MaLib]
     var _engine: ArcPointer[Engine]
-    var _ptr: Handle
+    var _ptr: Handle["notch_node"]
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
         var engine: ArcPointer[Engine],
-        ptr: Handle,
+        ptr: Handle["notch_node"],
         channels: UInt32,
     ):
         self._lib = lib^
@@ -1727,14 +1650,12 @@ struct NotchNode(Movable):
     ) raises MaError:
         """Re-tune the node's filter in place, keeping it attached."""
         var code = raw.notch_node_reinit(self._lib[], self._ptr, format.code(), self._channels, sample_rate, q, frequency)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("notch_node retune failed", code)
+        self._lib[].check("notch_node retune failed", code)
 
     def uninit(mut self) raises MaError:
         """Detach and release the node early; the handle stays valid but empty."""
         var code = raw.notch_node_uninit(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("notch_node uninit failed", code)
+        self._lib[].check("notch_node uninit failed", code)
 
     def __deinit__(deinit self):
         raw.notch_node_free(self._lib[], self._ptr)
@@ -1748,14 +1669,14 @@ struct PeakNode(Movable):
 
     var _lib: ArcPointer[MaLib]
     var _engine: ArcPointer[Engine]
-    var _ptr: Handle
+    var _ptr: Handle["peak_node"]
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
         var engine: ArcPointer[Engine],
-        ptr: Handle,
+        ptr: Handle["peak_node"],
         channels: UInt32,
     ):
         self._lib = lib^
@@ -1795,14 +1716,12 @@ struct PeakNode(Movable):
     ) raises MaError:
         """Re-tune the node's filter in place, keeping it attached."""
         var code = raw.peak_node_reinit(self._lib[], self._ptr, format.code(), self._channels, sample_rate, gain_db, q, frequency)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("peak_node retune failed", code)
+        self._lib[].check("peak_node retune failed", code)
 
     def uninit(mut self) raises MaError:
         """Detach and release the node early; the handle stays valid but empty."""
         var code = raw.peak_node_uninit(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("peak_node uninit failed", code)
+        self._lib[].check("peak_node uninit failed", code)
 
     def __deinit__(deinit self):
         raw.peak_node_free(self._lib[], self._ptr)
@@ -1819,14 +1738,14 @@ struct LoshelfNode(Movable):
 
     var _lib: ArcPointer[MaLib]
     var _engine: ArcPointer[Engine]
-    var _ptr: Handle
+    var _ptr: Handle["loshelf_node"]
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
         var engine: ArcPointer[Engine],
-        ptr: Handle,
+        ptr: Handle["loshelf_node"],
         channels: UInt32,
     ):
         self._lib = lib^
@@ -1866,14 +1785,12 @@ struct LoshelfNode(Movable):
     ) raises MaError:
         """Re-tune the node's filter in place, keeping it attached."""
         var code = raw.loshelf_node_reinit(self._lib[], self._ptr, format.code(), self._channels, sample_rate, gain_db, shelf_slope, frequency)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("loshelf_node retune failed", code)
+        self._lib[].check("loshelf_node retune failed", code)
 
     def uninit(mut self) raises MaError:
         """Detach and release the node early; the handle stays valid but empty."""
         var code = raw.loshelf_node_uninit(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("loshelf_node uninit failed", code)
+        self._lib[].check("loshelf_node uninit failed", code)
 
     def __deinit__(deinit self):
         raw.loshelf_node_free(self._lib[], self._ptr)
@@ -1890,14 +1807,14 @@ struct HishelfNode(Movable):
 
     var _lib: ArcPointer[MaLib]
     var _engine: ArcPointer[Engine]
-    var _ptr: Handle
+    var _ptr: Handle["hishelf_node"]
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
         var engine: ArcPointer[Engine],
-        ptr: Handle,
+        ptr: Handle["hishelf_node"],
         channels: UInt32,
     ):
         self._lib = lib^
@@ -1937,14 +1854,12 @@ struct HishelfNode(Movable):
     ) raises MaError:
         """Re-tune the node's filter in place, keeping it attached."""
         var code = raw.hishelf_node_reinit(self._lib[], self._ptr, format.code(), self._channels, sample_rate, gain_db, shelf_slope, frequency)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("hishelf_node retune failed", code)
+        self._lib[].check("hishelf_node retune failed", code)
 
     def uninit(mut self) raises MaError:
         """Detach and release the node early; the handle stays valid but empty."""
         var code = raw.hishelf_node_uninit(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("hishelf_node uninit failed", code)
+        self._lib[].check("hishelf_node uninit failed", code)
 
     def __deinit__(deinit self):
         raw.hishelf_node_free(self._lib[], self._ptr)

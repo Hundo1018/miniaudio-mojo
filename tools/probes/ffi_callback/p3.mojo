@@ -11,7 +11,7 @@ struct Counter(Source, Movable):
     def read(mut self, buf: OpaquePointer[MutUnsafeUntrackedOrigin], n: Int) -> Int:
         var p = buf.unsafe_bitcast[UInt8]()
         for i in range(n):
-            p[unsafe_offset=i] = self.next
+            p.unsafe_offset(i)[] = self.next
             self.next += 1
         return n
 
@@ -23,12 +23,12 @@ struct Halver(Source, Movable):
         self.calls += 1
         var p = buf.unsafe_bitcast[UInt8]()
         for i in range(n // 2):
-            p[unsafe_offset=i] = 200
+            p.unsafe_offset(i)[] = 200
         return n // 2
 
 def tramp[S: Source](user: OpaquePointer[MutUnsafeUntrackedOrigin], buf: OpaquePointer[MutUnsafeUntrackedOrigin], n: UInt, got: OpaquePointer[MutUnsafeUntrackedOrigin]) -> Int32:
     var s = user.unsafe_bitcast[S]()
-    got.unsafe_bitcast[UInt]()[unsafe_offset=0] = UInt(s[].read(buf, Int(n)))
+    got.unsafe_bitcast[UInt]().unsafe_offset(0)[] = UInt(s[].read(buf, Int(n)))
     return 0
 
 def register[S: Source](lib: OwnedDLHandle, mut src: S):

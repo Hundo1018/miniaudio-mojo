@@ -8,7 +8,6 @@ messages it is handed; the count is how Mojo observes that registering,
 posting and unregistering all took effect.
 """
 
-from miniaudio._cptr import NULL
 from std.testing import assert_equal, assert_true, TestSuite
 
 from miniaudio._lib import MaLib
@@ -94,8 +93,8 @@ def test_operations_before_init_are_invalid() raises:
     assert_equal(raw.log_uninit(lib, lg), MA_SUCCESS)
 
     raw.log_free(lib, lg)
-    assert_equal(raw.log_init(lib, NULL), MA_INVALID_ARGS)
-    raw.log_free(lib, NULL)
+    assert_equal(raw.log_init(lib, None), MA_INVALID_ARGS)
+    raw.log_free(lib, None)
 
 
 def main() raises:

@@ -24,7 +24,7 @@ from std.memory import ArcPointer
 from miniaudio._lib import MaLib
 from miniaudio.decoder import SampleFormat, SAMPLE_FORMAT_F32, SAMPLE_FORMAT_S16
 from miniaudio.pcm_convert import bytes_per_sample, bytes_to_f32, bytes_to_s16
-from miniaudio.result import MaResult, MaError, MA_SUCCESS
+from miniaudio.result import MaResult, MaError
 import miniaudio._ffi.frame_util_raw as raw
 
 
@@ -64,8 +64,7 @@ def deinterleave(
     var code = raw.deinterleave_pcm_frames(
         lib[], format.code(), channels, UInt64(frame_count), interleaved, planes, stride
     )
-    if code != MA_SUCCESS:
-        raise lib[].error("deinterleave_pcm_frames failed", code)
+    lib[].check("deinterleave_pcm_frames failed", code)
     return planes^
 
 
@@ -83,8 +82,7 @@ def interleave(
     var code = raw.interleave_pcm_frames(
         lib[], format.code(), channels, UInt64(frame_count), planes, stride, interleaved
     )
-    if code != MA_SUCCESS:
-        raise lib[].error("interleave_pcm_frames failed", code)
+    lib[].check("interleave_pcm_frames failed", code)
     return interleaved^
 
 
@@ -100,8 +98,7 @@ def silence(
     var code = raw.silence_pcm_frames(
         lib[], frames, UInt64(frame_count), format.code(), channels
     )
-    if code != MA_SUCCESS:
-        raise lib[].error("silence_pcm_frames failed", code)
+    lib[].check("silence_pcm_frames failed", code)
 
 
 def silent_frames(
@@ -143,8 +140,7 @@ def offset_frames(
     var rc = raw.offset_pcm_frames_ptr(
         lib[], frames, UInt64(offset_in_frames), format.code(), channels
     )
-    if rc.result != MA_SUCCESS:
-        raise lib[].error("offset_pcm_frames_ptr failed", rc.result)
+    lib[].check("offset_pcm_frames_ptr failed", rc.result)
     return rc.address - base
 
 
@@ -168,8 +164,7 @@ def offset_frames_const(
     var rc = raw.offset_pcm_frames_const_ptr(
         lib[], frames, UInt64(offset_in_frames), format.code(), channels
     )
-    if rc.result != MA_SUCCESS:
-        raise lib[].error("offset_pcm_frames_const_ptr failed", rc.result)
+    lib[].check("offset_pcm_frames_const_ptr failed", rc.result)
     return rc.address - base
 
 
@@ -191,8 +186,7 @@ def sine_wave(
     var code = raw.debug_fill_pcm_frames_with_sine_wave(
         lib[], frames, frame_count, format.code(), channels, sample_rate
     )
-    if code != MA_SUCCESS:
-        raise lib[].error("debug_fill_pcm_frames_with_sine_wave failed", code)
+    lib[].check("debug_fill_pcm_frames_with_sine_wave failed", code)
     return frames^
 
 

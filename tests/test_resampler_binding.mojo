@@ -5,7 +5,7 @@ no device, engine, or file is involved. All 13 MA_API resampler functions are
 exercised here (positive and negative paths).
 """
 
-from miniaudio._cptr import COpaquePtr, NULL
+from miniaudio._cptr import Handle
 from std.testing import assert_equal, assert_true, TestSuite
 
 from miniaudio._lib import MaLib
@@ -38,7 +38,7 @@ def _sink(n: Int) -> List[Float32]:
     return out^
 
 
-def _ready(lib: MaLib) raises -> COpaquePtr:
+def _ready(lib: MaLib) raises -> Optional[Handle["resampler"]]:
     var rs = raw.resampler_alloc(lib)
     assert_equal(
         raw.resampler_init(lib, rs, FMT_F32, MONO, RATE_IN, RATE_OUT, LINEAR),
@@ -213,18 +213,18 @@ def test_uninit_is_idempotent_and_null_safe() raises:
     assert_equal(raw.resampler_uninit(lib, rs), MA_SUCCESS)
     raw.resampler_free(lib, rs)
 
-    assert_equal(raw.resampler_uninit(lib, NULL), MA_INVALID_ARGS)
+    assert_equal(raw.resampler_uninit(lib, None), MA_INVALID_ARGS)
     assert_equal(
-        raw.resampler_init(lib, NULL, FMT_F32, MONO, RATE_IN, RATE_OUT, LINEAR),
+        raw.resampler_init(lib, None, FMT_F32, MONO, RATE_IN, RATE_OUT, LINEAR),
         MA_INVALID_ARGS,
     )
     assert_equal(
         raw.resampler_init_preallocated(
-            lib, NULL, FMT_F32, MONO, RATE_IN, RATE_OUT, LINEAR
+            lib, None, FMT_F32, MONO, RATE_IN, RATE_OUT, LINEAR
         ),
         MA_INVALID_ARGS,
     )
-    raw.resampler_free(lib, NULL)
+    raw.resampler_free(lib, None)
 
 
 def main() raises:

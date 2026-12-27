@@ -8,7 +8,6 @@ A notch removes one narrow band and leaves everything else alone, so with
 the notch at 1 kHz both DC and the fastest signal come through at unity.
 """
 
-from miniaudio._cptr import NULL
 from std.testing import assert_equal, assert_true, assert_almost_equal, TestSuite
 
 from miniaudio._lib import MaLib
@@ -124,15 +123,15 @@ def test_notch2_rejects_an_uninitialised_or_null_handle() raises:
     assert_equal(raw.notch2_uninit(lib, f), MA_SUCCESS)
     raw.notch2_free(lib, f)
 
-    assert_equal(raw.notch2_uninit(lib, NULL), MA_INVALID_ARGS)
+    assert_equal(raw.notch2_uninit(lib, None), MA_INVALID_ARGS)
     assert_equal(
-        raw.notch2_init(lib, NULL, FMT_F32, MONO, RATE, 0.707107, 1000.0), MA_INVALID_ARGS
+        raw.notch2_init(lib, None, FMT_F32, MONO, RATE, 0.707107, 1000.0), MA_INVALID_ARGS
     )
     assert_equal(
-        raw.notch2_init_preallocated(lib, NULL, FMT_F32, MONO, RATE, 0.707107, 1000.0),
+        raw.notch2_init_preallocated(lib, None, FMT_F32, MONO, RATE, 0.707107, 1000.0),
         MA_INVALID_ARGS,
     )
-    raw.notch2_free(lib, NULL)
+    raw.notch2_free(lib, None)
 
 
 # ---- ma_notch_node -------------------------------------------------------------
@@ -164,7 +163,7 @@ def test_notch_node_rejects_a_missing_engine() raises:
     var node = raw.notch_node_alloc(lib)
 
     assert_equal(
-        raw.notch_node_init(lib, node, NULL, STEREO, RATE, 0.707107, 1000.0),
+        raw.notch_node_init(lib, node, None, STEREO, RATE, 0.707107, 1000.0),
         MA_INVALID_ARGS,
     )
     assert_equal(
@@ -174,7 +173,7 @@ def test_notch_node_rejects_a_missing_engine() raises:
     assert_equal(raw.notch_node_uninit(lib, node), MA_SUCCESS)
 
     raw.notch_node_free(lib, node)
-    raw.notch_node_free(lib, NULL)
+    raw.notch_node_free(lib, None)
 
 
 def main() raises:

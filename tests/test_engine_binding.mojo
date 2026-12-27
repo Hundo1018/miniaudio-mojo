@@ -5,7 +5,7 @@ Deterministic and hardware-independent: every engine runs on the NULL backend
 assert observable progress via get_time_in_pcm_frames.
 """
 
-from miniaudio._cptr import COpaquePtr, NULL
+from miniaudio._cptr import Handle, HandleArg
 from std.testing import assert_equal, assert_true, TestSuite
 from miniaudio.result import MaResult
 from std.time import sleep
@@ -138,40 +138,40 @@ def test_listener_accessors() raises:
 
 def test_null_handle_ops_invalid_args() raises:
     var lib = _lib()
-    assert_equal(raw.engine_init(lib, NULL, True), MA_INVALID_ARGS)
-    assert_equal(raw.engine_uninit(lib, NULL), MA_INVALID_ARGS)
-    assert_equal(raw.engine_start(lib, NULL), MA_INVALID_ARGS)
-    assert_equal(raw.engine_stop(lib, NULL), MA_INVALID_ARGS)
-    assert_equal(raw.engine_play_sound(lib, NULL, WAV_PATH), MA_INVALID_ARGS)
-    assert_equal(raw.engine_get_sample_rate(lib, NULL), UInt32(0))
-    assert_equal(raw.engine_get_channels(lib, NULL), UInt32(0))
-    assert_equal(raw.engine_set_volume(lib, NULL, 1.0), MA_INVALID_ARGS)
-    assert_equal(raw.engine_get_volume(lib, NULL), Float32(0))
-    assert_equal(raw.engine_set_gain_db(lib, NULL, 0.0), MA_INVALID_ARGS)
-    assert_equal(raw.engine_get_gain_db(lib, NULL), Float32(0))
-    assert_equal(raw.engine_get_time_in_pcm_frames(lib, NULL), UInt64(0))
-    assert_equal(raw.engine_play_sound_ex(lib, NULL, WAV_PATH), MA_INVALID_ARGS)
-    assert_equal(raw.engine_get_time_in_milliseconds(lib, NULL), UInt64(0))
-    assert_equal(raw.engine_set_time_in_pcm_frames(lib, NULL, 0), MA_INVALID_ARGS)
-    assert_equal(raw.engine_set_time_in_milliseconds(lib, NULL, 0), MA_INVALID_ARGS)
-    assert_equal(raw.engine_get_listener_count(lib, NULL), UInt32(0))
+    assert_equal(raw.engine_init(lib, None, True), MA_INVALID_ARGS)
+    assert_equal(raw.engine_uninit(lib, None), MA_INVALID_ARGS)
+    assert_equal(raw.engine_start(lib, None), MA_INVALID_ARGS)
+    assert_equal(raw.engine_stop(lib, None), MA_INVALID_ARGS)
+    assert_equal(raw.engine_play_sound(lib, None, WAV_PATH), MA_INVALID_ARGS)
+    assert_equal(raw.engine_get_sample_rate(lib, None), UInt32(0))
+    assert_equal(raw.engine_get_channels(lib, None), UInt32(0))
+    assert_equal(raw.engine_set_volume(lib, None, 1.0), MA_INVALID_ARGS)
+    assert_equal(raw.engine_get_volume(lib, None), Float32(0))
+    assert_equal(raw.engine_set_gain_db(lib, None, 0.0), MA_INVALID_ARGS)
+    assert_equal(raw.engine_get_gain_db(lib, None), Float32(0))
+    assert_equal(raw.engine_get_time_in_pcm_frames(lib, None), UInt64(0))
+    assert_equal(raw.engine_play_sound_ex(lib, None, WAV_PATH), MA_INVALID_ARGS)
+    assert_equal(raw.engine_get_time_in_milliseconds(lib, None), UInt64(0))
+    assert_equal(raw.engine_set_time_in_pcm_frames(lib, None, 0), MA_INVALID_ARGS)
+    assert_equal(raw.engine_set_time_in_milliseconds(lib, None, 0), MA_INVALID_ARGS)
+    assert_equal(raw.engine_get_listener_count(lib, None), UInt32(0))
     assert_equal(
-        raw.engine_find_closest_listener(lib, NULL, 0.0, 0.0, 0.0), UInt32(0)
+        raw.engine_find_closest_listener(lib, None, 0.0, 0.0, 0.0), UInt32(0)
     )
-    assert_equal(raw.engine_listener_is_enabled(lib, NULL, 0), 0)
+    assert_equal(raw.engine_listener_is_enabled(lib, None, 0), 0)
 
     # read on a null handle: MA_INVALID_ARGS, frames_read stays 0
     var nbuf = List[Float32]()
     nbuf.resize(4, Float32(0))
-    var nc = raw.engine_read_pcm_frames(lib, NULL, nbuf, UInt64(2))
+    var nc = raw.engine_read_pcm_frames(lib, None, nbuf, UInt64(2))
     assert_equal(nc.result, MA_INVALID_ARGS)
     assert_equal(nc.value, UInt64(0))
 
     # listener getters on a null handle return a zeroed Vec3 (no crash)
-    var np = raw.engine_listener_get_position(lib, NULL, 0)
+    var np = raw.engine_listener_get_position(lib, None, 0)
     assert_true(np.x == 0.0 and np.y == 0.0 and np.z == 0.0)
     # void setters on a null handle are a safe no-op
-    raw.engine_listener_set_position(lib, NULL, 0, 1.0, 2.0, 3.0)
+    raw.engine_listener_set_position(lib, None, 0, 1.0, 2.0, 3.0)
 
 
 def test_ops_before_init_invalid() raises:
@@ -195,7 +195,7 @@ def test_uninit_uninitialized_is_success() raises:
 
 def test_free_null_handle_is_noop() raises:
     var lib = _lib()
-    raw.engine_free(lib, NULL)  # must not crash
+    raw.engine_free(lib, None)  # must not crash
 
 
 def test_reinit_and_free_initialized() raises:
@@ -218,7 +218,7 @@ comptime STATE_STOPPED: Int = 1
 comptime STATE_STARTED: Int = 2
 
 
-def _stopped_engine(lib: MaLib) raises -> COpaquePtr:
+def _stopped_engine(lib: MaLib) raises -> Optional[Handle["engine"]]:
     """A null-backend engine with its device stopped, so the test is the only reader."""
     var eng = raw.engine_alloc(lib)
     assert_equal(raw.engine_init(lib, eng, True), MA_SUCCESS)
@@ -227,7 +227,7 @@ def _stopped_engine(lib: MaLib) raises -> COpaquePtr:
 
 
 def _pull(
-    lib: MaLib, eng: COpaquePtr
+    lib: MaLib, eng: HandleArg["engine"]
 ) raises -> List[Float32]:
     """One engine period of stereo frames (the engine renders whole periods)."""
     var buf = List[Float32]()
@@ -246,8 +246,8 @@ def _all_equal(samples: List[Float32], value: Float32) -> Bool:
 
 
 def _graph_view(
-    lib: MaLib, eng: COpaquePtr
-) raises -> COpaquePtr:
+    lib: MaLib, eng: HandleArg["engine"]
+) raises -> Optional[Handle["node_graph"]]:
     var g = nraw.node_graph_alloc(lib)
     assert_equal(nraw.node_graph_borrow_engine(lib, g, eng), MA_SUCCESS)
     return g
@@ -364,8 +364,8 @@ def test_node_graph_borrow_negative_paths() raises:
     var g = nraw.node_graph_alloc(lib)
     var cold = raw.engine_alloc(lib)    # never initialised
 
-    assert_equal(nraw.node_graph_borrow_engine(lib, NULL, eng), MA_INVALID_ARGS)
-    assert_equal(nraw.node_graph_borrow_engine(lib, g, NULL), MA_INVALID_ARGS)
+    assert_equal(nraw.node_graph_borrow_engine(lib, None, eng), MA_INVALID_ARGS)
+    assert_equal(nraw.node_graph_borrow_engine(lib, g, None), MA_INVALID_ARGS)
     assert_equal(nraw.node_graph_borrow_engine(lib, g, cold), MA_INVALID_ARGS)
     # A failed borrow leaves the handle empty.
     assert_equal(nraw.node_graph_get_channels(lib, g).result, MA_INVALID_ARGS)
@@ -490,7 +490,7 @@ def test_endpoint_view_notices_when_the_engine_is_uninitialised() raises:
 
     assert_equal(nraw.node_get_input_bus_count(lib, ep).result, MA_INVALID_ARGS)
     assert_equal(nraw.node_get_time(lib, ep).result, MA_INVALID_ARGS)
-    assert_equal(nraw.node_attach_to_endpoint(lib, ep, 0, NULL, 0), MA_INVALID_ARGS)
+    assert_equal(nraw.node_attach_to_endpoint(lib, ep, 0, None, 0), MA_INVALID_ARGS)
     # As an attach *target* it resolves to nothing, too.
     var src = nraw.node_alloc(lib)
     assert_equal(nraw.node_attach_output_bus(lib, src, 0, ep, 0), MA_INVALID_ARGS)
@@ -507,15 +507,15 @@ def test_endpoint_borrow_and_identity_negative_paths() raises:
     var ep = nraw.node_alloc(lib)
     var cold = raw.engine_alloc(lib)    # never initialised
 
-    assert_equal(nraw.node_borrow_engine_endpoint(lib, NULL, eng), MA_INVALID_ARGS)
-    assert_equal(nraw.node_borrow_engine_endpoint(lib, ep, NULL), MA_INVALID_ARGS)
+    assert_equal(nraw.node_borrow_engine_endpoint(lib, None, eng), MA_INVALID_ARGS)
+    assert_equal(nraw.node_borrow_engine_endpoint(lib, ep, None), MA_INVALID_ARGS)
     assert_equal(nraw.node_borrow_engine_endpoint(lib, ep, cold), MA_INVALID_ARGS)
 
     # Identity needs two ready handles.
     assert_equal(nraw.node_is_graph_endpoint(lib, ep, g).result, MA_INVALID_ARGS)  # never borrowed
-    assert_equal(nraw.node_is_graph_endpoint(lib, NULL, g).result, MA_INVALID_ARGS)
+    assert_equal(nraw.node_is_graph_endpoint(lib, None, g).result, MA_INVALID_ARGS)
     assert_equal(nraw.node_borrow_engine_endpoint(lib, ep, eng), MA_SUCCESS)
-    assert_equal(nraw.node_is_graph_endpoint(lib, ep, NULL).result, MA_INVALID_ARGS)
+    assert_equal(nraw.node_is_graph_endpoint(lib, ep, None).result, MA_INVALID_ARGS)
 
     raw.engine_free(lib, cold)
     nraw.node_free(lib, ep)
@@ -604,8 +604,8 @@ def test_log_borrow_negative_paths() raises:
     var lg = syraw.log_alloc(lib)
     var cold = raw.engine_alloc(lib)    # never initialised
 
-    assert_equal(syraw.log_borrow_engine(lib, NULL, eng), MA_INVALID_ARGS)
-    assert_equal(syraw.log_borrow_engine(lib, lg, NULL), MA_INVALID_ARGS)
+    assert_equal(syraw.log_borrow_engine(lib, None, eng), MA_INVALID_ARGS)
+    assert_equal(syraw.log_borrow_engine(lib, lg, None), MA_INVALID_ARGS)
     assert_equal(syraw.log_borrow_engine(lib, lg, cold), MA_INVALID_ARGS)
     assert_equal(syraw.log_post(lib, lg, UInt32(3), "unborrowed"), MA_INVALID_ARGS)
 
@@ -745,8 +745,8 @@ def test_device_borrow_negative_paths() raises:
     var dev = draw.device_alloc(lib)
     var cold = raw.engine_alloc(lib)    # never initialised
 
-    assert_equal(draw.device_borrow_engine(lib, NULL, eng), MA_INVALID_ARGS)
-    assert_equal(draw.device_borrow_engine(lib, dev, NULL), MA_INVALID_ARGS)
+    assert_equal(draw.device_borrow_engine(lib, None, eng), MA_INVALID_ARGS)
+    assert_equal(draw.device_borrow_engine(lib, dev, None), MA_INVALID_ARGS)
     assert_equal(draw.device_borrow_engine(lib, dev, cold), MA_INVALID_ARGS)
     assert_equal(draw.device_get_state(lib, dev), 0)
 
@@ -861,8 +861,8 @@ def test_resource_manager_borrow_negative_paths() raises:
     var rm = rraw.resource_manager_alloc(lib)
     var cold = raw.engine_alloc(lib)    # never initialised
 
-    assert_equal(rraw.resource_manager_borrow_engine(lib, NULL, eng), MA_INVALID_ARGS)
-    assert_equal(rraw.resource_manager_borrow_engine(lib, rm, NULL), MA_INVALID_ARGS)
+    assert_equal(rraw.resource_manager_borrow_engine(lib, None, eng), MA_INVALID_ARGS)
+    assert_equal(rraw.resource_manager_borrow_engine(lib, rm, None), MA_INVALID_ARGS)
     assert_equal(rraw.resource_manager_borrow_engine(lib, rm, cold), MA_INVALID_ARGS)
     assert_equal(rraw.resource_manager_has_log(lib, rm).result, MA_INVALID_ARGS)
 
@@ -883,10 +883,10 @@ def test_resource_manager_borrow_negative_paths() raises:
 
 def _engine_node(
     lib: MaLib,
-    eng: COpaquePtr,
+    eng: HandleArg["engine"],
     flags: UInt32 = FLAGS_PASS_THROUGH,
     preallocated: Bool = False,
-) raises -> COpaquePtr:
+) raises -> Optional[Handle["engine_node"]]:
     var n = nraw.engine_node_alloc(lib)
     assert_true(Bool(n))
     var code: MaResult
@@ -921,7 +921,7 @@ def test_engine_node_heap_size_negative_paths() raises:
     var eng = _stopped_engine(lib)
     var cold = raw.engine_alloc(lib)    # never initialised
 
-    var none = nraw.engine_node_get_heap_size(lib, NULL, 0, 0, 0, 0)
+    var none = nraw.engine_node_get_heap_size(lib, None, 0, 0, 0, 0)
     assert_equal(none.result, MA_INVALID_ARGS)
     assert_equal(none.value, UInt64(0))
     assert_equal(nraw.engine_node_get_heap_size(lib, cold, 0, 0, 0, 0).result, MA_INVALID_ARGS)
@@ -1066,13 +1066,13 @@ def test_engine_node_init_negative_paths() raises:
     var n = nraw.engine_node_alloc(lib)
     var cold = raw.engine_alloc(lib)    # never initialised
 
-    assert_equal(nraw.engine_node_init(lib, NULL, eng, 0, 0, 0, 0, 0), MA_INVALID_ARGS)
-    assert_equal(nraw.engine_node_init(lib, n, NULL, 0, 0, 0, 0, 0), MA_INVALID_ARGS)
+    assert_equal(nraw.engine_node_init(lib, None, eng, 0, 0, 0, 0, 0), MA_INVALID_ARGS)
+    assert_equal(nraw.engine_node_init(lib, n, None, 0, 0, 0, 0, 0), MA_INVALID_ARGS)
     assert_equal(nraw.engine_node_init(lib, n, cold, 0, 0, 0, 0, 0), MA_INVALID_ARGS)
-    assert_equal(nraw.engine_node_init_preallocated(lib, NULL, eng, 0, 0, 0, 0, 0), MA_INVALID_ARGS)
-    assert_equal(nraw.engine_node_init_preallocated(lib, n, NULL, 0, 0, 0, 0, 0), MA_INVALID_ARGS)
-    assert_equal(nraw.engine_node_uninit(lib, NULL), MA_INVALID_ARGS)
-    nraw.engine_node_free(lib, NULL)
+    assert_equal(nraw.engine_node_init_preallocated(lib, None, eng, 0, 0, 0, 0, 0), MA_INVALID_ARGS)
+    assert_equal(nraw.engine_node_init_preallocated(lib, n, None, 0, 0, 0, 0, 0), MA_INVALID_ARGS)
+    assert_equal(nraw.engine_node_uninit(lib, None), MA_INVALID_ARGS)
+    nraw.engine_node_free(lib, None)
 
     # A listener that does not exist cannot be pinned to (255 means "closest").
     assert_true(raw.engine_get_listener_count(lib, eng) < UInt32(200))
@@ -1096,7 +1096,7 @@ def test_engine_node_init_negative_paths() raises:
     raw.engine_free(lib, eng)
 
 
-def _expect_quiet_listener_calls(lib: MaLib, eng: COpaquePtr) raises:
+def _expect_quiet_listener_calls(lib: MaLib, eng: HandleArg["engine"]) raises:
     """Setters do nothing and getters answer zeros on a handle that is not a ready engine."""
     raw.engine_listener_set_direction(lib, eng, 0, 1.0, 2.0, 3.0)
     var d = raw.engine_listener_get_direction(lib, eng, 0)
@@ -1116,7 +1116,7 @@ def _expect_quiet_listener_calls(lib: MaLib, eng: COpaquePtr) raises:
 
 def test_listener_calls_on_a_null_handle_are_quiet_no_ops() raises:
     var lib = _lib()
-    _expect_quiet_listener_calls(lib, NULL)
+    _expect_quiet_listener_calls(lib, None)
 
 
 def test_listener_calls_on_an_uninitialised_engine_are_quiet_no_ops() raises:
@@ -1129,7 +1129,7 @@ def test_listener_calls_on_an_uninitialised_engine_are_quiet_no_ops() raises:
 
 def test_offline_init_and_job_pump_contracts() raises:
     var lib = _lib()
-    assert_equal(raw.engine_init_offline(lib, NULL, 2, 48000, False), MA_INVALID_ARGS)
+    assert_equal(raw.engine_init_offline(lib, None, 2, 48000, False), MA_INVALID_ARGS)
     var eng = raw.engine_alloc(lib)
     assert_equal(raw.engine_init_offline(lib, eng, 0, 48000, False), MA_INVALID_ARGS)
     assert_equal(raw.engine_init_offline(lib, eng, 2, 0, False), MA_INVALID_ARGS)
@@ -1138,7 +1138,7 @@ def test_offline_init_and_job_pump_contracts() raises:
     var rc = raw.engine_process_jobs(lib, eng, 4)
     assert_equal(rc.result, MA_SUCCESS)
     assert_equal(rc.value, UInt32(0))  # nothing queued
-    assert_equal(raw.engine_process_jobs(lib, NULL, 4).result, MA_INVALID_ARGS)
+    assert_equal(raw.engine_process_jobs(lib, None, 4).result, MA_INVALID_ARGS)
     assert_equal(raw.engine_init_offline(lib, eng, 1, 44100, True), MA_SUCCESS)  # re-init
     assert_equal(raw.engine_get_channels(lib, eng), UInt32(1))
     assert_equal(raw.engine_process_jobs(lib, eng, 4).result, MA_INVALID_OPERATION)

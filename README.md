@@ -158,6 +158,7 @@ pixi run gate               # test + coverage: the definition of done (about 20 
 pixi run test-sound         # one family; see pixi.toml for the full list
 pixi run coverage-binding   # every shim export bound, @binds valid, exclusions justified
 pixi run coverage-shim      # gcov line coverage of the shim, at least 95%
+pixi run check-compile-fail  # wrong handle kinds and bare-integer modes do not compile
 pixi run check-enum-values  # Mojo enum cases equal their miniaudio.h values
 ```
 

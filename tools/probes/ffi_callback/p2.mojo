@@ -2,7 +2,7 @@ from std.ffi import OwnedDLHandle
 from std.memory import OpaquePointer
 
 def fill7(user: OpaquePointer[MutUnsafeUntrackedOrigin], buf: OpaquePointer[MutUnsafeUntrackedOrigin], n: UInt, got: OpaquePointer[MutUnsafeUntrackedOrigin]) -> Int32:
-    got.unsafe_bitcast[UInt]()[unsafe_offset=0] = n
+    got.unsafe_bitcast[UInt]().unsafe_offset(0)[] = n
     return 0
 
 def main() raises:

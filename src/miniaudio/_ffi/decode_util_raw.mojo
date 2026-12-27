@@ -12,7 +12,7 @@ exactly once when `result` is MA_SUCCESS (it is NULL otherwise). `format`,
 counts frames, not samples.
 """
 
-from miniaudio._cptr import COpaquePtr, NULL, nullable
+from miniaudio._cptr import COpaquePtr, HandleArg, NULL, nullable
 from miniaudio._lib import MaLib
 from miniaudio.result import MaResult
 
@@ -116,7 +116,7 @@ def decode_memory(
 
 def decode_from_vfs(
     lib: MaLib,
-    vfs: COpaquePtr,
+    vfs: HandleArg["vfs"],
     path: String,
     format: Int,
     channels: UInt32,
@@ -132,7 +132,7 @@ def decode_from_vfs(
     var sr = [UInt32(0)]
     var code = MaResult(
         lib.call["ma_shim_decode_from_vfs", Int32](
-            vfs,
+            vfs.raw,
             nullable(path_c.as_bytes().unsafe_ptr()),
             Int32(format),
             channels,

@@ -8,7 +8,7 @@ two are compared directly below — at the same rates they must agree frame for
 frame.
 """
 
-from miniaudio._cptr import COpaquePtr, NULL
+from miniaudio._cptr import Handle
 from std.testing import assert_equal, assert_true, TestSuite
 
 from miniaudio._lib import MaLib
@@ -40,7 +40,7 @@ def _sink(n: Int) -> List[Float32]:
     return out^
 
 
-def _ready(lib: MaLib) raises -> COpaquePtr:
+def _ready(lib: MaLib) raises -> Optional[Handle["linear_resampler"]]:
     var rs = raw.linear_resampler_alloc(lib)
     assert_true(Bool(rs))
     assert_equal(
@@ -209,18 +209,18 @@ def test_operations_on_an_uninitialised_handle_are_invalid() raises:
     assert_equal(raw.linear_resampler_uninit(lib, rs), MA_SUCCESS)
 
     raw.linear_resampler_free(lib, rs)
-    assert_equal(raw.linear_resampler_uninit(lib, NULL), MA_INVALID_ARGS)
+    assert_equal(raw.linear_resampler_uninit(lib, None), MA_INVALID_ARGS)
     assert_equal(
-        raw.linear_resampler_init(lib, NULL, FMT_F32, MONO, RATE_IN, RATE_OUT),
+        raw.linear_resampler_init(lib, None, FMT_F32, MONO, RATE_IN, RATE_OUT),
         MA_INVALID_ARGS,
     )
     assert_equal(
         raw.linear_resampler_init_preallocated(
-            lib, NULL, FMT_F32, MONO, RATE_IN, RATE_OUT
+            lib, None, FMT_F32, MONO, RATE_IN, RATE_OUT
         ),
         MA_INVALID_ARGS,
     )
-    raw.linear_resampler_free(lib, NULL)
+    raw.linear_resampler_free(lib, None)
 
 
 def main() raises:

@@ -20,7 +20,7 @@ explicit capacity that is clamped to the list length, so a short list cannot be
 overrun.
 """
 
-from miniaudio._cptr import COpaquePtr, NULL, nullable
+from miniaudio._cptr import COpaquePtr, Handle, HandleArg, live, nullable
 from miniaudio._lib import MaLib
 from miniaudio.result import MaResult
 from miniaudio._ffi.spatializer_raw import MaU32, MaBool
@@ -258,47 +258,47 @@ def dl_call_f64(lib: MaLib, proc: COpaquePtr, arg: Float64) -> MaF64:
 # ---- spinlock ---------------------------------------------------------------
 
 
-def spinlock_alloc(lib: MaLib) -> COpaquePtr:
-    return lib.call["ma_shim_spinlock_alloc", COpaquePtr]()
+def spinlock_alloc(lib: MaLib) -> Optional[Handle["spinlock"]]:
+    return live["spinlock"](lib.call["ma_shim_spinlock_alloc", COpaquePtr]())
 
 
-def spinlock_free(lib: MaLib, h: COpaquePtr):
-    lib.call["ma_shim_spinlock_free", NoneType](h)
+def spinlock_free(lib: MaLib, h: HandleArg["spinlock"]):
+    lib.call["ma_shim_spinlock_free", NoneType](h.raw)
 
 
-def spinlock_lock(lib: MaLib, h: COpaquePtr) -> MaResult:
+def spinlock_lock(lib: MaLib, h: HandleArg["spinlock"]) -> MaResult:
     """Spins (yielding) until the lock is held. Locking twice from one thread hangs."""
-    return MaResult(lib.call["ma_shim_spinlock_lock", Int32](h))
+    return MaResult(lib.call["ma_shim_spinlock_lock", Int32](h.raw))
 
 
-def spinlock_lock_noyield(lib: MaLib, h: COpaquePtr) -> MaResult:
-    return MaResult(lib.call["ma_shim_spinlock_lock_noyield", Int32](h))
+def spinlock_lock_noyield(lib: MaLib, h: HandleArg["spinlock"]) -> MaResult:
+    return MaResult(lib.call["ma_shim_spinlock_lock_noyield", Int32](h.raw))
 
 
-def spinlock_unlock(lib: MaLib, h: COpaquePtr) -> MaResult:
-    return MaResult(lib.call["ma_shim_spinlock_unlock", Int32](h))
+def spinlock_unlock(lib: MaLib, h: HandleArg["spinlock"]) -> MaResult:
+    return MaResult(lib.call["ma_shim_spinlock_unlock", Int32](h.raw))
 
 
-def spinlock_is_locked(lib: MaLib, h: COpaquePtr) -> MaBool:
+def spinlock_is_locked(lib: MaLib, h: HandleArg["spinlock"]) -> MaBool:
     var holder = [Int32(0)]
-    var code = MaResult(lib.call["ma_shim_spinlock_is_locked", Int32](h, nullable(holder.unsafe_ptr())))
+    var code = MaResult(lib.call["ma_shim_spinlock_is_locked", Int32](h.raw, nullable(holder.unsafe_ptr())))
     return MaBool(code, holder[0] != 0)
 
 
 # ---- duplex_rb --------------------------------------------------------------
 
 
-def duplex_rb_alloc(lib: MaLib) -> COpaquePtr:
-    return lib.call["ma_shim_duplex_rb_alloc", COpaquePtr]()
+def duplex_rb_alloc(lib: MaLib) -> Optional[Handle["duplex_rb"]]:
+    return live["duplex_rb"](lib.call["ma_shim_duplex_rb_alloc", COpaquePtr]())
 
 
-def duplex_rb_free(lib: MaLib, h: COpaquePtr):
-    lib.call["ma_shim_duplex_rb_free", NoneType](h)
+def duplex_rb_free(lib: MaLib, h: HandleArg["duplex_rb"]):
+    lib.call["ma_shim_duplex_rb_free", NoneType](h.raw)
 
 
 def duplex_rb_init(
     lib: MaLib,
-    h: COpaquePtr,
+    h: HandleArg["duplex_rb"],
     capture_format: Int,
     capture_channels: UInt32,
     sample_rate: UInt32,
@@ -307,7 +307,7 @@ def duplex_rb_init(
 ) -> MaResult:
     return MaResult(
         lib.call["ma_shim_duplex_rb_init", Int32](
-            h,
+            h.raw,
             Int32(capture_format),
             capture_channels,
             sample_rate,
@@ -317,49 +317,49 @@ def duplex_rb_init(
     )
 
 
-def duplex_rb_uninit(lib: MaLib, h: COpaquePtr) -> MaResult:
-    return MaResult(lib.call["ma_shim_duplex_rb_uninit", Int32](h))
+def duplex_rb_uninit(lib: MaLib, h: HandleArg["duplex_rb"]) -> MaResult:
+    return MaResult(lib.call["ma_shim_duplex_rb_uninit", Int32](h.raw))
 
 
 def duplex_rb_write(
-    lib: MaLib, h: COpaquePtr, src: List[Float32], frame_count: UInt32
+    lib: MaLib, h: HandleArg["duplex_rb"], src: List[Float32], frame_count: UInt32
 ) -> MaU32:
     """Copies up to frame_count frames from `src`; `src` must hold that many frames
     of the buffer's format (f32 samples here). Returns (code, frames_written)."""
     var holder = [UInt32(0)]
     var code = MaResult(
         lib.call["ma_shim_duplex_rb_write", Int32](
-            h, _addr(src), frame_count, nullable(holder.unsafe_ptr())
+            h.raw, _addr(src), frame_count, nullable(holder.unsafe_ptr())
         )
     )
     return MaU32(code, holder[0])
 
 
 def duplex_rb_read(
-    lib: MaLib, h: COpaquePtr, mut dst: List[Float32], frame_count: UInt32
+    lib: MaLib, h: HandleArg["duplex_rb"], mut dst: List[Float32], frame_count: UInt32
 ) -> MaU32:
     """Copies up to frame_count frames into `dst`. Returns (code, frames_read)."""
     var holder = [UInt32(0)]
     var code = MaResult(
         lib.call["ma_shim_duplex_rb_read", Int32](
-            h, _addr(dst), frame_count, nullable(holder.unsafe_ptr())
+            h.raw, _addr(dst), frame_count, nullable(holder.unsafe_ptr())
         )
     )
     return MaU32(code, holder[0])
 
 
-def duplex_rb_available_read(lib: MaLib, h: COpaquePtr) -> MaU32:
+def duplex_rb_available_read(lib: MaLib, h: HandleArg["duplex_rb"]) -> MaU32:
     var holder = [UInt32(0)]
     var code = MaResult(
-        lib.call["ma_shim_duplex_rb_available_read", Int32](h, nullable(holder.unsafe_ptr()))
+        lib.call["ma_shim_duplex_rb_available_read", Int32](h.raw, nullable(holder.unsafe_ptr()))
     )
     return MaU32(code, holder[0])
 
 
-def duplex_rb_available_write(lib: MaLib, h: COpaquePtr) -> MaU32:
+def duplex_rb_available_write(lib: MaLib, h: HandleArg["duplex_rb"]) -> MaU32:
     var holder = [UInt32(0)]
     var code = MaResult(
-        lib.call["ma_shim_duplex_rb_available_write", Int32](h, nullable(holder.unsafe_ptr()))
+        lib.call["ma_shim_duplex_rb_available_write", Int32](h.raw, nullable(holder.unsafe_ptr()))
     )
     return MaU32(code, holder[0])
 

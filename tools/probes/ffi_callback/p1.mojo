@@ -4,8 +4,8 @@ from std.memory import OpaquePointer
 def fill7(user: OpaquePointer[MutUnsafeUntrackedOrigin], buf: OpaquePointer[MutUnsafeUntrackedOrigin], n: UInt, got: OpaquePointer[MutUnsafeUntrackedOrigin]) -> Int32:
     var p = buf.unsafe_bitcast[UInt8]()
     for i in range(Int(n)):
-        p[unsafe_offset=i] = 7
-    got.unsafe_bitcast[UInt]()[unsafe_offset=0] = n
+        p.unsafe_offset(i)[] = 7
+    got.unsafe_bitcast[UInt]().unsafe_offset(0)[] = n
     return 0
 
 def main() raises:

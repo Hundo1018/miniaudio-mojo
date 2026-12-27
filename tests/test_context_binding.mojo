@@ -5,7 +5,7 @@ so enumeration returns miniaudio's synthetic devices. All 9 MA_API context
 functions are exercised here (positive and negative paths).
 """
 
-from miniaudio._cptr import COpaquePtr, NULL
+from miniaudio._cptr import Handle
 from std.testing import assert_equal, assert_true, TestSuite
 
 from miniaudio._lib import MaLib
@@ -20,7 +20,7 @@ def _lib() raises -> MaLib:
     return MaLib.default()
 
 
-def _context(lib: MaLib) raises -> COpaquePtr:
+def _context(lib: MaLib) raises -> Optional[Handle["context"]]:
     var c = raw.context_alloc(lib)
     assert_true(Bool(c))
     assert_equal(raw.context_init(lib, c), MA_SUCCESS)
@@ -93,8 +93,8 @@ def test_operations_before_init_are_invalid() raises:
     assert_equal(raw.context_uninit(lib, c), MA_SUCCESS)
 
     raw.context_free(lib, c)
-    assert_equal(raw.context_init(lib, NULL), MA_INVALID_ARGS)
-    raw.context_free(lib, NULL)
+    assert_equal(raw.context_init(lib, None), MA_INVALID_ARGS)
+    raw.context_free(lib, None)
 
 
 def main() raises:

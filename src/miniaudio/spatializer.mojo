@@ -46,10 +46,10 @@ struct SpatializerListener(Movable):
     """
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["spatializer_listener"]
 
     def __init__(
-        out self, var lib: ArcPointer[MaLib], ptr: Handle
+        out self, var lib: ArcPointer[MaLib], ptr: Handle["spatializer_listener"]
     ):
         self._lib = lib^
         self._ptr = ptr
@@ -61,8 +61,7 @@ struct SpatializerListener(Movable):
         channels_out: UInt32 = 2,
     ) raises MaError -> UInt64:
         var rc = raw.spatializer_listener_get_heap_size(lib[], channels_out)
-        if rc.result != MA_SUCCESS:
-            raise lib[].error("spatializer listener heap size failed", rc.result)
+        lib[].check("spatializer listener heap size failed", rc.result)
         return rc.value
 
     @staticmethod
@@ -89,8 +88,7 @@ struct SpatializerListener(Movable):
     def channel_map(self) raises MaError -> List[UInt8]:
         """Output channel map as ma_channel codes (stereo: side left, side right)."""
         var rc = raw.spatializer_listener_get_channel_map(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("spatializer listener channel map query failed", rc.result)
+        self._lib[].check("spatializer listener channel map query failed", rc.result)
         return rc.value.copy()
 
     def set_cone(
@@ -100,87 +98,72 @@ struct SpatializerListener(Movable):
         var code = raw.spatializer_listener_set_cone(
             self._lib[], self._ptr, inner_angle, outer_angle, outer_gain
         )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("spatializer listener set_cone failed", code)
+        self._lib[].check("spatializer listener set_cone failed", code)
 
     def cone(self) raises MaError -> MaCone:
         var rc = raw.spatializer_listener_get_cone(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("spatializer listener cone query failed", rc.result)
+        self._lib[].check("spatializer listener cone query failed", rc.result)
         return rc.value.copy()
 
     def set_position(mut self, x: Float32, y: Float32, z: Float32) raises MaError:
         var code = raw.spatializer_listener_set_position(self._lib[], self._ptr, x, y, z)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("spatializer listener set_position failed", code)
+        self._lib[].check("spatializer listener set_position failed", code)
 
     def position(self) raises MaError -> Vec3:
         var rc = raw.spatializer_listener_get_position(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("spatializer listener position query failed", rc.result)
+        self._lib[].check("spatializer listener position query failed", rc.result)
         return rc.value.copy()
 
     def set_direction(mut self, x: Float32, y: Float32, z: Float32) raises MaError:
         var code = raw.spatializer_listener_set_direction(self._lib[], self._ptr, x, y, z)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("spatializer listener set_direction failed", code)
+        self._lib[].check("spatializer listener set_direction failed", code)
 
     def direction(self) raises MaError -> Vec3:
         var rc = raw.spatializer_listener_get_direction(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("spatializer listener direction query failed", rc.result)
+        self._lib[].check("spatializer listener direction query failed", rc.result)
         return rc.value.copy()
 
     def set_velocity(mut self, x: Float32, y: Float32, z: Float32) raises MaError:
         var code = raw.spatializer_listener_set_velocity(self._lib[], self._ptr, x, y, z)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("spatializer listener set_velocity failed", code)
+        self._lib[].check("spatializer listener set_velocity failed", code)
 
     def velocity(self) raises MaError -> Vec3:
         var rc = raw.spatializer_listener_get_velocity(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("spatializer listener velocity query failed", rc.result)
+        self._lib[].check("spatializer listener velocity query failed", rc.result)
         return rc.value.copy()
 
     def set_speed_of_sound(mut self, value: Float32) raises MaError:
         var code = raw.spatializer_listener_set_speed_of_sound(self._lib[], self._ptr, value)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("spatializer listener set_speed_of_sound failed", code)
+        self._lib[].check("spatializer listener set_speed_of_sound failed", code)
 
     def speed_of_sound(self) raises MaError -> Float32:
         var rc = raw.spatializer_listener_get_speed_of_sound(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("spatializer listener speed_of_sound query failed", rc.result)
+        self._lib[].check("spatializer listener speed_of_sound query failed", rc.result)
         return rc.value
 
     def set_world_up(mut self, x: Float32, y: Float32, z: Float32) raises MaError:
         var code = raw.spatializer_listener_set_world_up(self._lib[], self._ptr, x, y, z)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("spatializer listener set_world_up failed", code)
+        self._lib[].check("spatializer listener set_world_up failed", code)
 
     def world_up(self) raises MaError -> Vec3:
         var rc = raw.spatializer_listener_get_world_up(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("spatializer listener world_up query failed", rc.result)
+        self._lib[].check("spatializer listener world_up query failed", rc.result)
         return rc.value.copy()
 
     def set_enabled(mut self, enabled: Bool) raises MaError:
         """A disabled listener hears silence."""
         var code = raw.spatializer_listener_set_enabled(self._lib[], self._ptr, enabled)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("spatializer listener set_enabled failed", code)
+        self._lib[].check("spatializer listener set_enabled failed", code)
 
     def is_enabled(self) raises MaError -> Bool:
         var rc = raw.spatializer_listener_is_enabled(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("spatializer listener is_enabled query failed", rc.result)
+        self._lib[].check("spatializer listener is_enabled query failed", rc.result)
         return rc.value
 
     def uninit(mut self) raises MaError:
         """Release the object early; the handle stays valid but empty."""
         var code = raw.spatializer_listener_uninit(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("spatializer listener uninit failed", code)
+        self._lib[].check("spatializer listener uninit failed", code)
 
     def __deinit__(deinit self):
         raw.spatializer_listener_free(self._lib[], self._ptr)
@@ -194,10 +177,10 @@ struct Spatializer(Movable):
     """
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["spatializer"]
 
     def __init__(
-        out self, var lib: ArcPointer[MaLib], ptr: Handle
+        out self, var lib: ArcPointer[MaLib], ptr: Handle["spatializer"]
     ):
         self._lib = lib^
         self._ptr = ptr
@@ -210,8 +193,7 @@ struct Spatializer(Movable):
         channels_out: UInt32 = 2,
     ) raises MaError -> UInt64:
         var rc = raw.spatializer_get_heap_size(lib[], channels_in, channels_out)
-        if rc.result != MA_SUCCESS:
-            raise lib[].error("spatializer heap size failed", rc.result)
+        lib[].check("spatializer heap size failed", rc.result)
         return rc.value
 
     @staticmethod
@@ -251,8 +233,7 @@ struct Spatializer(Movable):
         var code = raw.spatializer_process(
             self._lib[], self._ptr, listener._ptr, out, input, UInt64(frames)
         )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("spatializer process failed", code)
+        self._lib[].check("spatializer process failed", code)
         return out^
 
     def relative_to(self, listener: SpatializerListener) raises MaError -> RelativeTransform:
@@ -260,108 +241,89 @@ struct Spatializer(Movable):
         var rc = raw.spatializer_get_relative_position_and_direction(
             self._lib[], self._ptr, listener._ptr
         )
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("spatializer relative transform failed", rc.result)
+        self._lib[].check("spatializer relative transform failed", rc.result)
         return RelativeTransform(rc.position.copy(), rc.direction.copy())
 
     def set_master_volume(mut self, value: Float32) raises MaError:
         var code = raw.spatializer_set_master_volume(self._lib[], self._ptr, value)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("spatializer set_master_volume failed", code)
+        self._lib[].check("spatializer set_master_volume failed", code)
 
     def master_volume(self) raises MaError -> Float32:
         var rc = raw.spatializer_get_master_volume(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("spatializer master_volume query failed", rc.result)
+        self._lib[].check("spatializer master_volume query failed", rc.result)
         return rc.value
 
     def input_channels(self) raises MaError -> UInt32:
         var rc = raw.spatializer_get_input_channels(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("spatializer input_channels query failed", rc.result)
+        self._lib[].check("spatializer input_channels query failed", rc.result)
         return rc.value
 
     def output_channels(self) raises MaError -> UInt32:
         var rc = raw.spatializer_get_output_channels(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("spatializer output_channels query failed", rc.result)
+        self._lib[].check("spatializer output_channels query failed", rc.result)
         return rc.value
 
     def set_attenuation_model(mut self, value: AttenuationModel) raises MaError:
         var code = raw.spatializer_set_attenuation_model(self._lib[], self._ptr, value.code())
-        if code != MA_SUCCESS:
-            raise self._lib[].error("spatializer set_attenuation_model failed", code)
+        self._lib[].check("spatializer set_attenuation_model failed", code)
 
     def attenuation_model(self) raises MaError -> AttenuationModel:
         var rc = raw.spatializer_get_attenuation_model(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("spatializer attenuation_model query failed", rc.result)
+        self._lib[].check("spatializer attenuation_model query failed", rc.result)
         return AttenuationModel.from_code(rc.value)
 
     def set_positioning(mut self, value: Positioning) raises MaError:
         var code = raw.spatializer_set_positioning(self._lib[], self._ptr, value.code())
-        if code != MA_SUCCESS:
-            raise self._lib[].error("spatializer set_positioning failed", code)
+        self._lib[].check("spatializer set_positioning failed", code)
 
     def positioning(self) raises MaError -> Positioning:
         var rc = raw.spatializer_get_positioning(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("spatializer positioning query failed", rc.result)
+        self._lib[].check("spatializer positioning query failed", rc.result)
         return Positioning.from_code(rc.value)
 
     def set_rolloff(mut self, value: Float32) raises MaError:
         var code = raw.spatializer_set_rolloff(self._lib[], self._ptr, value)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("spatializer set_rolloff failed", code)
+        self._lib[].check("spatializer set_rolloff failed", code)
 
     def rolloff(self) raises MaError -> Float32:
         var rc = raw.spatializer_get_rolloff(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("spatializer rolloff query failed", rc.result)
+        self._lib[].check("spatializer rolloff query failed", rc.result)
         return rc.value
 
     def set_min_gain(mut self, value: Float32) raises MaError:
         var code = raw.spatializer_set_min_gain(self._lib[], self._ptr, value)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("spatializer set_min_gain failed", code)
+        self._lib[].check("spatializer set_min_gain failed", code)
 
     def min_gain(self) raises MaError -> Float32:
         var rc = raw.spatializer_get_min_gain(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("spatializer min_gain query failed", rc.result)
+        self._lib[].check("spatializer min_gain query failed", rc.result)
         return rc.value
 
     def set_max_gain(mut self, value: Float32) raises MaError:
         var code = raw.spatializer_set_max_gain(self._lib[], self._ptr, value)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("spatializer set_max_gain failed", code)
+        self._lib[].check("spatializer set_max_gain failed", code)
 
     def max_gain(self) raises MaError -> Float32:
         var rc = raw.spatializer_get_max_gain(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("spatializer max_gain query failed", rc.result)
+        self._lib[].check("spatializer max_gain query failed", rc.result)
         return rc.value
 
     def set_min_distance(mut self, value: Float32) raises MaError:
         var code = raw.spatializer_set_min_distance(self._lib[], self._ptr, value)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("spatializer set_min_distance failed", code)
+        self._lib[].check("spatializer set_min_distance failed", code)
 
     def min_distance(self) raises MaError -> Float32:
         var rc = raw.spatializer_get_min_distance(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("spatializer min_distance query failed", rc.result)
+        self._lib[].check("spatializer min_distance query failed", rc.result)
         return rc.value
 
     def set_max_distance(mut self, value: Float32) raises MaError:
         var code = raw.spatializer_set_max_distance(self._lib[], self._ptr, value)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("spatializer set_max_distance failed", code)
+        self._lib[].check("spatializer set_max_distance failed", code)
 
     def max_distance(self) raises MaError -> Float32:
         var rc = raw.spatializer_get_max_distance(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("spatializer max_distance query failed", rc.result)
+        self._lib[].check("spatializer max_distance query failed", rc.result)
         return rc.value
 
     def set_cone(
@@ -371,75 +333,62 @@ struct Spatializer(Movable):
         var code = raw.spatializer_set_cone(
             self._lib[], self._ptr, inner_angle, outer_angle, outer_gain
         )
-        if code != MA_SUCCESS:
-            raise self._lib[].error("spatializer set_cone failed", code)
+        self._lib[].check("spatializer set_cone failed", code)
 
     def cone(self) raises MaError -> MaCone:
         var rc = raw.spatializer_get_cone(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("spatializer cone query failed", rc.result)
+        self._lib[].check("spatializer cone query failed", rc.result)
         return rc.value.copy()
 
     def set_doppler_factor(mut self, value: Float32) raises MaError:
         var code = raw.spatializer_set_doppler_factor(self._lib[], self._ptr, value)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("spatializer set_doppler_factor failed", code)
+        self._lib[].check("spatializer set_doppler_factor failed", code)
 
     def doppler_factor(self) raises MaError -> Float32:
         var rc = raw.spatializer_get_doppler_factor(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("spatializer doppler_factor query failed", rc.result)
+        self._lib[].check("spatializer doppler_factor query failed", rc.result)
         return rc.value
 
     def set_directional_attenuation_factor(mut self, value: Float32) raises MaError:
         var code = raw.spatializer_set_directional_attenuation_factor(self._lib[], self._ptr, value)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("spatializer set_directional_attenuation_factor failed", code)
+        self._lib[].check("spatializer set_directional_attenuation_factor failed", code)
 
     def directional_attenuation_factor(self) raises MaError -> Float32:
         var rc = raw.spatializer_get_directional_attenuation_factor(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("spatializer directional_attenuation_factor query failed", rc.result)
+        self._lib[].check("spatializer directional_attenuation_factor query failed", rc.result)
         return rc.value
 
     def set_position(mut self, x: Float32, y: Float32, z: Float32) raises MaError:
         var code = raw.spatializer_set_position(self._lib[], self._ptr, x, y, z)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("spatializer set_position failed", code)
+        self._lib[].check("spatializer set_position failed", code)
 
     def position(self) raises MaError -> Vec3:
         var rc = raw.spatializer_get_position(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("spatializer position query failed", rc.result)
+        self._lib[].check("spatializer position query failed", rc.result)
         return rc.value.copy()
 
     def set_direction(mut self, x: Float32, y: Float32, z: Float32) raises MaError:
         var code = raw.spatializer_set_direction(self._lib[], self._ptr, x, y, z)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("spatializer set_direction failed", code)
+        self._lib[].check("spatializer set_direction failed", code)
 
     def direction(self) raises MaError -> Vec3:
         var rc = raw.spatializer_get_direction(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("spatializer direction query failed", rc.result)
+        self._lib[].check("spatializer direction query failed", rc.result)
         return rc.value.copy()
 
     def set_velocity(mut self, x: Float32, y: Float32, z: Float32) raises MaError:
         var code = raw.spatializer_set_velocity(self._lib[], self._ptr, x, y, z)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("spatializer set_velocity failed", code)
+        self._lib[].check("spatializer set_velocity failed", code)
 
     def velocity(self) raises MaError -> Vec3:
         var rc = raw.spatializer_get_velocity(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("spatializer velocity query failed", rc.result)
+        self._lib[].check("spatializer velocity query failed", rc.result)
         return rc.value.copy()
 
     def uninit(mut self) raises MaError:
         """Release the object early; the handle stays valid but empty."""
         var code = raw.spatializer_uninit(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("spatializer uninit failed", code)
+        self._lib[].check("spatializer uninit failed", code)
 
     def __deinit__(deinit self):
         raw.spatializer_free(self._lib[], self._ptr)

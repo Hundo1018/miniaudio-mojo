@@ -33,6 +33,18 @@ C_ENUMS = {
     "ChannelMixMode": "ma_channel_mix_mode",
     "EncodingFormat": "ma_encoding_format",
     "SampleFormat": "ma_format",
+    "DeviceType": "ma_device_type",
+    "DeviceState": "ma_device_state",
+    "Backend": "ma_backend",
+    "PerformanceProfile": "ma_performance_profile",
+    "NodeState": "ma_node_state",
+    "SeekOrigin": "ma_seek_origin",
+    "DitherMode": "ma_dither_mode",
+    "MonoExpansionMode": "ma_mono_expansion_mode",
+    "StandardChannelMap": "ma_standard_channel_map",
+    "NoiseType": "ma_noise_type",
+    "WaveformType": "ma_waveform_type",
+    "LogLevel": "MA_LOG_LEVEL",
     "MaResult": "MA",
 }
 
@@ -100,11 +112,21 @@ def main():
             if table("_RESULT_NAMES") != [f'"{prefix}_{case}"' for case, _ in cases]:
                 errors.append(f"{path}: _RESULT_NAMES is not {name}'s C names in case order")
         for case, code in cases:
-            c_name = f"{prefix}_{case}" if name in SPARSE else f"{prefix}_{case.lower()}"
+            c_name = f"{prefix}_{case}" if prefix.isupper() else f"{prefix}_{case.lower()}"
             asserts.append(
                 f'_Static_assert({c_name} == {code}, "{path}: {name}.{case} != {c_name}");'
             )
             count += 1
+
+    # Flag bits: `comptime SOUND_FLAG_X = SoundFlags(0x..)` is MA_SOUND_FLAG_X.
+    flags = re.findall(r"^comptime (\w+) = (?:SoundFlags|ResourceFlags|OpenMode|JobQueueFlags|DataFormatFlags)\((0x[0-9a-f]+)\)$",
+                       (SRC_MOJO_DIR / "_modes.mojo").read_text(), re.M)
+    if not flags:
+        errors.append("_modes.mojo: no flag constants found")
+    for flag, value in flags:
+        c_name = "MA_" + flag.replace("RESOURCE_FLAG", "RESOURCE_MANAGER_DATA_SOURCE_FLAG")
+        asserts.append(f'_Static_assert({c_name} == {value}, "_modes.mojo: {flag} != {c_name}");')
+        count += 1
 
     errors += [f"{name}: in C_ENUMS but not found in {SRC_MOJO_DIR.name}" for name in C_ENUMS if name not in found]
 

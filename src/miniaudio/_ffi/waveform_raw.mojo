@@ -4,7 +4,7 @@ Policy-free: marshals Mojo types to the C ABI and returns raw ma_result codes
 or MaCount pairs. No lifecycle / error policy; that lives in waveform.mojo.
 """
 
-from miniaudio._cptr import COpaquePtr, nullable
+from miniaudio._cptr import COpaquePtr, Handle, HandleArg, live, nullable
 from miniaudio._lib import MaLib
 from miniaudio.result import MaResult
 from miniaudio._ffi.decoder_raw import MaCount
@@ -16,19 +16,19 @@ comptime WAVEFORM_TYPE_TRIANGLE: Int = 2
 comptime WAVEFORM_TYPE_SAWTOOTH: Int = 3
 
 
-def waveform_alloc(lib: MaLib) -> COpaquePtr:
-    return lib.call[
+def waveform_alloc(lib: MaLib) -> Optional[Handle["waveform"]]:
+    return live["waveform"](lib.call[
         "ma_shim_waveform_alloc", COpaquePtr
-    ]()
+    ]())
 
 
-def waveform_free(lib: MaLib, wf: COpaquePtr):
-    lib.call["ma_shim_waveform_free", NoneType](wf)
+def waveform_free(lib: MaLib, wf: HandleArg["waveform"]):
+    lib.call["ma_shim_waveform_free", NoneType](wf.raw)
 
 
 def waveform_init(
     lib: MaLib,
-    wf: COpaquePtr,
+    wf: HandleArg["waveform"],
     format: Int,
     channels: UInt32,
     sample_rate: UInt32,
@@ -38,7 +38,7 @@ def waveform_init(
 ) -> MaResult:
     return MaResult(
         lib.call["ma_shim_waveform_init", Int32](
-            wf,
+            wf.raw,
             Int32(format),
             channels,
             sample_rate,
@@ -49,13 +49,13 @@ def waveform_init(
     )
 
 
-def waveform_uninit(lib: MaLib, wf: COpaquePtr) -> MaResult:
-    return MaResult(lib.call["ma_shim_waveform_uninit", Int32](wf))
+def waveform_uninit(lib: MaLib, wf: HandleArg["waveform"]) -> MaResult:
+    return MaResult(lib.call["ma_shim_waveform_uninit", Int32](wf.raw))
 
 
 def waveform_read_pcm_frames(
     lib: MaLib,
-    wf: COpaquePtr,
+    wf: HandleArg["waveform"],
     mut out: List[Float32],
     frame_count: UInt64,
 ) -> MaCount:
@@ -66,7 +66,7 @@ def waveform_read_pcm_frames(
     var holder = [UInt64(0)]
     var code = MaResult(
         lib.call["ma_shim_waveform_read_pcm_frames", Int32](
-            wf,
+            wf.raw,
             nullable(out.unsafe_ptr()),
             frame_count,
             nullable(holder.unsafe_ptr()),
@@ -76,57 +76,57 @@ def waveform_read_pcm_frames(
 
 
 def waveform_seek_to_pcm_frame(
-    lib: MaLib, wf: COpaquePtr, frame_index: UInt64
+    lib: MaLib, wf: HandleArg["waveform"], frame_index: UInt64
 ) -> MaResult:
     return MaResult(
-        lib.call["ma_shim_waveform_seek_to_pcm_frame", Int32](wf, frame_index)
+        lib.call["ma_shim_waveform_seek_to_pcm_frame", Int32](wf.raw, frame_index)
     )
 
 
 def waveform_set_amplitude(
-    lib: MaLib, wf: COpaquePtr, amplitude: Float64
+    lib: MaLib, wf: HandleArg["waveform"], amplitude: Float64
 ) -> MaResult:
-    return MaResult(lib.call["ma_shim_waveform_set_amplitude", Int32](wf, amplitude))
+    return MaResult(lib.call["ma_shim_waveform_set_amplitude", Int32](wf.raw, amplitude))
 
 
 def waveform_set_frequency(
-    lib: MaLib, wf: COpaquePtr, frequency: Float64
+    lib: MaLib, wf: HandleArg["waveform"], frequency: Float64
 ) -> MaResult:
-    return MaResult(lib.call["ma_shim_waveform_set_frequency", Int32](wf, frequency))
+    return MaResult(lib.call["ma_shim_waveform_set_frequency", Int32](wf.raw, frequency))
 
 
 def waveform_set_type(
-    lib: MaLib, wf: COpaquePtr, waveform_type: Int
+    lib: MaLib, wf: HandleArg["waveform"], waveform_type: Int
 ) -> MaResult:
     return MaResult(
-        lib.call["ma_shim_waveform_set_type", Int32](wf, Int32(waveform_type))
+        lib.call["ma_shim_waveform_set_type", Int32](wf.raw, Int32(waveform_type))
     )
 
 
 def waveform_set_sample_rate(
-    lib: MaLib, wf: COpaquePtr, sample_rate: UInt32
+    lib: MaLib, wf: HandleArg["waveform"], sample_rate: UInt32
 ) -> MaResult:
     return MaResult(
-        lib.call["ma_shim_waveform_set_sample_rate", Int32](wf, sample_rate)
+        lib.call["ma_shim_waveform_set_sample_rate", Int32](wf.raw, sample_rate)
     )
 
 
 # ---- ma_pulsewave (square wave with adjustable duty cycle) -----------------
 
 
-def pulsewave_alloc(lib: MaLib) -> COpaquePtr:
-    return lib.call[
+def pulsewave_alloc(lib: MaLib) -> Optional[Handle["pulsewave"]]:
+    return live["pulsewave"](lib.call[
         "ma_shim_pulsewave_alloc", COpaquePtr
-    ]()
+    ]())
 
 
-def pulsewave_free(lib: MaLib, pw: COpaquePtr):
-    lib.call["ma_shim_pulsewave_free", NoneType](pw)
+def pulsewave_free(lib: MaLib, pw: HandleArg["pulsewave"]):
+    lib.call["ma_shim_pulsewave_free", NoneType](pw.raw)
 
 
 def pulsewave_init(
     lib: MaLib,
-    pw: COpaquePtr,
+    pw: HandleArg["pulsewave"],
     format: Int,
     channels: UInt32,
     sample_rate: UInt32,
@@ -136,7 +136,7 @@ def pulsewave_init(
 ) -> MaResult:
     return MaResult(
         lib.call["ma_shim_pulsewave_init", Int32](
-            pw,
+            pw.raw,
             Int32(format),
             channels,
             sample_rate,
@@ -147,13 +147,13 @@ def pulsewave_init(
     )
 
 
-def pulsewave_uninit(lib: MaLib, pw: COpaquePtr) -> MaResult:
-    return MaResult(lib.call["ma_shim_pulsewave_uninit", Int32](pw))
+def pulsewave_uninit(lib: MaLib, pw: HandleArg["pulsewave"]) -> MaResult:
+    return MaResult(lib.call["ma_shim_pulsewave_uninit", Int32](pw.raw))
 
 
 def pulsewave_read_pcm_frames(
     lib: MaLib,
-    pw: COpaquePtr,
+    pw: HandleArg["pulsewave"],
     mut out: List[Float32],
     frame_count: UInt64,
 ) -> MaCount:
@@ -165,7 +165,7 @@ def pulsewave_read_pcm_frames(
     var holder = [UInt64(0)]
     var code = MaResult(
         lib.call["ma_shim_pulsewave_read_pcm_frames", Int32](
-            pw,
+            pw.raw,
             nullable(out.unsafe_ptr()),
             frame_count,
             nullable(holder.unsafe_ptr()),
@@ -175,36 +175,36 @@ def pulsewave_read_pcm_frames(
 
 
 def pulsewave_seek_to_pcm_frame(
-    lib: MaLib, pw: COpaquePtr, frame_index: UInt64
+    lib: MaLib, pw: HandleArg["pulsewave"], frame_index: UInt64
 ) -> MaResult:
     return MaResult(
-        lib.call["ma_shim_pulsewave_seek_to_pcm_frame", Int32](pw, frame_index)
+        lib.call["ma_shim_pulsewave_seek_to_pcm_frame", Int32](pw.raw, frame_index)
     )
 
 
 def pulsewave_set_amplitude(
-    lib: MaLib, pw: COpaquePtr, amplitude: Float64
+    lib: MaLib, pw: HandleArg["pulsewave"], amplitude: Float64
 ) -> MaResult:
-    return MaResult(lib.call["ma_shim_pulsewave_set_amplitude", Int32](pw, amplitude))
+    return MaResult(lib.call["ma_shim_pulsewave_set_amplitude", Int32](pw.raw, amplitude))
 
 
 def pulsewave_set_frequency(
-    lib: MaLib, pw: COpaquePtr, frequency: Float64
+    lib: MaLib, pw: HandleArg["pulsewave"], frequency: Float64
 ) -> MaResult:
-    return MaResult(lib.call["ma_shim_pulsewave_set_frequency", Int32](pw, frequency))
+    return MaResult(lib.call["ma_shim_pulsewave_set_frequency", Int32](pw.raw, frequency))
 
 
 def pulsewave_set_sample_rate(
-    lib: MaLib, pw: COpaquePtr, sample_rate: UInt32
+    lib: MaLib, pw: HandleArg["pulsewave"], sample_rate: UInt32
 ) -> MaResult:
     return MaResult(
-        lib.call["ma_shim_pulsewave_set_sample_rate", Int32](pw, sample_rate)
+        lib.call["ma_shim_pulsewave_set_sample_rate", Int32](pw.raw, sample_rate)
     )
 
 
 def pulsewave_set_duty_cycle(
-    lib: MaLib, pw: COpaquePtr, duty_cycle: Float64
+    lib: MaLib, pw: HandleArg["pulsewave"], duty_cycle: Float64
 ) -> MaResult:
     return MaResult(
-        lib.call["ma_shim_pulsewave_set_duty_cycle", Int32](pw, duty_cycle)
+        lib.call["ma_shim_pulsewave_set_duty_cycle", Int32](pw.raw, duty_cycle)
     )

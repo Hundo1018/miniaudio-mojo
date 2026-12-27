@@ -15,7 +15,7 @@ so `next_job` / `post_job` / `process_job` are all reachable without Mojo ever
 holding an ma_job.
 """
 
-from miniaudio._cptr import COpaquePtr, nullable
+from miniaudio._cptr import COpaquePtr, Handle, HandleArg, live, nullable
 from miniaudio._lib import MaLib
 from miniaudio.result import MaResult
 from miniaudio._ffi.decoder_raw import MaCount
@@ -51,62 +51,62 @@ struct MaLoadResult(Copyable, Movable):
 # ================= the manager =================
 
 
-def resource_manager_alloc(lib: MaLib) -> COpaquePtr:
-    return lib.call["ma_shim_resource_manager_alloc", COpaquePtr]()
+def resource_manager_alloc(lib: MaLib) -> Optional[Handle["resource_manager"]]:
+    return live["resource_manager"](lib.call["ma_shim_resource_manager_alloc", COpaquePtr]())
 
 
-def resource_manager_free(lib: MaLib, rm: COpaquePtr):
-    lib.call["ma_shim_resource_manager_free", NoneType](rm)
+def resource_manager_free(lib: MaLib, rm: HandleArg["resource_manager"]):
+    lib.call["ma_shim_resource_manager_free", NoneType](rm.raw)
 
 
 def resource_manager_init(
-    lib: MaLib, rm: COpaquePtr, job_thread_count: UInt32 = 0, non_blocking: Bool = True
+    lib: MaLib, rm: HandleArg["resource_manager"], job_thread_count: UInt32 = 0, non_blocking: Bool = True
 ) -> MaResult:
     """Zero job threads plus non-blocking keeps every job on the calling thread."""
     return MaResult(
         lib.call["ma_shim_resource_manager_init", Int32](
-            rm, job_thread_count, Int32(1) if non_blocking else Int32(0)
+            rm.raw, job_thread_count, Int32(1) if non_blocking else Int32(0)
         )
     )
 
 
-def resource_manager_uninit(lib: MaLib, rm: COpaquePtr) -> MaResult:
-    return MaResult(lib.call["ma_shim_resource_manager_uninit", Int32](rm))
+def resource_manager_uninit(lib: MaLib, rm: HandleArg["resource_manager"]) -> MaResult:
+    return MaResult(lib.call["ma_shim_resource_manager_uninit", Int32](rm.raw))
 
 
-def resource_manager_has_log(lib: MaLib, rm: COpaquePtr) -> MaBool:
+def resource_manager_has_log(lib: MaLib, rm: HandleArg["resource_manager"]) -> MaBool:
     var holder = [Int32(0)]
     var code = MaResult(
         lib.call["ma_shim_resource_manager_has_log", Int32](
-            rm, nullable(holder.unsafe_ptr())
+            rm.raw, nullable(holder.unsafe_ptr())
         )
     )
     return MaBool(code, holder[0] != Int32(0))
 
 
 def resource_manager_register_file(
-    lib: MaLib, rm: COpaquePtr, path: String, flags: UInt32 = 0
+    lib: MaLib, rm: HandleArg["resource_manager"], path: String, flags: UInt32 = 0
 ) -> MaResult:
     var path_c = path + "\x00"
     return MaResult(
         lib.call["ma_shim_resource_manager_register_file", Int32](
-            rm, nullable(path_c.as_bytes().unsafe_ptr()), flags
+            rm.raw, nullable(path_c.as_bytes().unsafe_ptr()), flags
         )
     )
 
 
-def resource_manager_unregister_file(lib: MaLib, rm: COpaquePtr, path: String) -> MaResult:
+def resource_manager_unregister_file(lib: MaLib, rm: HandleArg["resource_manager"], path: String) -> MaResult:
     var path_c = path + "\x00"
     return MaResult(
         lib.call["ma_shim_resource_manager_unregister_file", Int32](
-            rm, nullable(path_c.as_bytes().unsafe_ptr())
+            rm.raw, nullable(path_c.as_bytes().unsafe_ptr())
         )
     )
 
 
 def resource_manager_register_decoded_data(
     lib: MaLib,
-    rm: COpaquePtr,
+    rm: HandleArg["resource_manager"],
     name: String,
     frames: List[Float32],
     frame_count: UInt64,
@@ -118,7 +118,7 @@ def resource_manager_register_decoded_data(
     var name_c = name + "\x00"
     return MaResult(
         lib.call["ma_shim_resource_manager_register_decoded_data", Int32](
-            rm,
+            rm.raw,
             nullable(name_c.as_bytes().unsafe_ptr()),
             nullable(frames.unsafe_ptr()),
             frame_count,
@@ -130,179 +130,179 @@ def resource_manager_register_decoded_data(
 
 
 def resource_manager_register_encoded_data(
-    lib: MaLib, rm: COpaquePtr, name: String, data: List[UInt8]
+    lib: MaLib, rm: HandleArg["resource_manager"], name: String, data: List[UInt8]
 ) -> MaResult:
     var name_c = name + "\x00"
     return MaResult(
         lib.call["ma_shim_resource_manager_register_encoded_data", Int32](
-            rm, nullable(name_c.as_bytes().unsafe_ptr()), nullable(data.unsafe_ptr()), UInt64(len(data))
+            rm.raw, nullable(name_c.as_bytes().unsafe_ptr()), nullable(data.unsafe_ptr()), UInt64(len(data))
         )
     )
 
 
-def resource_manager_unregister_data(lib: MaLib, rm: COpaquePtr, name: String) -> MaResult:
+def resource_manager_unregister_data(lib: MaLib, rm: HandleArg["resource_manager"], name: String) -> MaResult:
     var name_c = name + "\x00"
     return MaResult(
         lib.call["ma_shim_resource_manager_unregister_data", Int32](
-            rm, nullable(name_c.as_bytes().unsafe_ptr())
+            rm.raw, nullable(name_c.as_bytes().unsafe_ptr())
         )
     )
 
 
-def resource_manager_post_job_quit(lib: MaLib, rm: COpaquePtr) -> MaResult:
+def resource_manager_post_job_quit(lib: MaLib, rm: HandleArg["resource_manager"]) -> MaResult:
     return MaResult(
-        lib.call["ma_shim_resource_manager_post_job_quit", Int32](rm)
+        lib.call["ma_shim_resource_manager_post_job_quit", Int32](rm.raw)
     )
 
 
-def resource_manager_next_job(lib: MaLib, rm: COpaquePtr) -> MaResultCode:
+def resource_manager_next_job(lib: MaLib, rm: HandleArg["resource_manager"]) -> MaResultCode:
     """Pops a job into the shim's slot; the value is the job's type code."""
     var holder = [Int32(-1)]
     var code = MaResult(
         lib.call["ma_shim_resource_manager_next_job", Int32](
-            rm, nullable(holder.unsafe_ptr())
+            rm.raw, nullable(holder.unsafe_ptr())
         )
     )
     return MaResultCode(code, Int(holder[0]))
 
 
-def resource_manager_post_job(lib: MaLib, rm: COpaquePtr) -> MaResult:
+def resource_manager_post_job(lib: MaLib, rm: HandleArg["resource_manager"]) -> MaResult:
     """Puts the job in the shim's slot back on the queue."""
-    return MaResult(lib.call["ma_shim_resource_manager_post_job", Int32](rm))
+    return MaResult(lib.call["ma_shim_resource_manager_post_job", Int32](rm.raw))
 
 
-def resource_manager_process_job(lib: MaLib, rm: COpaquePtr) -> MaResult:
+def resource_manager_process_job(lib: MaLib, rm: HandleArg["resource_manager"]) -> MaResult:
     """Runs the job in the shim's slot."""
     return MaResult(
-        lib.call["ma_shim_resource_manager_process_job", Int32](rm)
+        lib.call["ma_shim_resource_manager_process_job", Int32](rm.raw)
     )
 
 
-def resource_manager_process_next_job(lib: MaLib, rm: COpaquePtr) -> MaResult:
+def resource_manager_process_next_job(lib: MaLib, rm: HandleArg["resource_manager"]) -> MaResult:
     return MaResult(
-        lib.call["ma_shim_resource_manager_process_next_job", Int32](rm)
+        lib.call["ma_shim_resource_manager_process_next_job", Int32](rm.raw)
     )
 
 
 # ================= data buffer =================
 
 
-def rm_data_buffer_alloc(lib: MaLib) -> COpaquePtr:
-    return lib.call["ma_shim_rm_data_buffer_alloc", COpaquePtr]()
+def rm_data_buffer_alloc(lib: MaLib) -> Optional[Handle["rm_data_buffer"]]:
+    return live["rm_data_buffer"](lib.call["ma_shim_rm_data_buffer_alloc", COpaquePtr]())
 
 
-def rm_data_buffer_free(lib: MaLib, d: COpaquePtr):
-    lib.call["ma_shim_rm_data_buffer_free", NoneType](d)
+def rm_data_buffer_free(lib: MaLib, d: HandleArg["rm_data_buffer"]):
+    lib.call["ma_shim_rm_data_buffer_free", NoneType](d.raw)
 
 
 def rm_data_buffer_init(
-    lib: MaLib, d: COpaquePtr, rm: COpaquePtr, path: String, flags: UInt32 = 0
+    lib: MaLib, d: HandleArg["rm_data_buffer"], rm: HandleArg["resource_manager"], path: String, flags: UInt32 = 0
 ) -> MaResult:
     var path_c = path + "\x00"
     return MaResult(
         lib.call["ma_shim_rm_data_buffer_init", Int32](
-            d, rm, nullable(path_c.as_bytes().unsafe_ptr()), flags
+            d.raw, rm.raw, nullable(path_c.as_bytes().unsafe_ptr()), flags
         )
     )
 
 
 def rm_data_buffer_init_ex(
-    lib: MaLib, d: COpaquePtr, rm: COpaquePtr, path: String, flags: UInt32 = 0
+    lib: MaLib, d: HandleArg["rm_data_buffer"], rm: HandleArg["resource_manager"], path: String, flags: UInt32 = 0
 ) -> MaResult:
     """Through the config struct, with a pipeline-notifications struct attached."""
     var path_c = path + "\x00"
     return MaResult(
         lib.call["ma_shim_rm_data_buffer_init_ex", Int32](
-            d, rm, nullable(path_c.as_bytes().unsafe_ptr()), flags
+            d.raw, rm.raw, nullable(path_c.as_bytes().unsafe_ptr()), flags
         )
     )
 
 
-def rm_data_buffer_init_copy(lib: MaLib, d: COpaquePtr, rm: COpaquePtr, existing: COpaquePtr) -> MaResult:
+def rm_data_buffer_init_copy(lib: MaLib, d: HandleArg["rm_data_buffer"], rm: HandleArg["resource_manager"], existing: HandleArg["rm_data_buffer"]) -> MaResult:
     return MaResult(
-        lib.call["ma_shim_rm_data_buffer_init_copy", Int32](d, rm, existing)
+        lib.call["ma_shim_rm_data_buffer_init_copy", Int32](d.raw, rm.raw, existing.raw)
     )
 
 
-def rm_data_buffer_uninit(lib: MaLib, d: COpaquePtr) -> MaResult:
-    return MaResult(lib.call["ma_shim_rm_data_buffer_uninit", Int32](d))
+def rm_data_buffer_uninit(lib: MaLib, d: HandleArg["rm_data_buffer"]) -> MaResult:
+    return MaResult(lib.call["ma_shim_rm_data_buffer_uninit", Int32](d.raw))
 
 
 def rm_data_buffer_read(
-    lib: MaLib, d: COpaquePtr, mut dst: List[Float32], frame_count: UInt64
+    lib: MaLib, d: HandleArg["rm_data_buffer"], mut dst: List[Float32], frame_count: UInt64
 ) -> MaCount:
     var holder = [UInt64(0)]
     var code = MaResult(
         lib.call["ma_shim_rm_data_buffer_read", Int32](
-            d, nullable(dst.unsafe_ptr()), frame_count, nullable(holder.unsafe_ptr())
+            d.raw, nullable(dst.unsafe_ptr()), frame_count, nullable(holder.unsafe_ptr())
         )
     )
     return MaCount(code, holder[0])
 
 
-def rm_data_buffer_seek(lib: MaLib, d: COpaquePtr, frame_index: UInt64) -> MaResult:
-    return MaResult(lib.call["ma_shim_rm_data_buffer_seek", Int32](d, frame_index))
+def rm_data_buffer_seek(lib: MaLib, d: HandleArg["rm_data_buffer"], frame_index: UInt64) -> MaResult:
+    return MaResult(lib.call["ma_shim_rm_data_buffer_seek", Int32](d.raw, frame_index))
 
 
-def rm_data_buffer_get_data_format(lib: MaLib, d: COpaquePtr) -> MaDataFormat:
+def rm_data_buffer_get_data_format(lib: MaLib, d: HandleArg["rm_data_buffer"]) -> MaDataFormat:
     var fmt = [Int32(0)]
     var ch = [UInt32(0)]
     var rate = [UInt32(0)]
     var code = MaResult(
         lib.call["ma_shim_rm_data_buffer_get_data_format", Int32](
-            d, nullable(fmt.unsafe_ptr()), nullable(ch.unsafe_ptr()), nullable(rate.unsafe_ptr())
+            d.raw, nullable(fmt.unsafe_ptr()), nullable(ch.unsafe_ptr()), nullable(rate.unsafe_ptr())
         )
     )
     return MaDataFormat(code, Int(fmt[0]), ch[0], rate[0])
 
 
-def rm_data_buffer_get_cursor(lib: MaLib, d: COpaquePtr) -> MaCount:
+def rm_data_buffer_get_cursor(lib: MaLib, d: HandleArg["rm_data_buffer"]) -> MaCount:
     var holder = [UInt64(0)]
     var code = MaResult(
-        lib.call["ma_shim_rm_data_buffer_get_cursor", Int32](d, nullable(holder.unsafe_ptr()))
+        lib.call["ma_shim_rm_data_buffer_get_cursor", Int32](d.raw, nullable(holder.unsafe_ptr()))
     )
     return MaCount(code, holder[0])
 
 
-def rm_data_buffer_get_length(lib: MaLib, d: COpaquePtr) -> MaCount:
+def rm_data_buffer_get_length(lib: MaLib, d: HandleArg["rm_data_buffer"]) -> MaCount:
     var holder = [UInt64(0)]
     var code = MaResult(
-        lib.call["ma_shim_rm_data_buffer_get_length", Int32](d, nullable(holder.unsafe_ptr()))
+        lib.call["ma_shim_rm_data_buffer_get_length", Int32](d.raw, nullable(holder.unsafe_ptr()))
     )
     return MaCount(code, holder[0])
 
 
-def rm_data_buffer_get_available(lib: MaLib, d: COpaquePtr) -> MaCount:
+def rm_data_buffer_get_available(lib: MaLib, d: HandleArg["rm_data_buffer"]) -> MaCount:
     var holder = [UInt64(0)]
     var code = MaResult(
         lib.call["ma_shim_rm_data_buffer_get_available", Int32](
-            d, nullable(holder.unsafe_ptr())
+            d.raw, nullable(holder.unsafe_ptr())
         )
     )
     return MaCount(code, holder[0])
 
 
-def rm_data_buffer_result(lib: MaLib, d: COpaquePtr) -> MaLoadResult:
+def rm_data_buffer_result(lib: MaLib, d: HandleArg["rm_data_buffer"]) -> MaLoadResult:
     """The load result the manager recorded for this object."""
     var holder = [Int32(0)]
     var code = MaResult(
-        lib.call["ma_shim_rm_data_buffer_result", Int32](d, nullable(holder.unsafe_ptr()))
+        lib.call["ma_shim_rm_data_buffer_result", Int32](d.raw, nullable(holder.unsafe_ptr()))
     )
     return MaLoadResult(code, MaResult(holder[0]))
 
 
-def rm_data_buffer_set_looping(lib: MaLib, d: COpaquePtr, is_looping: Bool) -> MaResult:
+def rm_data_buffer_set_looping(lib: MaLib, d: HandleArg["rm_data_buffer"], is_looping: Bool) -> MaResult:
     return MaResult(
         lib.call["ma_shim_rm_data_buffer_set_looping", Int32](
-            d, Int32(1) if is_looping else Int32(0)
+            d.raw, Int32(1) if is_looping else Int32(0)
         )
     )
 
 
-def rm_data_buffer_is_looping(lib: MaLib, d: COpaquePtr) -> MaBool:
+def rm_data_buffer_is_looping(lib: MaLib, d: HandleArg["rm_data_buffer"]) -> MaBool:
     var holder = [Int32(0)]
     var code = MaResult(
-        lib.call["ma_shim_rm_data_buffer_is_looping", Int32](d, nullable(holder.unsafe_ptr()))
+        lib.call["ma_shim_rm_data_buffer_is_looping", Int32](d.raw, nullable(holder.unsafe_ptr()))
     )
     return MaBool(code, holder[0] != Int32(0))
 
@@ -310,116 +310,116 @@ def rm_data_buffer_is_looping(lib: MaLib, d: COpaquePtr) -> MaBool:
 # ================= data stream =================
 
 
-def rm_data_stream_alloc(lib: MaLib) -> COpaquePtr:
-    return lib.call["ma_shim_rm_data_stream_alloc", COpaquePtr]()
+def rm_data_stream_alloc(lib: MaLib) -> Optional[Handle["rm_data_stream"]]:
+    return live["rm_data_stream"](lib.call["ma_shim_rm_data_stream_alloc", COpaquePtr]())
 
 
-def rm_data_stream_free(lib: MaLib, d: COpaquePtr):
-    lib.call["ma_shim_rm_data_stream_free", NoneType](d)
+def rm_data_stream_free(lib: MaLib, d: HandleArg["rm_data_stream"]):
+    lib.call["ma_shim_rm_data_stream_free", NoneType](d.raw)
 
 
 def rm_data_stream_init(
-    lib: MaLib, d: COpaquePtr, rm: COpaquePtr, path: String, flags: UInt32 = 0
+    lib: MaLib, d: HandleArg["rm_data_stream"], rm: HandleArg["resource_manager"], path: String, flags: UInt32 = 0
 ) -> MaResult:
     var path_c = path + "\x00"
     return MaResult(
         lib.call["ma_shim_rm_data_stream_init", Int32](
-            d, rm, nullable(path_c.as_bytes().unsafe_ptr()), flags
+            d.raw, rm.raw, nullable(path_c.as_bytes().unsafe_ptr()), flags
         )
     )
 
 
 def rm_data_stream_init_ex(
-    lib: MaLib, d: COpaquePtr, rm: COpaquePtr, path: String, flags: UInt32 = 0
+    lib: MaLib, d: HandleArg["rm_data_stream"], rm: HandleArg["resource_manager"], path: String, flags: UInt32 = 0
 ) -> MaResult:
     """Through the config struct, with a pipeline-notifications struct attached."""
     var path_c = path + "\x00"
     return MaResult(
         lib.call["ma_shim_rm_data_stream_init_ex", Int32](
-            d, rm, nullable(path_c.as_bytes().unsafe_ptr()), flags
+            d.raw, rm.raw, nullable(path_c.as_bytes().unsafe_ptr()), flags
         )
     )
 
 
-def rm_data_stream_uninit(lib: MaLib, d: COpaquePtr) -> MaResult:
-    return MaResult(lib.call["ma_shim_rm_data_stream_uninit", Int32](d))
+def rm_data_stream_uninit(lib: MaLib, d: HandleArg["rm_data_stream"]) -> MaResult:
+    return MaResult(lib.call["ma_shim_rm_data_stream_uninit", Int32](d.raw))
 
 
 def rm_data_stream_read(
-    lib: MaLib, d: COpaquePtr, mut dst: List[Float32], frame_count: UInt64
+    lib: MaLib, d: HandleArg["rm_data_stream"], mut dst: List[Float32], frame_count: UInt64
 ) -> MaCount:
     var holder = [UInt64(0)]
     var code = MaResult(
         lib.call["ma_shim_rm_data_stream_read", Int32](
-            d, nullable(dst.unsafe_ptr()), frame_count, nullable(holder.unsafe_ptr())
+            d.raw, nullable(dst.unsafe_ptr()), frame_count, nullable(holder.unsafe_ptr())
         )
     )
     return MaCount(code, holder[0])
 
 
-def rm_data_stream_seek(lib: MaLib, d: COpaquePtr, frame_index: UInt64) -> MaResult:
-    return MaResult(lib.call["ma_shim_rm_data_stream_seek", Int32](d, frame_index))
+def rm_data_stream_seek(lib: MaLib, d: HandleArg["rm_data_stream"], frame_index: UInt64) -> MaResult:
+    return MaResult(lib.call["ma_shim_rm_data_stream_seek", Int32](d.raw, frame_index))
 
 
-def rm_data_stream_get_data_format(lib: MaLib, d: COpaquePtr) -> MaDataFormat:
+def rm_data_stream_get_data_format(lib: MaLib, d: HandleArg["rm_data_stream"]) -> MaDataFormat:
     var fmt = [Int32(0)]
     var ch = [UInt32(0)]
     var rate = [UInt32(0)]
     var code = MaResult(
         lib.call["ma_shim_rm_data_stream_get_data_format", Int32](
-            d, nullable(fmt.unsafe_ptr()), nullable(ch.unsafe_ptr()), nullable(rate.unsafe_ptr())
+            d.raw, nullable(fmt.unsafe_ptr()), nullable(ch.unsafe_ptr()), nullable(rate.unsafe_ptr())
         )
     )
     return MaDataFormat(code, Int(fmt[0]), ch[0], rate[0])
 
 
-def rm_data_stream_get_cursor(lib: MaLib, d: COpaquePtr) -> MaCount:
+def rm_data_stream_get_cursor(lib: MaLib, d: HandleArg["rm_data_stream"]) -> MaCount:
     var holder = [UInt64(0)]
     var code = MaResult(
-        lib.call["ma_shim_rm_data_stream_get_cursor", Int32](d, nullable(holder.unsafe_ptr()))
+        lib.call["ma_shim_rm_data_stream_get_cursor", Int32](d.raw, nullable(holder.unsafe_ptr()))
     )
     return MaCount(code, holder[0])
 
 
-def rm_data_stream_get_length(lib: MaLib, d: COpaquePtr) -> MaCount:
+def rm_data_stream_get_length(lib: MaLib, d: HandleArg["rm_data_stream"]) -> MaCount:
     var holder = [UInt64(0)]
     var code = MaResult(
-        lib.call["ma_shim_rm_data_stream_get_length", Int32](d, nullable(holder.unsafe_ptr()))
+        lib.call["ma_shim_rm_data_stream_get_length", Int32](d.raw, nullable(holder.unsafe_ptr()))
     )
     return MaCount(code, holder[0])
 
 
-def rm_data_stream_get_available(lib: MaLib, d: COpaquePtr) -> MaCount:
+def rm_data_stream_get_available(lib: MaLib, d: HandleArg["rm_data_stream"]) -> MaCount:
     var holder = [UInt64(0)]
     var code = MaResult(
         lib.call["ma_shim_rm_data_stream_get_available", Int32](
-            d, nullable(holder.unsafe_ptr())
+            d.raw, nullable(holder.unsafe_ptr())
         )
     )
     return MaCount(code, holder[0])
 
 
-def rm_data_stream_result(lib: MaLib, d: COpaquePtr) -> MaLoadResult:
+def rm_data_stream_result(lib: MaLib, d: HandleArg["rm_data_stream"]) -> MaLoadResult:
     """The load result the manager recorded for this object."""
     var holder = [Int32(0)]
     var code = MaResult(
-        lib.call["ma_shim_rm_data_stream_result", Int32](d, nullable(holder.unsafe_ptr()))
+        lib.call["ma_shim_rm_data_stream_result", Int32](d.raw, nullable(holder.unsafe_ptr()))
     )
     return MaLoadResult(code, MaResult(holder[0]))
 
 
-def rm_data_stream_set_looping(lib: MaLib, d: COpaquePtr, is_looping: Bool) -> MaResult:
+def rm_data_stream_set_looping(lib: MaLib, d: HandleArg["rm_data_stream"], is_looping: Bool) -> MaResult:
     return MaResult(
         lib.call["ma_shim_rm_data_stream_set_looping", Int32](
-            d, Int32(1) if is_looping else Int32(0)
+            d.raw, Int32(1) if is_looping else Int32(0)
         )
     )
 
 
-def rm_data_stream_is_looping(lib: MaLib, d: COpaquePtr) -> MaBool:
+def rm_data_stream_is_looping(lib: MaLib, d: HandleArg["rm_data_stream"]) -> MaBool:
     var holder = [Int32(0)]
     var code = MaResult(
-        lib.call["ma_shim_rm_data_stream_is_looping", Int32](d, nullable(holder.unsafe_ptr()))
+        lib.call["ma_shim_rm_data_stream_is_looping", Int32](d.raw, nullable(holder.unsafe_ptr()))
     )
     return MaBool(code, holder[0] != Int32(0))
 
@@ -427,134 +427,134 @@ def rm_data_stream_is_looping(lib: MaLib, d: COpaquePtr) -> MaBool:
 # ================= data source =================
 
 
-def rm_data_source_alloc(lib: MaLib) -> COpaquePtr:
-    return lib.call["ma_shim_rm_data_source_alloc", COpaquePtr]()
+def rm_data_source_alloc(lib: MaLib) -> Optional[Handle["rm_data_source"]]:
+    return live["rm_data_source"](lib.call["ma_shim_rm_data_source_alloc", COpaquePtr]())
 
 
-def rm_data_source_free(lib: MaLib, d: COpaquePtr):
-    lib.call["ma_shim_rm_data_source_free", NoneType](d)
+def rm_data_source_free(lib: MaLib, d: HandleArg["rm_data_source"]):
+    lib.call["ma_shim_rm_data_source_free", NoneType](d.raw)
 
 
 def rm_data_source_init(
-    lib: MaLib, d: COpaquePtr, rm: COpaquePtr, path: String, flags: UInt32 = 0
+    lib: MaLib, d: HandleArg["rm_data_source"], rm: HandleArg["resource_manager"], path: String, flags: UInt32 = 0
 ) -> MaResult:
     var path_c = path + "\x00"
     return MaResult(
         lib.call["ma_shim_rm_data_source_init", Int32](
-            d, rm, nullable(path_c.as_bytes().unsafe_ptr()), flags
+            d.raw, rm.raw, nullable(path_c.as_bytes().unsafe_ptr()), flags
         )
     )
 
 
 def rm_data_source_init_ex(
-    lib: MaLib, d: COpaquePtr, rm: COpaquePtr, path: String, flags: UInt32 = 0
+    lib: MaLib, d: HandleArg["rm_data_source"], rm: HandleArg["resource_manager"], path: String, flags: UInt32 = 0
 ) -> MaResult:
     """Through the config struct, with a pipeline-notifications struct attached."""
     var path_c = path + "\x00"
     return MaResult(
         lib.call["ma_shim_rm_data_source_init_ex", Int32](
-            d, rm, nullable(path_c.as_bytes().unsafe_ptr()), flags
+            d.raw, rm.raw, nullable(path_c.as_bytes().unsafe_ptr()), flags
         )
     )
 
 
-def rm_data_source_init_copy(lib: MaLib, d: COpaquePtr, rm: COpaquePtr, existing: COpaquePtr) -> MaResult:
+def rm_data_source_init_copy(lib: MaLib, d: HandleArg["rm_data_source"], rm: HandleArg["resource_manager"], existing: HandleArg["rm_data_source"]) -> MaResult:
     return MaResult(
-        lib.call["ma_shim_rm_data_source_init_copy", Int32](d, rm, existing)
+        lib.call["ma_shim_rm_data_source_init_copy", Int32](d.raw, rm.raw, existing.raw)
     )
 
 
-def rm_data_source_uninit(lib: MaLib, d: COpaquePtr) -> MaResult:
-    return MaResult(lib.call["ma_shim_rm_data_source_uninit", Int32](d))
+def rm_data_source_uninit(lib: MaLib, d: HandleArg["rm_data_source"]) -> MaResult:
+    return MaResult(lib.call["ma_shim_rm_data_source_uninit", Int32](d.raw))
 
 
 def rm_data_source_read(
-    lib: MaLib, d: COpaquePtr, mut dst: List[Float32], frame_count: UInt64
+    lib: MaLib, d: HandleArg["rm_data_source"], mut dst: List[Float32], frame_count: UInt64
 ) -> MaCount:
     var holder = [UInt64(0)]
     var code = MaResult(
         lib.call["ma_shim_rm_data_source_read", Int32](
-            d, nullable(dst.unsafe_ptr()), frame_count, nullable(holder.unsafe_ptr())
+            d.raw, nullable(dst.unsafe_ptr()), frame_count, nullable(holder.unsafe_ptr())
         )
     )
     return MaCount(code, holder[0])
 
 
-def rm_data_source_seek(lib: MaLib, d: COpaquePtr, frame_index: UInt64) -> MaResult:
-    return MaResult(lib.call["ma_shim_rm_data_source_seek", Int32](d, frame_index))
+def rm_data_source_seek(lib: MaLib, d: HandleArg["rm_data_source"], frame_index: UInt64) -> MaResult:
+    return MaResult(lib.call["ma_shim_rm_data_source_seek", Int32](d.raw, frame_index))
 
 
-def rm_data_source_get_data_format(lib: MaLib, d: COpaquePtr) -> MaDataFormat:
+def rm_data_source_get_data_format(lib: MaLib, d: HandleArg["rm_data_source"]) -> MaDataFormat:
     var fmt = [Int32(0)]
     var ch = [UInt32(0)]
     var rate = [UInt32(0)]
     var code = MaResult(
         lib.call["ma_shim_rm_data_source_get_data_format", Int32](
-            d, nullable(fmt.unsafe_ptr()), nullable(ch.unsafe_ptr()), nullable(rate.unsafe_ptr())
+            d.raw, nullable(fmt.unsafe_ptr()), nullable(ch.unsafe_ptr()), nullable(rate.unsafe_ptr())
         )
     )
     return MaDataFormat(code, Int(fmt[0]), ch[0], rate[0])
 
 
-def rm_data_source_get_cursor(lib: MaLib, d: COpaquePtr) -> MaCount:
+def rm_data_source_get_cursor(lib: MaLib, d: HandleArg["rm_data_source"]) -> MaCount:
     var holder = [UInt64(0)]
     var code = MaResult(
-        lib.call["ma_shim_rm_data_source_get_cursor", Int32](d, nullable(holder.unsafe_ptr()))
+        lib.call["ma_shim_rm_data_source_get_cursor", Int32](d.raw, nullable(holder.unsafe_ptr()))
     )
     return MaCount(code, holder[0])
 
 
-def rm_data_source_get_length(lib: MaLib, d: COpaquePtr) -> MaCount:
+def rm_data_source_get_length(lib: MaLib, d: HandleArg["rm_data_source"]) -> MaCount:
     var holder = [UInt64(0)]
     var code = MaResult(
-        lib.call["ma_shim_rm_data_source_get_length", Int32](d, nullable(holder.unsafe_ptr()))
+        lib.call["ma_shim_rm_data_source_get_length", Int32](d.raw, nullable(holder.unsafe_ptr()))
     )
     return MaCount(code, holder[0])
 
 
-def rm_data_source_get_available(lib: MaLib, d: COpaquePtr) -> MaCount:
+def rm_data_source_get_available(lib: MaLib, d: HandleArg["rm_data_source"]) -> MaCount:
     var holder = [UInt64(0)]
     var code = MaResult(
         lib.call["ma_shim_rm_data_source_get_available", Int32](
-            d, nullable(holder.unsafe_ptr())
+            d.raw, nullable(holder.unsafe_ptr())
         )
     )
     return MaCount(code, holder[0])
 
 
-def rm_data_source_result(lib: MaLib, d: COpaquePtr) -> MaLoadResult:
+def rm_data_source_result(lib: MaLib, d: HandleArg["rm_data_source"]) -> MaLoadResult:
     """The load result the manager recorded for this object."""
     var holder = [Int32(0)]
     var code = MaResult(
-        lib.call["ma_shim_rm_data_source_result", Int32](d, nullable(holder.unsafe_ptr()))
+        lib.call["ma_shim_rm_data_source_result", Int32](d.raw, nullable(holder.unsafe_ptr()))
     )
     return MaLoadResult(code, MaResult(holder[0]))
 
 
-def rm_data_source_set_looping(lib: MaLib, d: COpaquePtr, is_looping: Bool) -> MaResult:
+def rm_data_source_set_looping(lib: MaLib, d: HandleArg["rm_data_source"], is_looping: Bool) -> MaResult:
     return MaResult(
         lib.call["ma_shim_rm_data_source_set_looping", Int32](
-            d, Int32(1) if is_looping else Int32(0)
+            d.raw, Int32(1) if is_looping else Int32(0)
         )
     )
 
 
-def rm_data_source_is_looping(lib: MaLib, d: COpaquePtr) -> MaBool:
+def rm_data_source_is_looping(lib: MaLib, d: HandleArg["rm_data_source"]) -> MaBool:
     var holder = [Int32(0)]
     var code = MaResult(
-        lib.call["ma_shim_rm_data_source_is_looping", Int32](d, nullable(holder.unsafe_ptr()))
+        lib.call["ma_shim_rm_data_source_is_looping", Int32](d.raw, nullable(holder.unsafe_ptr()))
     )
     return MaBool(code, holder[0] != Int32(0))
 
 
 def rm_data_source_map_read(
-    lib: MaLib, d: COpaquePtr, mut dst: List[Float32], frame_count: UInt64
+    lib: MaLib, d: HandleArg["rm_data_source"], mut dst: List[Float32], frame_count: UInt64
 ) -> MaCount:
     """map -> copy -> unmap; the shim owns the interior pointer."""
     var holder = [UInt64(0)]
     var code = MaResult(
         lib.call["ma_shim_rm_data_source_map_read", Int32](
-            d, nullable(dst.unsafe_ptr()), frame_count, nullable(holder.unsafe_ptr())
+            d.raw, nullable(dst.unsafe_ptr()), frame_count, nullable(holder.unsafe_ptr())
         )
     )
     return MaCount(code, holder[0])
@@ -562,10 +562,10 @@ def rm_data_source_map_read(
 
 def resource_manager_borrow_engine(
     lib: MaLib,
-    rm: COpaquePtr,
-    engine: COpaquePtr,
+    rm: HandleArg["resource_manager"],
+    engine: HandleArg["engine"],
 ) -> MaResult:
     """Make `rm` a non-owning view of the engine's resource manager."""
     return MaResult(
-        lib.call["ma_shim_resource_manager_borrow_engine", Int32](rm, engine)
+        lib.call["ma_shim_resource_manager_borrow_engine", Int32](rm.raw, engine.raw)
     )

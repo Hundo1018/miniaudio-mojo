@@ -20,6 +20,7 @@ from miniaudio._cptr import Handle
 from std.memory import ArcPointer
 
 from miniaudio._lib import MaLib
+from miniaudio.decoder import SampleFormat, SAMPLE_FORMAT_F32
 from miniaudio.result import MaResult, MaError, MA_SUCCESS
 import miniaudio._ffi.ring_buffer_raw as raw
 
@@ -28,7 +29,7 @@ import miniaudio._ffi.ring_buffer_raw as raw
 struct PcmRingBufferFormat(Copyable, Movable):
     """The (format, channels, sample_rate) a PcmRingBuffer was configured with."""
 
-    var format: Int
+    var format: SampleFormat
     var channels: UInt32
     var sample_rate: UInt32
 
@@ -37,12 +38,12 @@ struct RingBuffer(Movable):
     """Byte-oriented ring buffer (RAII). Owns its shim handle; uninits on drop."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["rb"]
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: Handle,
+        ptr: Handle["rb"],
     ):
         self._lib = lib^
         self._ptr = ptr
@@ -91,8 +92,7 @@ struct RingBuffer(Movable):
     def write(mut self, src: List[UInt8]) raises MaError -> UInt64:
         """Write as much of `src` as fits. Returns the byte count actually written."""
         var rc = raw.rb_write(self._lib[], self._ptr, src, UInt64(len(src)))
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("ring buffer write failed", rc.result)
+        self._lib[].check("ring buffer write failed", rc.result)
         return rc.value
 
     def read(mut self, size_in_bytes: UInt64) raises MaError -> List[UInt8]:
@@ -100,63 +100,53 @@ struct RingBuffer(Movable):
         var buf = List[UInt8](capacity=Int(size_in_bytes))
         buf.resize(Int(size_in_bytes), UInt8(0))
         var rc = raw.rb_read(self._lib[], self._ptr, buf, size_in_bytes)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("ring buffer read failed", rc.result)
+        self._lib[].check("ring buffer read failed", rc.result)
         buf.resize(Int(rc.value), UInt8(0))
         return buf^
 
     def reset(mut self) raises MaError:
         """Reset both pointers, discarding any buffered data."""
         var code = raw.rb_reset(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("ring buffer reset failed", code)
+        self._lib[].check("ring buffer reset failed", code)
 
     def seek_read(mut self, offset_in_bytes: UInt64) raises MaError:
         var code = raw.rb_seek_read(self._lib[], self._ptr, offset_in_bytes)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("ring buffer seek_read failed", code)
+        self._lib[].check("ring buffer seek_read failed", code)
 
     def seek_write(mut self, offset_in_bytes: UInt64) raises MaError:
         var code = raw.rb_seek_write(self._lib[], self._ptr, offset_in_bytes)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("ring buffer seek_write failed", code)
+        self._lib[].check("ring buffer seek_write failed", code)
 
     def pointer_distance(self) raises MaError -> Int:
         """Bytes between the write and read pointers (readable without blocking)."""
         var rc = raw.rb_pointer_distance(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("ring buffer pointer_distance failed", rc.result)
+        self._lib[].check("ring buffer pointer_distance failed", rc.result)
         return rc.value
 
     def available_read(self) raises MaError -> UInt32:
         var rc = raw.rb_available_read(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("ring buffer available_read failed", rc.result)
+        self._lib[].check("ring buffer available_read failed", rc.result)
         return rc.value
 
     def available_write(self) raises MaError -> UInt32:
         var rc = raw.rb_available_write(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("ring buffer available_write failed", rc.result)
+        self._lib[].check("ring buffer available_write failed", rc.result)
         return rc.value
 
     def subbuffer_size(self) raises MaError -> UInt64:
         var rc = raw.rb_get_subbuffer_size(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("ring buffer subbuffer_size failed", rc.result)
+        self._lib[].check("ring buffer subbuffer_size failed", rc.result)
         return rc.value
 
     def subbuffer_stride(self) raises MaError -> UInt64:
         var rc = raw.rb_get_subbuffer_stride(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("ring buffer subbuffer_stride failed", rc.result)
+        self._lib[].check("ring buffer subbuffer_stride failed", rc.result)
         return rc.value
 
     def subbuffer_offset(self, subbuffer_index: UInt64) raises MaError -> UInt64:
         """Byte offset of subbuffer N from the start of the backing store."""
         var rc = raw.rb_get_subbuffer_offset(self._lib[], self._ptr, subbuffer_index)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("ring buffer subbuffer_offset failed", rc.result)
+        self._lib[].check("ring buffer subbuffer_offset failed", rc.result)
         return rc.value
 
     def subbuffer_ptr_offset(self, subbuffer_index: UInt64) raises MaError -> UInt64:
@@ -164,8 +154,7 @@ struct RingBuffer(Movable):
         var rc = raw.rb_get_subbuffer_ptr_offset(
             self._lib[], self._ptr, subbuffer_index
         )
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error(
+        self._lib[].check(
                     "ring buffer subbuffer_ptr_offset failed", rc.result
                 )
         return rc.value
@@ -178,13 +167,13 @@ struct PcmRingBuffer(Movable):
     """Frame-oriented ring buffer (RAII). Owns its shim handle; uninits on drop."""
 
     var _lib: ArcPointer[MaLib]
-    var _ptr: Handle
+    var _ptr: Handle["pcm_rb"]
     var _channels: UInt32
 
     def __init__(
         out self,
         var lib: ArcPointer[MaLib],
-        ptr: Handle,
+        ptr: Handle["pcm_rb"],
         channels: UInt32,
     ):
         self._lib = lib^
@@ -195,15 +184,15 @@ struct PcmRingBuffer(Movable):
     def create(
         lib: ArcPointer[MaLib],
         *,
-        format: Int = 5,
+        format: SampleFormat = SAMPLE_FORMAT_F32,
         channels: UInt32 = 1,
         buffer_size_in_frames: UInt32,
     ) raises MaError -> Self:
-        """Create a single-subbuffer PCM ring buffer. format 5 = f32."""
+        """Create a single-subbuffer PCM ring buffer."""
         guard case .some(ptr) = raw.pcm_rb_alloc(lib[]) else:
             raise MaError(MaResult.OUT_OF_MEMORY, "pcm_rb_alloc failed (out of memory)")
         var code = raw.pcm_rb_init(
-            lib[], ptr, format, channels, buffer_size_in_frames
+            lib[], ptr, format.code(), channels, buffer_size_in_frames
         )
         if code != MA_SUCCESS:
             raw.pcm_rb_free(lib[], ptr)
@@ -214,7 +203,7 @@ struct PcmRingBuffer(Movable):
     def create_ex(
         lib: ArcPointer[MaLib],
         *,
-        format: Int = 5,
+        format: SampleFormat = SAMPLE_FORMAT_F32,
         channels: UInt32 = 1,
         subbuffer_size_in_frames: UInt32,
         subbuffer_count: UInt32 = 1,
@@ -227,7 +216,7 @@ struct PcmRingBuffer(Movable):
         var code = raw.pcm_rb_init_ex(
             lib[],
             ptr,
-            format,
+            format.code(),
             channels,
             subbuffer_size_in_frames,
             subbuffer_count,
@@ -243,8 +232,7 @@ struct PcmRingBuffer(Movable):
         """Write interleaved f32 frames. Returns the frame count actually written."""
         var frames = UInt32(len(src) // Int(self._channels))
         var rc = raw.pcm_rb_write(self._lib[], self._ptr, src, frames)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("pcm ring buffer write failed", rc.result)
+        self._lib[].check("pcm ring buffer write failed", rc.result)
         return rc.value
 
     def read_frames(mut self, frame_count: UInt32) raises MaError -> List[Float32]:
@@ -253,63 +241,54 @@ struct PcmRingBuffer(Movable):
         var buf = List[Float32](capacity=n)
         buf.resize(n, Float32(0))
         var rc = raw.pcm_rb_read(self._lib[], self._ptr, buf, frame_count)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error("pcm ring buffer read failed", rc.result)
+        self._lib[].check("pcm ring buffer read failed", rc.result)
         buf.resize(Int(rc.value) * Int(self._channels), Float32(0))
         return buf^
 
     def reset(mut self) raises MaError:
         var code = raw.pcm_rb_reset(self._lib[], self._ptr)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("pcm ring buffer reset failed", code)
+        self._lib[].check("pcm ring buffer reset failed", code)
 
     def seek_read(mut self, offset_in_frames: UInt32) raises MaError:
         var code = raw.pcm_rb_seek_read(self._lib[], self._ptr, offset_in_frames)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("pcm ring buffer seek_read failed", code)
+        self._lib[].check("pcm ring buffer seek_read failed", code)
 
     def seek_write(mut self, offset_in_frames: UInt32) raises MaError:
         var code = raw.pcm_rb_seek_write(self._lib[], self._ptr, offset_in_frames)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("pcm ring buffer seek_write failed", code)
+        self._lib[].check("pcm ring buffer seek_write failed", code)
 
     def pointer_distance(self) raises MaError -> Int:
         """Frames between the write and read pointers."""
         var rc = raw.pcm_rb_pointer_distance(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error(
+        self._lib[].check(
                     "pcm ring buffer pointer_distance failed", rc.result
                 )
         return rc.value
 
     def available_read(self) raises MaError -> UInt32:
         var rc = raw.pcm_rb_available_read(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error(
+        self._lib[].check(
                     "pcm ring buffer available_read failed", rc.result
                 )
         return rc.value
 
     def available_write(self) raises MaError -> UInt32:
         var rc = raw.pcm_rb_available_write(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error(
+        self._lib[].check(
                     "pcm ring buffer available_write failed", rc.result
                 )
         return rc.value
 
     def subbuffer_size(self) raises MaError -> UInt32:
         var rc = raw.pcm_rb_get_subbuffer_size(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error(
+        self._lib[].check(
                     "pcm ring buffer subbuffer_size failed", rc.result
                 )
         return rc.value
 
     def subbuffer_stride(self) raises MaError -> UInt32:
         var rc = raw.pcm_rb_get_subbuffer_stride(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error(
+        self._lib[].check(
                     "pcm ring buffer subbuffer_stride failed", rc.result
                 )
         return rc.value
@@ -319,8 +298,7 @@ struct PcmRingBuffer(Movable):
         var rc = raw.pcm_rb_get_subbuffer_offset(
             self._lib[], self._ptr, subbuffer_index
         )
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error(
+        self._lib[].check(
                     "pcm ring buffer subbuffer_offset failed", rc.result
                 )
         return rc.value
@@ -330,24 +308,21 @@ struct PcmRingBuffer(Movable):
         var rc = raw.pcm_rb_get_subbuffer_ptr_offset(
             self._lib[], self._ptr, subbuffer_index
         )
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error(
+        self._lib[].check(
                     "pcm ring buffer subbuffer_ptr_offset failed", rc.result
                 )
         return rc.value
 
     def data_format(self) raises MaError -> PcmRingBufferFormat:
         var rc = raw.pcm_rb_get_data_format(self._lib[], self._ptr)
-        if rc.result != MA_SUCCESS:
-            raise self._lib[].error(
+        self._lib[].check(
                     "pcm ring buffer data_format failed", rc.result
                 )
-        return PcmRingBufferFormat(rc.format, rc.channels, rc.sample_rate)
+        return PcmRingBufferFormat(SampleFormat.from_code(rc.format), rc.channels, rc.sample_rate)
 
     def set_sample_rate(mut self, sample_rate: UInt32) raises MaError:
         var code = raw.pcm_rb_set_sample_rate(self._lib[], self._ptr, sample_rate)
-        if code != MA_SUCCESS:
-            raise self._lib[].error("pcm ring buffer set_sample_rate failed", code)
+        self._lib[].check("pcm ring buffer set_sample_rate failed", code)
 
     def __deinit__(deinit self):
         raw.pcm_rb_free(self._lib[], self._ptr)

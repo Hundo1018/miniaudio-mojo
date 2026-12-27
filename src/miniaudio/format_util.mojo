@@ -13,33 +13,31 @@ from std.memory import ArcPointer
 
 from miniaudio._lib import MaLib
 from miniaudio.decoder import SampleFormat, SAMPLE_FORMAT_F32
-from miniaudio.result import MaResult, MaError, MA_SUCCESS
+from miniaudio._modes import Backend, PerformanceProfile
+from miniaudio.result import MaResult, MaError
 import miniaudio._ffi.format_util_raw as raw
 
 
-comptime PERFORMANCE_PROFILE_LOW_LATENCY = Int(0)
-comptime PERFORMANCE_PROFILE_CONSERVATIVE = Int(1)
+comptime PERFORMANCE_PROFILE_LOW_LATENCY = PerformanceProfile.LOW_LATENCY
+comptime PERFORMANCE_PROFILE_CONSERVATIVE = PerformanceProfile.CONSERVATIVE
 
 
 def apply_volume(lib: ArcPointer[MaLib], mut samples: List[Float32], factor: Float32) raises MaError:
     """Scale f32 samples in place."""
     var code = raw.apply_volume_factor_f32(lib[], samples, factor)
-    if code != MA_SUCCESS:
-        raise lib[].error("apply_volume_factor_f32 failed", code)
+    lib[].check("apply_volume_factor_f32 failed", code)
 
 
 def apply_volume_u8(lib: ArcPointer[MaLib], mut samples: List[UInt8], factor: Float32) raises MaError:
     """Scale u8 samples in place."""
     var code = raw.apply_volume_factor_u8(lib[], samples, factor)
-    if code != MA_SUCCESS:
-        raise lib[].error("apply_volume_factor_u8 failed", code)
+    lib[].check("apply_volume_factor_u8 failed", code)
 
 
 def apply_volume_s16(lib: ArcPointer[MaLib], mut samples: List[Int16], factor: Float32) raises MaError:
     """Scale s16 samples in place."""
     var code = raw.apply_volume_factor_s16(lib[], samples, factor)
-    if code != MA_SUCCESS:
-        raise lib[].error("apply_volume_factor_s16 failed", code)
+    lib[].check("apply_volume_factor_s16 failed", code)
 
 
 def apply_volume_s24(
@@ -47,15 +45,13 @@ def apply_volume_s24(
 ) raises MaError:
     """Scale packed 3-byte s24 samples in place; the count is in samples."""
     var code = raw.apply_volume_factor_s24(lib[], samples, sample_count, factor)
-    if code != MA_SUCCESS:
-        raise lib[].error("apply_volume_factor_s24 failed", code)
+    lib[].check("apply_volume_factor_s24 failed", code)
 
 
 def apply_volume_s32(lib: ArcPointer[MaLib], mut samples: List[Int32], factor: Float32) raises MaError:
     """Scale s32 samples in place."""
     var code = raw.apply_volume_factor_s32(lib[], samples, factor)
-    if code != MA_SUCCESS:
-        raise lib[].error("apply_volume_factor_s32 failed", code)
+    lib[].check("apply_volume_factor_s32 failed", code)
 
 
 def apply_volume_frames(
@@ -71,8 +67,7 @@ def apply_volume_frames(
     var code = raw.apply_volume_factor_pcm_frames(
         lib[], frames, frame_count, format.code(), channels, factor
     )
-    if code != MA_SUCCESS:
-        raise lib[].error("apply_volume_factor_pcm_frames failed", code)
+    lib[].check("apply_volume_factor_pcm_frames failed", code)
 
 
 def apply_volume_frames_f32(
@@ -84,8 +79,7 @@ def apply_volume_frames_f32(
     var code = raw.apply_volume_factor_pcm_frames_f32(
         lib[], frames, frame_count, channels, factor
     )
-    if code != MA_SUCCESS:
-        raise lib[].error("apply_volume_factor_pcm_frames_f32 failed", code)
+    lib[].check("apply_volume_factor_pcm_frames_f32 failed", code)
 
 
 def apply_volume_frames_u8(
@@ -96,8 +90,7 @@ def apply_volume_frames_u8(
     var code = raw.apply_volume_factor_pcm_frames_u8(
         lib[], frames, frame_count, channels, factor
     )
-    if code != MA_SUCCESS:
-        raise lib[].error("apply_volume_factor_pcm_frames_u8 failed", code)
+    lib[].check("apply_volume_factor_pcm_frames_u8 failed", code)
 
 
 def apply_volume_frames_s16(
@@ -108,8 +101,7 @@ def apply_volume_frames_s16(
     var code = raw.apply_volume_factor_pcm_frames_s16(
         lib[], frames, frame_count, channels, factor
     )
-    if code != MA_SUCCESS:
-        raise lib[].error("apply_volume_factor_pcm_frames_s16 failed", code)
+    lib[].check("apply_volume_factor_pcm_frames_s16 failed", code)
 
 
 def apply_volume_frames_s24(
@@ -120,8 +112,7 @@ def apply_volume_frames_s24(
     var code = raw.apply_volume_factor_pcm_frames_s24(
         lib[], frames, frame_count, channels, factor
     )
-    if code != MA_SUCCESS:
-        raise lib[].error("apply_volume_factor_pcm_frames_s24 failed", code)
+    lib[].check("apply_volume_factor_pcm_frames_s24 failed", code)
 
 
 def apply_volume_frames_s32(
@@ -132,8 +123,7 @@ def apply_volume_frames_s32(
     var code = raw.apply_volume_factor_pcm_frames_s32(
         lib[], frames, frame_count, channels, factor
     )
-    if code != MA_SUCCESS:
-        raise lib[].error("apply_volume_factor_pcm_frames_s32 failed", code)
+    lib[].check("apply_volume_factor_pcm_frames_s32 failed", code)
 
 
 def clip(lib: ArcPointer[MaLib], src: List[Float32]) raises MaError -> List[Float32]:
@@ -141,8 +131,7 @@ def clip(lib: ArcPointer[MaLib], src: List[Float32]) raises MaError -> List[Floa
     var dst = List[Float32](capacity=len(src))
     dst.resize(len(src), Float32(0))
     var code = raw.clip_samples_f32(lib[], dst, src, UInt64(len(src)))
-    if code != MA_SUCCESS:
-        raise lib[].error("clip_samples_f32 failed", code)
+    lib[].check("clip_samples_f32 failed", code)
     return dst^
 
 
@@ -158,8 +147,7 @@ def clip_frames(
     dst.resize(len(src), Float32(0))
     var frame_count = UInt64(len(src)) // UInt64(channels)
     var code = raw.clip_pcm_frames(lib[], dst, src, frame_count, format.code(), channels)
-    if code != MA_SUCCESS:
-        raise lib[].error("clip_pcm_frames failed", code)
+    lib[].check("clip_pcm_frames failed", code)
     return dst^
 
 
@@ -168,8 +156,7 @@ def clip_to_u8(lib: ArcPointer[MaLib], src: List[Int16]) raises MaError -> List[
     var dst = List[UInt8](capacity=len(src))
     dst.resize(len(src), UInt8(0))
     var code = raw.clip_samples_u8(lib[], dst, src, UInt64(len(src)))
-    if code != MA_SUCCESS:
-        raise lib[].error("clip_samples_u8 failed", code)
+    lib[].check("clip_samples_u8 failed", code)
     return dst^
 
 
@@ -178,8 +165,7 @@ def clip_to_s16(lib: ArcPointer[MaLib], src: List[Int32]) raises MaError -> List
     var dst = List[Int16](capacity=len(src))
     dst.resize(len(src), Int16(0))
     var code = raw.clip_samples_s16(lib[], dst, src, UInt64(len(src)))
-    if code != MA_SUCCESS:
-        raise lib[].error("clip_samples_s16 failed", code)
+    lib[].check("clip_samples_s16 failed", code)
     return dst^
 
 
@@ -188,8 +174,7 @@ def clip_to_s24(lib: ArcPointer[MaLib], src: List[Int64]) raises MaError -> List
     var dst = List[UInt8](capacity=len(src) * 3)
     dst.resize(len(src) * 3, UInt8(0))
     var code = raw.clip_samples_s24(lib[], dst, src, UInt64(len(src)))
-    if code != MA_SUCCESS:
-        raise lib[].error("clip_samples_s24 failed", code)
+    lib[].check("clip_samples_s24 failed", code)
     return dst^
 
 
@@ -198,8 +183,7 @@ def clip_to_s32(lib: ArcPointer[MaLib], src: List[Int64]) raises MaError -> List
     var dst = List[Int32](capacity=len(src))
     dst.resize(len(src), Int32(0))
     var code = raw.clip_samples_s32(lib[], dst, src, UInt64(len(src)))
-    if code != MA_SUCCESS:
-        raise lib[].error("clip_samples_s32 failed", code)
+    lib[].check("clip_samples_s32 failed", code)
     return dst^
 
 
@@ -209,8 +193,7 @@ def frames_from_milliseconds(
     var rc = raw.calculate_buffer_size_in_frames_from_milliseconds(
         lib[], milliseconds, sample_rate
     )
-    if rc.result != MA_SUCCESS:
-        raise lib[].error("frames from milliseconds failed", rc.result)
+    lib[].check("frames from milliseconds failed", rc.result)
     return rc.value
 
 
@@ -220,8 +203,7 @@ def milliseconds_from_frames(
     var rc = raw.calculate_buffer_size_in_milliseconds_from_frames(
         lib[], frames, sample_rate
     )
-    if rc.result != MA_SUCCESS:
-        raise lib[].error("milliseconds from frames failed", rc.result)
+    lib[].check("milliseconds from frames failed", rc.result)
     return rc.value
 
 
@@ -236,8 +218,7 @@ def frames_after_resampling(
     var rc = raw.calculate_frame_count_after_resampling(
         lib[], sample_rate_out, sample_rate_in, frame_count_in
     )
-    if rc.result != MA_SUCCESS:
-        raise lib[].error("frames after resampling failed", rc.result)
+    lib[].check("frames after resampling failed", rc.result)
     return rc.value
 
 
@@ -250,7 +231,7 @@ def frames_from_descriptor(
     period_size_in_frames: UInt32 = 0,
     period_size_in_milliseconds: UInt32 = 0,
     format: SampleFormat = SAMPLE_FORMAT_F32,
-    performance_profile: Int = PERFORMANCE_PROFILE_LOW_LATENCY,
+    performance_profile: PerformanceProfile = PERFORMANCE_PROFILE_LOW_LATENCY,
 ) raises MaError -> UInt32:
     """Period size miniaudio would pick for a device described this way."""
     var rc = raw.calculate_buffer_size_in_frames_from_descriptor(
@@ -261,53 +242,46 @@ def frames_from_descriptor(
         period_size_in_frames,
         period_size_in_milliseconds,
         native_sample_rate,
-        performance_profile,
+        performance_profile.code(),
     )
-    if rc.result != MA_SUCCESS:
-        raise lib[].error("frames from descriptor failed", rc.result)
+    lib[].check("frames from descriptor failed", rc.result)
     return rc.value
 
 
 def bytes_per_sample(lib: ArcPointer[MaLib], format: SampleFormat) raises MaError -> UInt32:
     var rc = raw.get_bytes_per_sample(lib[], format.code())
-    if rc.result != MA_SUCCESS:
-        raise lib[].error("bytes per sample failed", rc.result)
+    lib[].check("bytes per sample failed", rc.result)
     return rc.value
 
 
 def format_name(lib: ArcPointer[MaLib], format: SampleFormat) raises MaError -> String:
     var rc = raw.get_format_name(lib[], format.code())
-    if rc.result != MA_SUCCESS:
-        raise lib[].error("format name failed", rc.result)
+    lib[].check("format name failed", rc.result)
     return rc.value
 
 
 def format_priority_index(lib: ArcPointer[MaLib], format: SampleFormat) raises MaError -> UInt32:
     """Where this format sits in miniaudio's preference order."""
     var rc = raw.get_format_priority_index(lib[], format.code())
-    if rc.result != MA_SUCCESS:
-        raise lib[].error("format priority failed", rc.result)
+    lib[].check("format priority failed", rc.result)
     return rc.value
 
 
-def backend_name(lib: ArcPointer[MaLib], backend: Int) raises MaError -> String:
-    var rc = raw.get_backend_name(lib[], backend)
-    if rc.result != MA_SUCCESS:
-        raise lib[].error("backend name failed", rc.result)
+def backend_name(lib: ArcPointer[MaLib], backend: Backend) raises MaError -> String:
+    var rc = raw.get_backend_name(lib[], backend.code())
+    lib[].check("backend name failed", rc.result)
     return rc.value
 
 
-def backend_from_name(lib: ArcPointer[MaLib], name: String) raises MaError -> UInt32:
-    """The backend code miniaudio maps that name to."""
+def backend_from_name(lib: ArcPointer[MaLib], name: String) raises MaError -> Backend:
+    """The backend miniaudio maps that name to."""
     var rc = raw.get_backend_from_name(lib[], name)
-    if rc.result != MA_SUCCESS:
-        raise lib[].error("backend from name failed", rc.result)
-    return rc.value
+    lib[].check("backend from name failed", rc.result)
+    return Backend.from_code(Int(rc.value))
 
 
-def enabled_backends(lib: ArcPointer[MaLib]) raises MaError -> List[Int32]:
+def enabled_backends(lib: ArcPointer[MaLib]) raises MaError -> List[Backend]:
     """The backends this build of miniaudio was compiled with."""
     var rc = raw.get_enabled_backends(lib[])
-    if rc.result != MA_SUCCESS:
-        raise lib[].error("enabled backends failed", rc.result)
-    return rc.value.copy()
+    lib[].check("enabled backends failed", rc.result)
+    return [Backend.from_code(Int(code)) for code in rc.value]

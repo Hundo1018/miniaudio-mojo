@@ -8,7 +8,6 @@ A band-pass rejects both extremes, so DC and a signal alternating every
 frame are both driven to zero while the band around the cutoff survives.
 """
 
-from miniaudio._cptr import NULL
 from std.testing import assert_equal, assert_true, assert_almost_equal, TestSuite
 
 from miniaudio._lib import MaLib
@@ -124,15 +123,15 @@ def test_bpf2_rejects_an_uninitialised_or_null_handle() raises:
     assert_equal(raw.bpf2_uninit(lib, f), MA_SUCCESS)
     raw.bpf2_free(lib, f)
 
-    assert_equal(raw.bpf2_uninit(lib, NULL), MA_INVALID_ARGS)
+    assert_equal(raw.bpf2_uninit(lib, None), MA_INVALID_ARGS)
     assert_equal(
-        raw.bpf2_init(lib, NULL, FMT_F32, MONO, RATE, 1000.0, 0.707107), MA_INVALID_ARGS
+        raw.bpf2_init(lib, None, FMT_F32, MONO, RATE, 1000.0, 0.707107), MA_INVALID_ARGS
     )
     assert_equal(
-        raw.bpf2_init_preallocated(lib, NULL, FMT_F32, MONO, RATE, 1000.0, 0.707107),
+        raw.bpf2_init_preallocated(lib, None, FMT_F32, MONO, RATE, 1000.0, 0.707107),
         MA_INVALID_ARGS,
     )
-    raw.bpf2_free(lib, NULL)
+    raw.bpf2_free(lib, None)
 
 
 # ---- ma_bpf ------------------------------------------------------------------
@@ -206,15 +205,15 @@ def test_bpf_rejects_an_uninitialised_or_null_handle() raises:
     assert_equal(raw.bpf_uninit(lib, f), MA_SUCCESS)
     raw.bpf_free(lib, f)
 
-    assert_equal(raw.bpf_uninit(lib, NULL), MA_INVALID_ARGS)
+    assert_equal(raw.bpf_uninit(lib, None), MA_INVALID_ARGS)
     assert_equal(
-        raw.bpf_init(lib, NULL, FMT_F32, MONO, RATE, 1000.0, UInt32(2)), MA_INVALID_ARGS
+        raw.bpf_init(lib, None, FMT_F32, MONO, RATE, 1000.0, UInt32(2)), MA_INVALID_ARGS
     )
     assert_equal(
-        raw.bpf_init_preallocated(lib, NULL, FMT_F32, MONO, RATE, 1000.0, UInt32(2)),
+        raw.bpf_init_preallocated(lib, None, FMT_F32, MONO, RATE, 1000.0, UInt32(2)),
         MA_INVALID_ARGS,
     )
-    raw.bpf_free(lib, NULL)
+    raw.bpf_free(lib, None)
 
 
 # ---- ma_bpf_node -------------------------------------------------------------
@@ -246,7 +245,7 @@ def test_bpf_node_rejects_a_missing_engine() raises:
     var node = raw.bpf_node_alloc(lib)
 
     assert_equal(
-        raw.bpf_node_init(lib, node, NULL, STEREO, RATE, 1000.0, UInt32(2)),
+        raw.bpf_node_init(lib, node, None, STEREO, RATE, 1000.0, UInt32(2)),
         MA_INVALID_ARGS,
     )
     assert_equal(
@@ -256,7 +255,7 @@ def test_bpf_node_rejects_a_missing_engine() raises:
     assert_equal(raw.bpf_node_uninit(lib, node), MA_SUCCESS)
 
     raw.bpf_node_free(lib, node)
-    raw.bpf_node_free(lib, NULL)
+    raw.bpf_node_free(lib, None)
 
 
 def main() raises:

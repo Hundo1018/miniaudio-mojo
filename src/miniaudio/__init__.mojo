@@ -14,6 +14,27 @@ from miniaudio.result import (
     MA_INVALID_ARGS,
     MA_DOES_NOT_EXIST,
 )
+from miniaudio._modes import (
+    DeviceType,
+    DeviceState,
+    Backend,
+    PerformanceProfile,
+    NodeState,
+    SeekOrigin,
+    DitherMode,
+    MonoExpansionMode,
+    StandardChannelMap,
+    NoiseType,
+    WaveformType,
+    LogLevel,
+    Flags,
+    SoundFlags,
+    ResourceFlags,
+    OpenMode,
+    JobQueueFlags,
+    DataFormatFlags,
+    DATA_FORMAT_FLAG_EXCLUSIVE_MODE,
+)
 from miniaudio.decoder import (
     Decoder,
     DataFormat,
@@ -111,6 +132,7 @@ from miniaudio.resource_manager import (
     RESOURCE_FLAG_DECODE,
     RESOURCE_FLAG_ASYNC,
     RESOURCE_FLAG_WAIT_INIT,
+    RESOURCE_FLAG_UNKNOWN_LENGTH,
     RESOURCE_FLAG_LOOPING,
 )
 from miniaudio.node import (
