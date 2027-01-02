@@ -5,8 +5,9 @@ or Ma* out-param pairs. No lifecycle / error policy; that lives in context.mojo.
 
 The context runs on the null backend, so device enumeration returns miniaudio's
 synthetic devices and no hardware is touched. `ma_context_enumerate_devices`
-takes a callback: the shim's counts what it is offered; `ma_context_get_devices` hands back arrays the context owns, so only
-their lengths cross over.
+takes a callback: the shim's counts what it is offered;
+`ma_context_get_devices` hands back arrays the context owns, so only their
+lengths cross over.
 
 The VFS half wraps miniaudio's default (stdio) VFS. `ma_vfs_file` is an opaque
 pointer with no safe Mojo home, so files live in slots on the handle — one for

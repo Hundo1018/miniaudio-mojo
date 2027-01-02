@@ -287,7 +287,7 @@ def test_failing_seek_is_a_bad_seek() raises:
     # past the end: the stream refuses; a negative target: seek_target refuses
     assert_equal(MaResult(stream_seek_tramp[TallyBytes](user, 101, Int32(SeekOrigin.START.code()))), MA_BAD_SEEK)
     assert_equal(MaResult(stream_seek_tramp[TallyBytes](user, -1, Int32(SeekOrigin.START.code()))), MA_BAD_SEEK)
-    for origin in [Int32(-1), 3, 9, Int32.MAX, Int32.MIN]:  # not a SeekOrigin: refused before the stream sees it
+    for origin in [Int32(-1), 3, 9, Int32.max, Int32.min]:  # not a SeekOrigin: refused before the stream sees it
         assert_equal(MaResult(stream_seek_tramp[TallyBytes](user, 0, origin)), MA_BAD_SEEK)
     assert_equal(cell[].pos, 0)  # a refused seek moves nothing
     stream_reclaim(cell)
