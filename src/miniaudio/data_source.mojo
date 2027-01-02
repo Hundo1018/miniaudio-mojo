@@ -1,8 +1,7 @@
 """Idiomatic data source API (Layer 3).
 
 `DataSource` is an RAII wrapper around ma_data_source — miniaudio's abstract
-audio-source interface. miniaudio implements it with a C vtable, which Mojo
-cannot author, so the concrete implementation is shim-owned: a *buffer data
+audio-source interface. The implementation behind it is the shim's: a *buffer data
 source* over an f32 PCM buffer copied into the handle at construction. That
 makes the whole generic ma_data_source_* surface (read, seek, range, loop
 point, chaining) reachable from Mojo with no device, engine, or file involved.

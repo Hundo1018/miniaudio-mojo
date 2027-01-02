@@ -81,13 +81,6 @@ struct DataFormat(Equatable, ImplicitlyCopyable, Movable, Writable):
     var channels: UInt32
     var sample_rate: UInt32
 
-    def __eq__(self, other: Self) -> Bool:
-        return (
-            self.format == other.format
-            and self.channels == other.channels
-            and self.sample_rate == other.sample_rate
-        )
-
 
 struct Decoder(Movable):
     var _lib: ArcPointer[MaLib]

@@ -39,17 +39,15 @@ def fn_ptr[F: TrivialRegisterPassable, //](func: F) -> COpaquePtr:
 
 
 struct Handle[kind: StaticString](RegisterPassable, ImplicitlyCopyable, Equatable):
-    """A live `ma_shim_<kind>_alloc` object: never null, and not a handle of another kind."""
+    """A live `ma_shim_<kind>_alloc` object: never null, and not a handle of another kind.
+
+    Two handles are equal when they are the same object."""
 
     var raw: OpaquePtr
 
     def __init__(out self, *, raw: OpaquePtr):
         """Nothing checks that `raw` is a `kind`."""
         self.raw = raw
-
-    def __eq__(self, other: Self) -> Bool:
-        """The same object."""
-        return self.raw == other.raw
 
 
 struct HandleArg[kind: StaticString](RegisterPassable, ImplicitlyCopyable):

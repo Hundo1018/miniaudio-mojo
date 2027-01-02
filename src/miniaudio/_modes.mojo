@@ -488,9 +488,6 @@ struct Flags[kind: StaticString](TrivialRegisterPassable, Equatable, Writable):
     def __contains__(self, other: Self) -> Bool:
         return self.bits & other.bits == other.bits
 
-    def __eq__(self, other: Self) -> Bool:
-        return self.bits == other.bits
-
     def write_to(self, mut writer: Some[Writer]):
         writer.write(Self.kind, " flags ", self.bits)
 

@@ -3,10 +3,6 @@
 Each handler reports through shared atomics the test owns: `fired` counts
 `on_end` calls, `destroyed` counts destructor runs. Atomics, because in a real
 playback `on_end` runs on the audio thread while the test reads from its own.
-
-The pumps live here, not in the test modules: a module-level function that takes
-an `ArcPointer[Atomic[Int]]` makes the compiler crash when `TestSuite` reflects over
-the module that defines it (Mojo 1.1.0).
 """
 
 from miniaudio._cptr import HandleArg

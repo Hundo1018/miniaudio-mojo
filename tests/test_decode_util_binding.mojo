@@ -64,7 +64,7 @@ def _resident_pages() raises -> Int:
     var text: String
     with open("/proc/self/statm", "r") as f:
         text = f.read()
-    var fields = text.split(" ")
+    var fields = List(text.split(" "))
     return Int(fields[1])
 
 

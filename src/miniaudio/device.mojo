@@ -6,10 +6,9 @@ audio thread reads the decoder for the device's lifetime, `Device` takes
 ownership of the `Decoder` and keeps it alive; `__deinit__` uninits the device
 (which stops and joins the audio thread) before the decoder is destroyed.
 
-NOTE on the callback: the pinned Mojo nightly cannot pass a Mojo function value
-across the FFI as a C function pointer (function values do not conform to
-`AnyType` in `DLHandle.call`), so a user-supplied Mojo data callback is not
-possible. The callback therefore lives in C and pulls from the decoder. Use
+The data callback lives in C and pulls from the decoder, so nothing of it runs in
+Mojo on the audio thread. Audio code of your own goes into an engine's graph
+instead: `UserNode` (miniaudio.node) calls a `NodeProcessor` written in Mojo. Use
 `use_null_backend=True` for deterministic, hardware-free runs (tests).
 """
 

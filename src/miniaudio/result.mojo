@@ -342,6 +342,8 @@ struct MaResult(EnumLike, Equatable, ImplicitlyCopyable, Movable, Writable):
         comptime assert False, "MaResult cases have no payload"
 
     def __eq__(self, other: Self) -> Bool:
+        # Not the derived one: that compares the case index, which is the same for every code
+        # miniaudio.h does not define.
         return self.code == other.code
 
     def is_success(self) -> Bool:

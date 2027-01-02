@@ -4,9 +4,7 @@ A node graph is a tree of processing nodes feeding an endpoint; reading from the
 graph pulls audio through it. `NodeGraph` here is standalone — no device and no
 engine — so it is deterministic and needs no hardware.
 
-`OffsetNode` is the shim's own node. miniaudio's `ma_node_init` takes a vtable
-supplied by the caller, and a Mojo function cannot cross the FFI boundary as a
-function pointer on this toolchain, so the concrete node lives in C: it adds a
+`OffsetNode` is the shim's own node, written in C: it adds a
 constant to whatever arrives on its input bus. With nothing attached it emits
 that constant on its own, which makes graph reads observable, and two of them in
 series produce twice the offset.

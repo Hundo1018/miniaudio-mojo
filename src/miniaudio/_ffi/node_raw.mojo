@@ -4,8 +4,7 @@ Policy-free: marshals Mojo types to the C ABI and returns raw ma_result codes
 or Ma* out-param pairs. No lifecycle / error policy; that lives in node.mojo.
 
 The graph is created standalone — no device and no engine — so everything here
-is deterministic. `ma_node_init` takes a caller-supplied vtable, which a Mojo
-function cannot cross the FFI boundary as, so the shim owns a concrete node: an
+is deterministic. The shim has a node of its own for that: an
 offset node that adds a constant to its input. With nothing attached it emits
 that constant, which makes graph reads observable.
 
